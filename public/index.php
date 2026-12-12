@@ -14,7 +14,8 @@ $quick = ['pharmacy', 'doctor', 'hospital', 'transport', 'bank', 'restaurant'];
 layout_header(t('Home'), 'none');
 ?>
 <section class="hero">
-  <div class="wrap">
+  <div class="wrap hero-grid">
+  <div>
     <span class="eyebrow"><?= icon('map-pin') ?><?= e(t('Dera Ismail Khan · {n} places listed', ['n' => $total])) ?></span>
     <h1><?= e(t('Find any shop, doctor or service in D.I. Khan')) ?></h1>
     <p class="lead"><?= e(t('Phone numbers, addresses and opening hours for local businesses, plus jobs, blood donors and daily mandi rates.')) ?></p>
@@ -30,6 +31,17 @@ layout_header(t('Home'), 'none');
     <nav class="chips" aria-label="<?= e(t('Popular')) ?>">
       <?php foreach ($quick as $k): ?><a href="directory.php?category=<?= e($k) ?>"><?= category_icon($k) ?><?= e(category_label($k)) ?></a><?php endforeach; ?>
     </nav>
+  </div>
+  <div>
+    <div class="hero-photos">
+      <?php foreach (hero_photos() as $i => $ph): ?>
+      <figure><img src="<?= e($ph['src']) ?>" alt="<?= e(t($ph['place'])) ?>" width="1280" height="960" decoding="async"><figcaption><?= e(t($ph['place'])) ?></figcaption></figure>
+      <?php endforeach; ?>
+    </div>
+    <p class="hero-credit"><?= e(t('Photos:')) ?>
+      <?php foreach (hero_photos() as $i => $ph): ?><?= $i ? ' · ' : '' ?><a href="<?= e($ph['source']) ?>" rel="noopener" target="_blank"><?= e($ph['author']) ?></a>, <a href="<?= e($ph['license_url']) ?>" rel="noopener license" target="_blank"><?= e($ph['license']) ?></a><?php endforeach; ?>,
+      <?= e(t('via Wikimedia Commons')) ?></p>
+  </div>
   </div>
 </section>
 
@@ -70,8 +82,8 @@ layout_header(t('Home'), 'none');
     </div>
     <ul class="tiles">
       <?php foreach (CATEGORIES as $k => $label): ?>
-      <li><a href="directory.php?category=<?= e($k) ?>">
-        <span class="ic"><?= category_icon($k) ?></span>
+      <li><a class="<?= category_class($k) ?>" href="directory.php?category=<?= e($k) ?>">
+        <span class="ic <?= category_class($k) ?>"><?= category_icon($k) ?></span>
         <span class="t"><b><?= e(category_label($k)) ?></b><?php if (!empty($counts[$k])): ?><small><?= e(t($counts[$k] === 1 ? '{n} place' : '{n} places', ['n' => $counts[$k]])) ?></small><?php endif; ?></span>
       </a></li>
       <?php endforeach; ?>
@@ -88,7 +100,7 @@ layout_header(t('Home'), 'none');
       <ul class="list">
         <?php foreach ($recent as $b): ?>
         <li class="row">
-          <span class="ic"><?= category_icon($b['category']) ?></span>
+          <span class="ic <?= category_class($b['category']) ?>"><?= category_icon($b['category']) ?></span>
           <span class="main">
             <a href="business.php?id=<?= (int)$b['id'] ?>"><?= e($b['name']) ?></a>
             <span class="meta"><span><?= e(category_label($b['category'])) ?></span><?php if ($b['area'] || $b['address']): ?><span><?= icon('map-pin') ?> <?= e($b['area'] ?: $b['address']) ?></span><?php endif; ?></span>

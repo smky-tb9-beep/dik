@@ -174,6 +174,12 @@ function icon(string $name, string $class = ''): string
     return preg_replace('/^<svg/', '<svg class="icon ' . e($class) . '" aria-hidden="true" focusable="false"', $cache[$name], 1);
 }
 
+/** CSS class carrying the category's colour pair (see .cat-* in style.css). */
+function category_class(string $category): string
+{
+    return 'cat-' . (isset(CATEGORIES[$category]) ? $category : 'other');
+}
+
 function category_icon(string $category, string $class = ''): string
 {
     $map = ['doctor' => 'stethoscope', 'hospital' => 'hospital', 'pharmacy' => 'pill', 'school' => 'school',

@@ -14,7 +14,7 @@ layout_header($b['name'], 'narrow');
 ?>
 <p><a href="directory.php?category=<?= e($b['category']) ?>"><?= icon(text_dir() === 'rtl' ? 'arrow-right' : 'arrow-left') ?> <?= e(category_label($b['category'])) ?></a></p>
 <div class="biz-head">
-  <span class="ic"><?= category_icon($b['category']) ?></span>
+  <span class="ic <?= category_class($b['category']) ?>"><?= category_icon($b['category']) ?></span>
   <div>
     <h1><?= e($b['name']) ?></h1>
     <span class="tag"><?= e(category_label($b['category'])) ?></span>

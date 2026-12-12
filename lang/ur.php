@@ -370,4 +370,9 @@ If you did not ask for this, you can ignore this email.' => 'السلام علی
     'Explore' => 'دیکھیں',
     'Menu' => 'مینو',
     'Shops, doctors, schools, jobs and community notices for Dera Ismail Khan, in Urdu and English.' => 'ڈیرہ اسماعیل خان کی دکانیں، ڈاکٹر، اسکول، ملازمتیں اور اعلانات، اردو اور انگریزی میں۔',
+    'Dera Phulan Da Sehra, Kachehri Chowk' => 'ڈیرہ پھلاں دا سہرا، کچہری چوک',
+    'River Indus at D.I. Khan' => 'دریائے سندھ، ڈی آئی خان',
+    'Date palms, Noll Bagh' => 'کھجور کے باغات، نول باغ',
+    'Photos:' => 'تصاویر:',
+    'via Wikimedia Commons' => 'بذریعہ Wikimedia Commons',
 ];

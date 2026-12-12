@@ -22,7 +22,7 @@ layout_header($cat ? category_label($cat) : t('Directory'));
 <nav class="catbar" aria-label="<?= e(t('Category')) ?>">
   <a href="?<?= e(http_build_query(['q' => $q])) ?>"<?= $cat === null ? ' aria-current="true"' : '' ?>><?= e(t('All categories')) ?></a>
   <?php foreach (CATEGORIES as $k => $label): if (empty($counts[$k]) && $cat !== $k) continue; ?>
-    <a href="?<?= e(http_build_query(['q' => $q, 'category' => $k])) ?>"<?= $cat === $k ? ' aria-current="true"' : '' ?>><?= category_icon($k) ?><?= e(category_label($k)) ?></a>
+    <a class="<?= category_class($k) ?>" href="?<?= e(http_build_query(['q' => $q, 'category' => $k])) ?>"<?= $cat === $k ? ' aria-current="true"' : '' ?>><?= category_icon($k) ?><?= e(category_label($k)) ?></a>
   <?php endforeach; ?>
 </nav>
 <?php if (!$r['items']): ?>
@@ -31,7 +31,7 @@ layout_header($cat ? category_label($cat) : t('Directory'));
 <ul class="list">
 <?php foreach ($r['items'] as $b): ?>
   <li class="row">
-    <span class="ic"><?= category_icon($b['category']) ?></span>
+    <span class="ic <?= category_class($b['category']) ?>"><?= category_icon($b['category']) ?></span>
     <span class="main">
       <a href="business.php?id=<?= (int)$b['id'] ?>"><?= e($b['name']) ?></a>
       <span class="meta"><span><?= e(category_label($b['category'])) ?></span><?php if ($b['area'] || $b['address']): ?><span><?= icon('map-pin') ?> <?= e($b['area'] ?: $b['address']) ?></span><?php endif; ?></span>
