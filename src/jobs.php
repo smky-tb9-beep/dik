@@ -29,3 +29,9 @@ function job_set_status(int $id, string $status): void
     if (!in_array($status, ['approved', 'rejected'], true)) throw new InvalidArgumentException(t('Bad status.'));
     db()->prepare('UPDATE jobs SET status = ? WHERE id = ?')->execute([$status, $id]);
 }
+
+/** The poster or an admin can take a live job down early. */
+function job_remove(int $id, array $user): void
+{
+    post_remove('jobs', $id, $user);
+}

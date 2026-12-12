@@ -332,4 +332,6 @@ If you did not ask for this, you can ignore this email.' => 'السلام علی
     'Leave both empty if the item was not traded that day.' => 'اگر اس دن یہ چیز نہیں بکی تو دونوں خانے خالی چھوڑ دیں۔',
     'Save rates' => 'نرخ محفوظ کریں',
     'Mandi rates for {date}' => '{date} کے منڈی نرخ',
+    'You can only remove your own post.' => 'آپ صرف اپنی پوسٹ ہٹا سکتے ہیں۔',
+    'Take down' => 'ہٹا دیں',
 ];

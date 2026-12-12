@@ -33,3 +33,20 @@ function notice_set_status(int $id, string $status): void
     if (!in_array($status, ['approved', 'rejected'], true)) throw new InvalidArgumentException(t('Bad status.'));
     db()->prepare('UPDATE notices SET status = ? WHERE id = ?')->execute([$status, $id]);
 }
+
+function notice_remove(int $id, array $user): void
+{
+    post_remove('notices', $id, $user);
+}
+
+/** Shared by jobs and notices ($table is a fixed name from code, never user input). */
+function post_remove(string $table, int $id, array $user): void
+{
+    $q = db()->prepare("SELECT user_id FROM $table WHERE id = ?");
+    $q->execute([$id]);
+    $owner = $q->fetchColumn();
+    if ($owner === false || ((int)$owner !== (int)$user['id'] && empty($user['is_admin']))) {
+        throw new InvalidArgumentException(t('You can only remove your own post.'));
+    }
+    db()->prepare("UPDATE $table SET status = 'rejected' WHERE id = ?")->execute([$id]);
+}

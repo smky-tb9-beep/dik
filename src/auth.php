@@ -26,6 +26,7 @@ function user_login(string $email, string $password): bool
     if (!$u || !password_verify($password, $u['password_hash'])) return false;
     if (session_status() === PHP_SESSION_ACTIVE) session_regenerate_id(true);
     $_SESSION['uid'] = (int)$u['id'];
+    $_SESSION['pwv'] = password_version($u['password_hash']);
     return true;
 }
 
@@ -35,12 +36,24 @@ function user_logout(): void
     if (session_status() === PHP_SESSION_ACTIVE) session_regenerate_id(true);
 }
 
+/** Short fingerprint of the password hash: changing the password ends every session opened with the old one. */
+function password_version(string $hash): string
+{
+    return substr(hash('sha256', $hash), 0, 16);
+}
+
 function current_user(): ?array
 {
     if (empty($_SESSION['uid'])) return null;
-    $q = db()->prepare('SELECT id, name, email, area, is_admin FROM users WHERE id = ?');
+    $q = db()->prepare('SELECT id, name, email, area, is_admin, password_hash FROM users WHERE id = ?');
     $q->execute([$_SESSION['uid']]);
-    return $q->fetch() ?: null;
+    $u = $q->fetch();
+    if (!$u || !hash_equals(password_version($u['password_hash']), (string)($_SESSION['pwv'] ?? ''))) {
+        unset($_SESSION['uid'], $_SESSION['pwv']);
+        return null;
+    }
+    unset($u['password_hash']);
+    return $u;
 }
 
 function require_login(): array

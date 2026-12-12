@@ -54,3 +54,10 @@ function donors_search(?string $group, ?string $area): array
     $q->execute($args);
     return $q->fetchAll();
 }
+
+/** State of the "available" box: what was just submitted, else the saved value, else ticked for a new donor. */
+function donor_form_available(array $post, ?array $mine): bool
+{
+    if ($post) return !empty($post['available']);
+    return !$mine || !empty($mine['available']);
+}

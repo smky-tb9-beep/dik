@@ -5,6 +5,15 @@ $error = null;
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $user = require_login();
     csrf_check();
+    if (($_POST['action'] ?? '') === 'remove') {
+        try {
+            job_remove((int)($_POST['id'] ?? 0), $user);
+            flash(t('Removed.'));
+        } catch (InvalidArgumentException $e) {
+            flash($e->getMessage());
+        }
+        redirect(basename(__FILE__));
+    }
     try {
         job_create((int)$user['id'], $_POST);
         flash(t('Thank you! Your job will appear after review.'));
@@ -27,6 +36,9 @@ layout_header(t('Jobs'));
     <p><?= nl2br(e($j['description'])) ?></p>
     <div><?= e(t('How to apply:')) ?> <span dir="auto"><?= e($j['contact']) ?></span></div>
     <div class="muted"><?= e(t('Open until {date}', ['date' => fmt_date($j['expires_at'])])) ?></div>
+    <?php if ($user && ((int)$j['user_id'] === (int)$user['id'] || $user['is_admin'])): ?>
+      <form method="post" class="inline"><?= csrf_field() ?><input type="hidden" name="action" value="remove"><input type="hidden" name="id" value="<?= (int)$j['id'] ?>"><button class="secondary"><?= e(t('Take down')) ?></button></form>
+    <?php endif; ?>
   </li>
 <?php endforeach; ?>
 </ul>

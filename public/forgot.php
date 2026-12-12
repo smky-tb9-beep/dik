@@ -1,11 +1,8 @@
 <?php
 require __DIR__ . '/../src/app.php';
-$sent = false;
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    csrf_check();
-    reset_request($_POST['email'] ?? '');
-    $sent = true; // same answer whether or not the email exists
-}
+$sent = $_SERVER['REQUEST_METHOD'] === 'POST';
+if ($sent) csrf_check();
+ob_start();
 layout_header(t('Forgot password'));
 ?>
 <h1><?= e(t('Forgot password')) ?></h1>
@@ -21,3 +18,11 @@ layout_header(t('Forgot password'));
   </form>
 <?php endif; ?>
 <?php layout_footer();
+$html = ob_get_clean();
+if (!$sent) {
+    echo $html;
+    exit;
+}
+// Same page, same timing for every email: the lookup and the (possibly slow) SMTP send run after the response is closed.
+$email = $_POST['email'] ?? '';
+respond_then($html, function () use ($email) { reset_request($email); });

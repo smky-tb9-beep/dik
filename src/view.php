@@ -89,3 +89,23 @@ function layout_footer(): void
 </html>
 <?php
 }
+
+/**
+ * Sends $html to the browser and closes the connection, then runs $work. Used where how long the work takes
+ * must not be visible to the visitor (e.g. whether a reset email was really sent).
+ */
+function respond_then(string $html, callable $work): void
+{
+    if (session_status() === PHP_SESSION_ACTIVE) session_write_close();
+    ignore_user_abort(true);
+    if (!headers_sent()) {
+        header('Content-Length: ' . strlen($html));
+        header('Connection: close');
+        header('Content-Encoding: none'); // shortcut: assumes no output compression; revisit if mod_deflate is enabled
+    }
+    echo $html;
+    while (ob_get_level() > 0) ob_end_flush();
+    flush();
+    if (function_exists('fastcgi_finish_request')) fastcgi_finish_request();
+    $work();
+}

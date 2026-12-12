@@ -5,6 +5,15 @@ $error = null;
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $user = require_login();
     csrf_check();
+    if (($_POST['action'] ?? '') === 'remove') {
+        try {
+            notice_remove((int)($_POST['id'] ?? 0), $user);
+            flash(t('Removed.'));
+        } catch (InvalidArgumentException $e) {
+            flash($e->getMessage());
+        }
+        redirect(basename(__FILE__));
+    }
     try {
         notice_create((int)$user['id'], $_POST['title'] ?? '', $_POST['body'] ?? '', $_POST['expires_at'] ?? '');
         flash(t('Thank you! Your notice will appear after review.'));
@@ -24,6 +33,9 @@ layout_header(t('Notice board'));
     <strong><?= e($n['title']) ?></strong>
     <div><?= nl2br(e($n['body'])) ?></div>
     <div class="muted"><?= e(t('Posted by {name} · until {date}', ['name' => $n['poster'], 'date' => fmt_date($n['expires_at'])])) ?></div>
+    <?php if ($user && ((int)$n['user_id'] === (int)$user['id'] || $user['is_admin'])): ?>
+      <form method="post" class="inline"><?= csrf_field() ?><input type="hidden" name="action" value="remove"><input type="hidden" name="id" value="<?= (int)$n['id'] ?>"><button class="secondary"><?= e(t('Take down')) ?></button></form>
+    <?php endif; ?>
   </li>
 <?php endforeach; ?>
 </ul>
