@@ -47,3 +47,57 @@ function listing_get(int $id): ?array
     $q->execute([$id]);
     return $q->fetch() ?: null;
 }
+
+function listing_find_by_phone(string $phoneNorm): ?array
+{
+    $q = db()->prepare("SELECT * FROM businesses WHERE phone_norm = ? AND status <> 'rejected' LIMIT 1");
+    $q->execute([$phoneNorm]);
+    return $q->fetch() ?: null;
+}
+
+/** Validates the owner-editable fields shared by add and edit forms. Returns cleaned values. */
+function listing_clean(array $d, array $keys): array
+{
+    $out = [];
+    foreach ($keys as $k) {
+        $v = isset($d[$k]) ? trim((string)$d[$k]) : '';
+        switch ($k) {
+            case 'name':
+                if ($v === '' || mb_strlen($v) > 200) throw new InvalidArgumentException('Please enter the business name.');
+                break;
+            case 'category':
+                if (!isset(CATEGORIES[$v])) throw new InvalidArgumentException('Please choose a category.');
+                break;
+            case 'area':
+                if ($v === '' || mb_strlen($v) > 100) throw new InvalidArgumentException('Please enter the area.');
+                break;
+            case 'phone':
+                if (normalize_phone($v) === null || mb_strlen($v) > 30) throw new InvalidArgumentException('Please enter a valid phone number.');
+                break;
+            case 'lat':
+            case 'lng':
+                $lim = $k === 'lat' ? 90 : 180;
+                $v = ($v === '' || !is_numeric($v) || abs((float)$v) > $lim) ? null : round((float)$v, 6);
+                break;
+            case 'address':
+            case 'hours':
+                $v = $v === '' ? null : mb_substr($v, 0, 255);
+                break;
+            case 'description':
+                $v = $v === '' ? null : mb_substr($v, 0, 2000);
+                break;
+        }
+        $out[$k] = $v;
+    }
+    return $out;
+}
+
+function listing_create(array $data, int $ownerId, string $proofPhoto): int
+{
+    $c = listing_clean($data, ['name', 'category', 'area', 'phone', 'address', 'lat', 'lng', 'hours', 'description']);
+    db()->prepare("INSERT INTO businesses (name, category, area, phone, phone_norm, address, lat, lng, hours, description,
+        owner_id, proof_photo, source, status) VALUES (?,?,?,?,?,?,?,?,?,?,?,?, 'owner', 'pending')")
+        ->execute([$c['name'], $c['category'], $c['area'], $c['phone'], normalize_phone($c['phone']), $c['address'],
+            $c['lat'], $c['lng'], $c['hours'], $c['description'], $ownerId, $proofPhoto]);
+    return (int)db()->lastInsertId();
+}
