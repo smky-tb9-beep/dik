@@ -112,3 +112,138 @@ function assistant_parse(string $q): array
     $out['item'] = $item;
     return $out;
 }
+
+/** One listing row inside an answer bubble. */
+function assistant_card(array $b): string
+{
+    $tel = $b['phone'] ? preg_replace('/[^\d+]/', '', $b['phone']) : null;
+    return '<li class="row">'
+        . '<span class="ic ' . category_class($b['category']) . '">' . category_icon($b['category']) . '</span>'
+        . '<span class="main"><a href="business.php?id=' . (int)$b['id'] . '">' . e($b['name']) . '</a>'
+        . '<span class="meta"><span>' . e(category_label($b['category'])) . '</span>'
+        . (($b['area'] || $b['address']) ? '<span>' . e($b['area'] ?: $b['address']) . '</span>' : '') . '</span></span>'
+        . ($tel ? '<span class="end"><a class="btn secondary sm" href="tel:' . e($tel) . '" aria-label="' . e(t('Call {name}', ['name' => $b['name']])) . '">' . icon('phone') . '</a></span>' : '')
+        . '</li>';
+}
+
+function assistant_more(string $href, string $label): string
+{
+    return '<p class="a-more"><a href="' . e($href) . '">' . e($label) . '</a></p>';
+}
+
+/**
+ * Answers a question from our own data. Returns ['intent', 'understood' => bool, 'html'].
+ * html is built only from escaped values; $user decides whether donor phones are shown.
+ */
+function assistant_answer(string $q, ?array $user): array
+{
+    $p = assistant_parse($q);
+    $say = function (string $text): string { return '<p>' . e($text) . '</p>'; };
+    $html = '';
+    $understood = true;
+
+    switch ($p['intent']) {
+        case 'listings':
+            $cat = $p['category'];
+            $r = listing_search($p['terms'], $cat, 1, 5);
+            if ($r['total'] === 0 && $cat !== null && $p['terms'] !== '') {
+                $html .= $say(t('No {category} found for “{q}”. Here are all of them:', ['category' => category_label($cat), 'q' => $p['terms']]));
+                $r = listing_search(null, $cat, 1, 5);
+                $query = ['category' => $cat];
+            } else {
+                $query = array_filter(['q' => $p['terms'], 'category' => $cat]);
+            }
+            if ($r['total'] === 0) {
+                $understood = false;
+                $html .= $say($cat ? t('No {category} are listed yet.', ['category' => category_label($cat)]) : t('I could not find anything for “{q}”.', ['q' => $p['terms']]))
+                    . assistant_more('add.php', t('Know a place? Add it to the directory'));
+                break;
+            }
+            if ($html === '') $html .= $say(t($r['total'] === 1 ? 'I found {n} place:' : 'I found {n} places:', ['n' => $r['total']]));
+            $html .= '<ul class="list">' . implode('', array_map('assistant_card', $r['items'])) . '</ul>';
+            $html .= assistant_more('directory.php?' . http_build_query($query), $r['total'] > 5 ? t('See all {n}', ['n' => $r['total']]) : t('Open in directory'));
+            break;
+
+        case 'donors':
+            $donors = array_slice(donors_search($p['blood_group'], $p['terms']), 0, 5);
+            if (!$donors) {
+                $html .= $say($p['blood_group'] ? t('No {group} donors are available right now.', ['group' => $p['blood_group']]) : t('No donors are available right now.'))
+                    . assistant_more('donors.php', t('Open the blood donors page'));
+                break;
+            }
+            $html .= $say($p['blood_group'] ? t('Available {group} donors:', ['group' => $p['blood_group']]) : t('Available blood donors:'));
+            $html .= '<ul class="list">';
+            foreach ($donors as $d) {
+                $html .= '<li class="row"><span class="main"><span><strong dir="ltr" class="blood">' . e($d['blood_group']) . '</strong>' . e($d['name']) . ' · ' . e($d['area']) . '</span></span>'
+                    . ($user ? '<span class="end"><a class="btn secondary sm" href="tel:' . e(preg_replace('/[^\d+]/', '', $d['phone'])) . '">' . icon('phone') . '<span dir="ltr">' . e($d['phone']) . '</span></a></span>' : '')
+                    . '</li>';
+            }
+            $html .= '</ul>';
+            $html .= $user ? assistant_more('donors.php?' . http_build_query(array_filter(['group' => $p['blood_group']])), t('See all donors'))
+                : '<p class="a-more"><a href="login.php?next=donors.php">' . e(t('Log in')) . '</a> ' . e(t('to see phone numbers.')) . '</p>';
+            break;
+
+        case 'mandi':
+            $latest = mandi_latest();
+            if (!$latest) {
+                $html .= $say(t('Mandi rates have not been added yet.'));
+                break;
+            }
+            $rows = $latest['rows'];
+            if ($p['item'] !== null) {
+                $rows = array_values(array_filter($rows, function ($r) use ($p) { return $r['name_en'] === $p['item']; }));
+                if (!$rows) {
+                    $html .= $say(t('There is no rate for {item} on {date}.', ['item' => t($p['item']), 'date' => fmt_date($latest['date'])])) . assistant_more('mandi.php', t('See all rates'));
+                    break;
+                }
+            }
+            $html .= $say(t('Mandi rates for {date} (Rs):', ['date' => fmt_date($latest['date'])])) . '<ul class="a-rates">';
+            foreach (array_slice($rows, 0, 6) as $r) {
+                $html .= '<li><span>' . e(mandi_name($r)) . ' <small>/ ' . e(mandi_unit($r)) . '</small></span><b dir="ltr">' . e(mandi_range($r['price_min'], $r['price_max'])) . '</b></li>';
+            }
+            $html .= '</ul>' . assistant_more('mandi.php', t('See all rates'));
+            break;
+
+        case 'prayer':
+            $times = prayer_today();
+            if (!$times) {
+                $html .= $say(t('Prayer times are not available right now.'));
+                break;
+            }
+            $next = next_prayer($times, date('H:i'));
+            $html .= $say(t('Next prayer: {name} at {time} (Hanafi).', ['name' => t($next), 'time' => $times[$next]])) . '<ul class="a-rates">';
+            foreach (['Fajr', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'] as $n) {
+                $html .= '<li' . ($n === $next ? ' class="next"' : '') . '><span>' . e(t($n)) . '</span><b dir="ltr">' . e($times[$n]) . '</b></li>';
+            }
+            $html .= '</ul>';
+            break;
+
+        case 'weather':
+            $w = weather_now();
+            $html .= $w ? $say(t('It is {temp}°C in D.I. Khan now, {label}.', ['temp' => number_format($w['temp'], 0), 'label' => t($w['label'])]))
+                : $say(t('Weather is not available right now.'));
+            break;
+
+        case 'jobs':
+        case 'notices':
+            $isJobs = $p['intent'] === 'jobs';
+            $list = $isJobs ? array_slice(jobs_active(), 0, 5) : notices_active(5);
+            if (!$list) {
+                $html .= $say($isJobs ? t('No jobs posted right now.') : t('No notices right now.')) . assistant_more($isJobs ? 'jobs.php' : 'notices.php', $isJobs ? t('Post a job') : t('Post a notice'));
+                break;
+            }
+            $html .= $say($isJobs ? t('Latest jobs:') : t('Latest notices')) . '<ul class="list">';
+            foreach ($list as $x) {
+                $html .= '<li class="row"><span class="main"><strong>' . e($x['title']) . '</strong><span class="meta">'
+                    . e($isJobs ? $x['employer'] . ' · ' . $x['area'] : mb_substr($x['body'], 0, 120)) . '</span></span></li>';
+            }
+            $html .= '</ul>' . assistant_more($isJobs ? 'jobs.php' : 'notices.php', t('See all'));
+            break;
+
+        default:
+            $understood = false;
+            $html .= $say(t('Sorry, I did not understand. Try asking like this:'))
+                . '<ul class="a-examples"><li>pharmacy in Saddar</li><li>O+ blood</li><li>ٹماٹر کی قیمت</li><li>namaz ka waqt</li></ul>';
+    }
+    return ['intent' => $p['intent'], 'understood' => $understood, 'html' => $html];
+}

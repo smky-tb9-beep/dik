@@ -1,0 +1,93 @@
+<?php
+class AssistantAnswerTest extends TestCase
+{
+    protected function tearDown(): void
+    {
+        set_lang('en');
+    }
+
+    public function test_listings_answer_has_name_and_call_link(): void
+    {
+        $this->makeBusiness(['name' => 'Shifa Medical Store', 'category' => 'pharmacy', 'area' => 'Topanwala', 'phone' => '0300-1234567']);
+        $a = assistant_answer('pharmacy in topanwala', null);
+        $this->assertSame('listings', $a['intent']);
+        $this->assertTrue($a['understood']);
+        $this->assertStringContainsString('Shifa Medical Store', $a['html']);
+        $this->assertStringContainsString('href="tel:03001234567"', $a['html']);
+        $this->assertStringContainsString('directory.php?', $a['html']);
+    }
+
+    public function test_area_with_no_match_falls_back_to_whole_category(): void
+    {
+        $this->makeBusiness(['name' => 'City Pharmacy', 'category' => 'pharmacy', 'area' => 'Saddar']);
+        $a = assistant_answer('pharmacy in nowhereville', null);
+        $this->assertTrue($a['understood']);
+        $this->assertStringContainsString('City Pharmacy', $a['html']);
+        $this->assertStringContainsString('nowhereville', $a['html']); // says the area had no match
+    }
+
+    public function test_donor_phone_hidden_from_guests_shown_to_members(): void
+    {
+        $u = $this->makeUser();
+        donor_save($u, ['blood_group' => 'O+', 'area' => 'Saddar', 'phone' => '0333-7654321', 'available' => '1']);
+        $guest = assistant_answer('O+ blood saddar', null);
+        $this->assertSame('donors', $guest['intent']);
+        $this->assertStringNotContainsString('7654321', $guest['html']);
+        $this->assertStringContainsString('login.php', $guest['html']);
+        $member = assistant_answer('O+ blood saddar', ['id' => $u, 'is_admin' => 0]);
+        $this->assertStringContainsString('7654321', $member['html']);
+    }
+
+    public function test_mandi_item_without_rates(): void
+    {
+        $a = assistant_answer('tamatar ka rate', null);
+        $this->assertSame('mandi', $a['intent']);
+        $this->assertStringContainsString('not', strtolower($a['html']));
+    }
+
+    public function test_mandi_item_with_rate(): void
+    {
+        $id = (int)db()->query("SELECT id FROM mandi_items WHERE name_en = 'Tomato'")->fetchColumn();
+        mandi_save_day(date('Y-m-d'), [$id => ['min' => '80', 'max' => '100']]);
+        $a = assistant_answer('ٹماٹر کی قیمت', null);
+        $this->assertStringContainsString('80 – 100', $a['html']);
+    }
+
+    public function test_unknown_is_not_understood_and_offers_examples(): void
+    {
+        $a = assistant_answer('kya hai', null);
+        $this->assertSame('unknown', $a['intent']);
+        $this->assertFalse($a['understood']);
+        $this->assertStringContainsString('O+', $a['html']);
+    }
+
+    public function test_no_results_for_free_text_is_not_understood(): void
+    {
+        $a = assistant_answer('zzqqxx', null);
+        $this->assertFalse($a['understood']);
+        $this->assertStringContainsString('add.php', $a['html']);
+    }
+
+    public function test_output_is_escaped(): void
+    {
+        $this->makeBusiness(['name' => '<b>Bold</b> Shop', 'category' => 'grocery']);
+        $a = assistant_answer('bold', null);
+        $this->assertStringContainsString('&lt;b&gt;Bold&lt;/b&gt;', $a['html']);
+        $this->assertStringNotContainsString('<b>Bold', $a['html']);
+        $x = assistant_answer('<img src=x onerror=alert(1)>', null);
+        $this->assertStringNotContainsString('<img', $x['html']);
+    }
+
+    public function test_answers_in_urdu(): void
+    {
+        set_lang('ur');
+        $a = assistant_answer('kya hai', null);
+        $this->assertMatchesRegularExpression('/\p{Arabic}/u', $a['html']);
+    }
+
+    public function test_jobs_and_notices_intents(): void
+    {
+        $this->assertSame('jobs', assistant_answer('naukri', null)['intent']);
+        $this->assertSame('notices', assistant_answer('bijli', null)['intent']);
+    }
+}
