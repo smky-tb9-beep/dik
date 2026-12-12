@@ -10,23 +10,25 @@ function osm_query(): string
 
 function osm_fetch(): array
 {
-    $ch = curl_init('https://overpass-api.de/api/interpreter');
-    curl_setopt_array($ch, [
-        CURLOPT_POST => true,
-        CURLOPT_POSTFIELDS => http_build_query(['data' => osm_query()]),
-        CURLOPT_RETURNTRANSFER => true,
-        CURLOPT_TIMEOUT => 120,
-        CURLOPT_USERAGENT => 'DIS-directory-import/1.0',
-    ]);
-    $body = curl_exec($ch);
-    $code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-    $err = curl_error($ch);
-    curl_close($ch);
-    $json = is_string($body) ? json_decode($body, true) : null;
-    if ($code !== 200 || !is_array($json) || !isset($json['elements'])) {
-        throw new RuntimeException("Overpass request failed (HTTP $code) $err");
+    $errors = [];
+    foreach (['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'] as $url) {
+        $ch = curl_init($url);
+        curl_setopt_array($ch, [
+            CURLOPT_POST => true,
+            CURLOPT_POSTFIELDS => http_build_query(['data' => osm_query()]),
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_TIMEOUT => 120,
+            CURLOPT_USERAGENT => 'DIS-directory-import/1.0',
+        ]);
+        $body = curl_exec($ch);
+        $code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        $err = curl_error($ch);
+        curl_close($ch);
+        $json = is_string($body) ? json_decode($body, true) : null;
+        if ($code === 200 && is_array($json) && isset($json['elements'])) return $json;
+        $errors[] = parse_url($url, PHP_URL_HOST) . " HTTP $code $err";
     }
-    return $json;
+    throw new RuntimeException('Overpass request failed: ' . implode('; ', $errors));
 }
 
 function osm_category(array $t): string

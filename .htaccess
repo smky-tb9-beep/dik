@@ -1,0 +1,5 @@
+# Only public/ is meant to be served. Everything else (config, src, storage, vendor, tests) is private.
+RewriteEngine On
+RewriteRule ^$ public/ [R=302,L]
+RewriteCond %{REQUEST_URI} !/public/
+RewriteRule ^ - [F]
