@@ -1,5 +1,7 @@
-# Only public/ is meant to be served. Everything else (config, src, storage, vendor, tests) is private.
+# Only public/ is meant to be served. Everything else (config, src, bin, storage, vendor, tests) is private.
+# Match the per-directory path (not REQUEST_URI) so PATH_INFO like config.php/public/ can't sneak past.
 RewriteEngine On
+# shortcut: assumes the app lives at /DIS/; change RewriteBase when deploying elsewhere.
+RewriteBase /DIS/
 RewriteRule ^$ public/ [R=302,L]
-RewriteCond %{REQUEST_URI} !/public/
-RewriteRule ^ - [F]
+RewriteRule !^public/ - [F]

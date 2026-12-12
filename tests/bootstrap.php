@@ -1,4 +1,5 @@
 <?php
+if (PHP_SAPI !== 'cli') exit; // command-line only, never via the web
 putenv('DB_NAME=dis_test');
 define('CACHE_DIR', sys_get_temp_dir() . '/dis_test_cache');
 define('PROOF_DIR', sys_get_temp_dir() . '/dis_test_proofs');

@@ -66,4 +66,15 @@ class ClaimsTest extends TestCase
         $this->expectException(InvalidArgumentException::class);
         listing_owner_update($b, $this->makeUser(), ['hours' => 'x']);
     }
+
+    public function test_rejected_claimant_can_claim_again(): void
+    {
+        $b = $this->makeBusiness();
+        $u = $this->makeUser();
+        claim_decide(claim_create($b, $u, $this->note), false);
+        claim_create($b, $u, 'Second try: my CNIC address matches the shop on Bannu Road.');
+        $c = claim_for_user($b, $u);
+        $this->assertSame('pending', $c['status']);
+        $this->assertStringStartsWith('Second try', $c['note']);
+    }
 }

@@ -42,4 +42,15 @@ class WidgetsTest extends PHPUnit\Framework\TestCase
         $this->assertSame('Thunderstorm', weather_label(95));
         $this->assertSame('—', weather_label(500));
     }
+
+    public function test_failed_refresh_backs_off_instead_of_retrying_every_request(): void
+    {
+        cached_json($this->url, 60, function () { return '{"a":1}'; });
+        touch(CACHE_DIR . '/' . sha1($this->url) . '.json', time() - 3600);
+        cached_json($this->url, 60, function () { return null; });
+        $calls = 0;
+        $r = cached_json($this->url, 60, function () use (&$calls) { $calls++; return null; });
+        $this->assertSame(0, $calls);
+        $this->assertSame(['a' => 1], $r);
+    }
 }

@@ -14,6 +14,7 @@ function http_get(string $url): ?string
 function cached_json(string $url, int $ttlSeconds, ?callable $fetch = null): ?array
 {
     $file = CACHE_DIR . '/' . sha1($url) . '.json';
+    clearstatcache(true, $file);
     $cached = is_file($file) ? json_decode((string)file_get_contents($file), true) : null;
     if (is_array($cached) && filemtime($file) > time() - $ttlSeconds) return $cached;
 
@@ -24,7 +25,11 @@ function cached_json(string $url, int $ttlSeconds, ?callable $fetch = null): ?ar
         file_put_contents($file, $body, LOCK_EX);
         return $data;
     }
-    return is_array($cached) ? $cached : null;
+    if (is_array($cached)) {
+        touch($file, time() - $ttlSeconds + 300); // back off 5 min so a dead API doesn't slow every page view
+        return $cached;
+    }
+    return null;
 }
 
 function weather_label(int $code): string

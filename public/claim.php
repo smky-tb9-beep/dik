@@ -23,12 +23,13 @@ layout_header('Claim ' . $b['name']);
 <h1>Claim “<?= e($b['name']) ?>”</h1>
 <?php if ((int)$b['owner_id'] === (int)$user['id']): ?>
   <p>You own this business. <a href="my.php">Manage it</a></p>
-<?php elseif ($existing): ?>
+<?php elseif ($existing && $existing['status'] !== 'rejected'): ?>
   <p class="flash">Your claim is <strong><?= e($existing['status']) ?></strong>.
   <?= $existing['status'] === 'pending' ? 'It is being reviewed. We will contact you.' : '' ?></p>
 <?php elseif ($b['owner_id'] !== null): ?>
   <p>This business already has an owner.</p>
 <?php else: ?>
+  <?php if ($existing): ?><p class="error">Your earlier claim was not accepted. You can send a new one with more detail.</p><?php endif; ?>
   <?php if ($error): ?><p class="error" role="alert"><?= e($error) ?></p><?php endif; ?>
   <form class="stack" method="post">
     <?= csrf_field() ?>

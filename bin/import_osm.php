@@ -1,4 +1,5 @@
 <?php
+if (PHP_SAPI !== 'cli') exit; // command-line only, never via the web
 // Usage: php bin/import_osm.php   — pulls named POIs in OSM_BBOX and upserts them. Safe to re-run.
 require __DIR__ . '/../src/app.php';
 try {

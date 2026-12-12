@@ -11,8 +11,14 @@ function claim_create(int $businessId, int $userId, string $note): int
     try {
         db()->prepare('INSERT INTO claims (business_id, user_id, note) VALUES (?,?,?)')->execute([$businessId, $userId, mb_substr($note, 0, 2000)]);
     } catch (PDOException $e) {
-        if ($e->errorInfo[1] === 1062) throw new InvalidArgumentException('You have already sent a claim for this business.');
-        throw $e;
+        if ($e->errorInfo[1] !== 1062) throw $e;
+        // one row per user+business: a rejected claim may be re-opened with a new note, a pending/approved one may not
+        $q = db()->prepare("UPDATE claims SET status = 'pending', note = ?, created_at = NOW() WHERE business_id = ? AND user_id = ? AND status = 'rejected'");
+        $q->execute([mb_substr($note, 0, 2000), $businessId, $userId]);
+        if (!$q->rowCount()) throw new InvalidArgumentException('You have already sent a claim for this business.');
+        $id = db()->prepare('SELECT id FROM claims WHERE business_id = ? AND user_id = ?');
+        $id->execute([$businessId, $userId]);
+        return (int)$id->fetchColumn();
     }
     return (int)db()->lastInsertId();
 }
