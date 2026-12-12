@@ -4,15 +4,15 @@ function user_register(string $name, string $email, string $password, string $ar
     $name = trim($name);
     $area = trim($area);
     $email = strtolower(trim($email));
-    if ($name === '' || mb_strlen($name) > 100) throw new InvalidArgumentException('Please enter your name.');
-    if ($area === '' || mb_strlen($area) > 100) throw new InvalidArgumentException('Please enter your area.');
-    if (!filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 190) throw new InvalidArgumentException('Please enter a valid email.');
-    if (strlen($password) < 8) throw new InvalidArgumentException('Password must be at least 8 characters.');
+    if ($name === '' || mb_strlen($name) > 100) throw new InvalidArgumentException(t('Please enter your name.'));
+    if ($area === '' || mb_strlen($area) > 100) throw new InvalidArgumentException(t('Please enter your area.'));
+    if (!filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 190) throw new InvalidArgumentException(t('Please enter a valid email.'));
+    if (strlen($password) < 8) throw new InvalidArgumentException(t('Password must be at least 8 characters.'));
     try {
         db()->prepare('INSERT INTO users (name, email, password_hash, area) VALUES (?,?,?,?)')
             ->execute([$name, $email, password_hash($password, PASSWORD_DEFAULT), $area]);
     } catch (PDOException $e) {
-        if ($e->errorInfo[1] === 1062) throw new InvalidArgumentException('This email is already registered. Please log in.');
+        if ($e->errorInfo[1] === 1062) throw new InvalidArgumentException(t('This email is already registered. Please log in.'));
         throw $e;
     }
     return (int)db()->lastInsertId();
@@ -55,7 +55,7 @@ function require_admin(): array
     $u = current_user();
     if (!$u || !$u['is_admin']) {
         http_response_code(403);
-        exit('Forbidden');
+        exit(t('Forbidden'));
     }
     return $u;
 }
@@ -81,10 +81,10 @@ function csrf_check(): void
 {
     if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$_POST && (int)($_SERVER['CONTENT_LENGTH'] ?? 0) > 0) {
         http_response_code(413); // over post_max_size: PHP dropped the whole form
-        exit('The upload was too large. Please go back and choose a photo under 5 MB.');
+        exit(t('The upload was too large. Please go back and choose a photo under 5 MB.'));
     }
     if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !hash_equals(csrf_token(), (string)($_POST['csrf'] ?? ''))) {
         http_response_code(400);
-        exit('Bad request. Please go back, reload the page and try again.');
+        exit(t('Bad request. Please go back, reload the page and try again.'));
     }
 }

@@ -63,16 +63,16 @@ function listing_clean(array $d, array $keys): array
         $v = isset($d[$k]) ? trim((string)$d[$k]) : '';
         switch ($k) {
             case 'name':
-                if ($v === '' || mb_strlen($v) > 200) throw new InvalidArgumentException('Please enter the business name.');
+                if ($v === '' || mb_strlen($v) > 200) throw new InvalidArgumentException(t('Please enter the business name.'));
                 break;
             case 'category':
-                if (!isset(CATEGORIES[$v])) throw new InvalidArgumentException('Please choose a category.');
+                if (!isset(CATEGORIES[$v])) throw new InvalidArgumentException(t('Please choose a category.'));
                 break;
             case 'area':
-                if ($v === '' || mb_strlen($v) > 100) throw new InvalidArgumentException('Please enter the area.');
+                if ($v === '' || mb_strlen($v) > 100) throw new InvalidArgumentException(t('Please enter the area.'));
                 break;
             case 'phone':
-                if (normalize_phone($v) === null || mb_strlen($v) > 30) throw new InvalidArgumentException('Please enter a valid phone number.');
+                if (normalize_phone($v) === null || mb_strlen($v) > 30) throw new InvalidArgumentException(t('Please enter a valid phone number.'));
                 break;
             case 'lat':
             case 'lng':
@@ -114,7 +114,7 @@ function listing_owner_update(int $id, int $userId, array $data): void
 {
     $q = db()->prepare('SELECT owner_id FROM businesses WHERE id = ?');
     $q->execute([$id]);
-    if ((int)$q->fetchColumn() !== $userId) throw new InvalidArgumentException('You can only edit your own business.');
+    if ((int)$q->fetchColumn() !== $userId) throw new InvalidArgumentException(t('You can only edit your own business.'));
     $keys = array_values(array_intersect(['phone', 'hours', 'description', 'address'], array_keys($data)));
     if (!$keys) return;
     $c = listing_clean($data, $keys);
@@ -125,16 +125,16 @@ function listing_owner_update(int $id, int $userId, array $data): void
 
 function listing_set_status(int $id, string $status): void
 {
-    if (!in_array($status, ['approved', 'rejected'], true)) throw new InvalidArgumentException('Bad status.');
+    if (!in_array($status, ['approved', 'rejected'], true)) throw new InvalidArgumentException(t('Bad status.'));
     db()->prepare('UPDATE businesses SET status = ? WHERE id = ?')->execute([$status, $id]);
 }
 
 /** Shown when an added business's phone is already listed. Names of unreviewed submissions stay private. */
 function duplicate_phone_message(array $dup): string
 {
-    if ($dup['status'] !== 'approved') return 'This phone number has already been submitted and is waiting for review.';
-    $msg = 'This number is already listed: <strong>' . e($dup['name']) . '</strong>.';
-    if ($dup['owner_id'] === null) $msg .= ' <a href="claim.php?id=' . (int)$dup['id'] . '">Claim it instead</a>';
+    if ($dup['status'] !== 'approved') return e(t('This phone number has already been submitted and is waiting for review.'));
+    $msg = t('This number is already listed: {name}.', ['name' => '<strong>' . e($dup['name']) . '</strong>']);
+    if ($dup['owner_id'] === null) $msg .= ' <a href="claim.php?id=' . (int)$dup['id'] . '">' . e(t('Claim it instead')) . '</a>';
     return $msg;
 }
 

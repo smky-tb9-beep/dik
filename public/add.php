@@ -10,7 +10,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $duplicate = $norm ? listing_find_by_phone($norm) : null;
         if (!$duplicate) {
             listing_submit($_POST, $_FILES['proof'] ?? [], (int)$user['id']);
-            flash('Thank you! Your business was sent for review. We will publish it after checking.');
+            flash(t('Thank you! Your business was sent for review. We will publish it after checking.'));
             redirect('my.php');
         }
     } catch (InvalidArgumentException $e) {
@@ -18,50 +18,55 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 $v = function (string $k): string { return e($_POST[$k] ?? ''); };
-layout_header('Add your business');
+layout_header(t('Add your business'));
 ?>
-<h1>Add your business</h1>
-<?php if ($duplicate): ?>
-  <p class="error" role="alert"><?= duplicate_phone_message($duplicate) ?></p>
-<?php endif; ?>
+<h1><?= e(t('Add your business')) ?></h1>
+<p class="muted"><?= e(t('Our team checks every new business before it is published.')) ?></p>
+<?php if ($duplicate): ?><p class="error" role="alert"><?= duplicate_phone_message($duplicate) ?></p><?php endif; ?>
 <?php if ($error): ?><p class="error" role="alert"><?= e($error) ?></p><?php endif; ?>
 <form class="stack" method="post" enctype="multipart/form-data">
   <?= csrf_field() ?>
-  <label>Business name <input name="name" required maxlength="200" value="<?= $v('name') ?>"></label>
-  <label>Category
+  <input type="hidden" name="MAX_FILE_SIZE" value="5242880">
+  <label><?= e(t('Business name')) ?> <input name="name" required maxlength="200" value="<?= $v('name') ?>"></label>
+  <label><?= e(t('Category')) ?>
     <select name="category" required>
-      <option value="">Choose…</option>
-      <?php foreach (CATEGORIES as $k => $label): ?><option value="<?= e($k) ?>" <?= ($_POST['category'] ?? '') === $k ? 'selected' : '' ?>><?= e($label) ?></option><?php endforeach; ?>
+      <option value=""><?= e(t('Choose…')) ?></option>
+      <?php foreach (CATEGORIES as $k => $label): ?><option value="<?= e($k) ?>" <?= ($_POST['category'] ?? '') === $k ? 'selected' : '' ?>><?= e(category_label($k)) ?></option><?php endforeach; ?>
     </select>
   </label>
-  <label>Area / Mohalla <input name="area" required maxlength="100" value="<?= $v('area') ?>"></label>
-  <label>Phone <input type="tel" name="phone" required maxlength="30" value="<?= $v('phone') ?>" placeholder="03XX-XXXXXXX"></label>
-  <label>Address <input name="address" maxlength="255" value="<?= $v('address') ?>"></label>
-  <label>Opening hours <input name="hours" maxlength="255" value="<?= $v('hours') ?>" placeholder="Mon–Sat 9am–9pm"></label>
-  <label>Short description <textarea name="description" maxlength="2000" rows="3"><?= $v('description') ?></textarea></label>
+  <label><?= e(t('Area / Mohalla')) ?> <input name="area" required maxlength="100" value="<?= $v('area') ?>"></label>
+  <label><?= e(t('Phone')) ?> <input type="tel" dir="ltr" name="phone" required maxlength="30" value="<?= $v('phone') ?>" placeholder="03XX-XXXXXXX"></label>
+  <label><?= e(t('Address')) ?> <input name="address" maxlength="255" value="<?= $v('address') ?>"></label>
+  <label><?= e(t('Opening hours')) ?> <input name="hours" maxlength="255" value="<?= $v('hours') ?>" placeholder="<?= e(t('Mon–Sat 9am–9pm')) ?>"></label>
+  <label><?= e(t('Short description')) ?> <textarea name="description" maxlength="2000" rows="3"><?= $v('description') ?></textarea></label>
   <fieldset>
-    <legend>Location (optional)</legend>
-    <input name="lat" id="lat" placeholder="Latitude" value="<?= $v('lat') ?>" aria-label="Latitude">
-    <input name="lng" id="lng" placeholder="Longitude" value="<?= $v('lng') ?>" aria-label="Longitude">
-    <button type="button" class="secondary" id="locate">Use my location</button>
+    <legend><?= e(t('Location (optional)')) ?></legend>
+    <input name="lat" id="lat" dir="ltr" placeholder="<?= e(t('Latitude')) ?>" value="<?= $v('lat') ?>" aria-label="<?= e(t('Latitude')) ?>">
+    <input name="lng" id="lng" dir="ltr" placeholder="<?= e(t('Longitude')) ?>" value="<?= $v('lng') ?>" aria-label="<?= e(t('Longitude')) ?>">
+    <button type="button" class="secondary" id="locate"><?= e(t('Use my location')) ?></button>
     <span id="locstatus" class="muted" role="status"></span>
   </fieldset>
-  <input type="hidden" name="MAX_FILE_SIZE" value="5242880">
-  <label>Proof photo: shop front with signboard (only our team sees it)
+  <label><?= e(t('Proof photo: shop front with signboard (only our team sees it)')) ?>
     <input type="file" name="proof" accept="image/jpeg,image/png,image/webp" required>
   </label>
-  <button>Send for review</button>
+  <button><?= e(t('Send for review')) ?></button>
 </form>
 <script>
+var msg = <?= json_encode([
+    'none' => t('Location is not available on this device.'),
+    'finding' => t('Finding you…'),
+    'added' => t('Location added.'),
+    'failed' => t('Could not get your location.'),
+], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) ?>;
 document.getElementById('locate').onclick = function () {
   var s = document.getElementById('locstatus');
-  if (!navigator.geolocation) { s.textContent = 'Location is not available on this device.'; return; }
-  s.textContent = 'Finding you…';
+  if (!navigator.geolocation) { s.textContent = msg.none; return; }
+  s.textContent = msg.finding;
   navigator.geolocation.getCurrentPosition(function (p) {
     document.getElementById('lat').value = p.coords.latitude.toFixed(6);
     document.getElementById('lng').value = p.coords.longitude.toFixed(6);
-    s.textContent = 'Location added.';
-  }, function () { s.textContent = 'Could not get your location.'; });
+    s.textContent = msg.added;
+  }, function () { s.textContent = msg.failed; });
 };
 </script>
 <?php layout_footer();

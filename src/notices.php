@@ -3,12 +3,12 @@ function notice_create(int $userId, string $title, string $body, string $expires
 {
     $title = trim($title);
     $body = trim($body);
-    if (mb_strlen($title) < 5 || mb_strlen($title) > 150) throw new InvalidArgumentException('Title must be 5–150 characters.');
-    if (mb_strlen($body) < 10 || mb_strlen($body) > 2000) throw new InvalidArgumentException('Notice text must be 10–2000 characters.');
+    if (mb_strlen($title) < 5 || mb_strlen($title) > 150) throw new InvalidArgumentException(t('Title must be 5–150 characters.'));
+    if (mb_strlen($body) < 10 || mb_strlen($body) > 2000) throw new InvalidArgumentException(t('Notice text must be 10–2000 characters.'));
     $d = DateTime::createFromFormat('!Y-m-d', $expiresAt);
     $today = date('Y-m-d');
     if (!$d || $d->format('Y-m-d') !== $expiresAt || $expiresAt < $today || $expiresAt > date('Y-m-d', strtotime('+60 days'))) {
-        throw new InvalidArgumentException('Choose an end date between today and 60 days from now.');
+        throw new InvalidArgumentException(t('Choose an end date between today and 60 days from now.'));
     }
     db()->prepare('INSERT INTO notices (user_id, title, body, expires_at) VALUES (?,?,?,?)')->execute([$userId, $title, $body, $expiresAt]);
     return (int)db()->lastInsertId();
@@ -25,6 +25,6 @@ function notices_active(int $limit = 20): array
 
 function notice_set_status(int $id, string $status): void
 {
-    if (!in_array($status, ['approved', 'rejected'], true)) throw new InvalidArgumentException('Bad status.');
+    if (!in_array($status, ['approved', 'rejected'], true)) throw new InvalidArgumentException(t('Bad status.'));
     db()->prepare('UPDATE notices SET status = ? WHERE id = ?')->execute([$status, $id]);
 }

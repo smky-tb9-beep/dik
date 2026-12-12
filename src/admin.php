@@ -20,10 +20,10 @@ function listing_admin_create(array $data): int
     if ($phone !== '') $keys[] = 'phone';
     $c = listing_clean($data, $keys) + ['phone' => null];
     $norm = normalize_phone($c['phone']);
-    if ($norm && listing_find_by_phone($norm)) throw new InvalidArgumentException('This phone number is already listed.');
+    if ($norm && listing_find_by_phone($norm)) throw new InvalidArgumentException(t('This phone number is already listed.'));
     $same = db()->prepare("SELECT 1 FROM businesses WHERE name = ? AND area = ? AND status <> 'rejected'");
     $same->execute([$c['name'], $c['area']]);
-    if ($same->fetch()) throw new InvalidArgumentException('A business with this name is already listed in this area.');
+    if ($same->fetch()) throw new InvalidArgumentException(t('A business with this name is already listed in this area.'));
     db()->prepare("INSERT INTO businesses (name, category, area, phone, phone_norm, address, hours, description, source, status)
         VALUES (?,?,?,?,?,?,?,?, 'admin', 'approved')")
         ->execute([$c['name'], $c['category'], $c['area'], $c['phone'], $norm, $c['address'], $c['hours'], $c['description']]);
@@ -47,13 +47,13 @@ function category_from_text(string $text): string
 function listings_import_csv(string $path, int $maxRows = 2000): array
 {
     $fh = fopen($path, 'r');
-    if (!$fh) throw new InvalidArgumentException('Could not read the file.');
+    if (!$fh) throw new InvalidArgumentException(t('Could not read the file.'));
     $header = fgetcsv($fh);
-    if (!$header) throw new InvalidArgumentException('The file is empty.');
+    if (!$header) throw new InvalidArgumentException(t('The file is empty.'));
     $header[0] = preg_replace('/^\xEF\xBB\xBF/', '', (string)$header[0]);
     $header = array_map(function ($h) { return strtolower(trim((string)$h)); }, $header);
     foreach (['name', 'category', 'area', 'phone'] as $col) {
-        if (!in_array($col, $header, true)) throw new InvalidArgumentException("The first row must include the column \"$col\". Download the template.");
+        if (!in_array($col, $header, true)) throw new InvalidArgumentException(t('The first row must include the column "{col}". Download the template.', ['col' => $col]));
     }
     $added = 0;
     $skipped = [];
@@ -62,7 +62,7 @@ function listings_import_csv(string $path, int $maxRows = 2000): array
         $line++;
         if ($cells === [null]) continue; // blank line
         if ($line - 1 > $maxRows) {
-            $skipped[] = ['line' => $line, 'reason' => "Only the first $maxRows rows are imported at a time."];
+            $skipped[] = ['line' => $line, 'reason' => t('Only the first {n} rows are imported at a time.', ['n' => $maxRows])];
             break;
         }
         $row = array_combine($header, array_pad(array_slice($cells, 0, count($header)), count($header), ''));

@@ -115,3 +115,11 @@ details summary{cursor:pointer;color:var(--accent);min-height:44px;display:flex;
   .details dd{margin-block-end:var(--s2)}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* Urdu: Nastaliq needs generous line height; numbers, phones and emails stay LTR via dir="ltr" in markup. */
+html[lang=ur] body{font-family:"Noto Nastaliq Urdu","Jameel Noori Nastaleeq","Urdu Typesetting",var(--font);line-height:2.2;font-size:17px}
+html[lang=ur] h1,html[lang=ur] h2,html[lang=ur] h3{line-height:2;font-weight:600}
+html[lang=ur] input,html[lang=ur] select,html[lang=ur] textarea,html[lang=ur] button{line-height:1.9}
+html[lang=ur] .tag{line-height:2}
+html[lang=ur] .widget .big,html[lang=ur] code,html[lang=ur] [dir=ltr]{font-family:var(--font)}

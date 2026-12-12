@@ -5,4 +5,8 @@ foreach (glob(__DIR__ . '/*.php') as $f) require_once $f;
 if (PHP_SAPI !== 'cli') {
     $_GET = request_strings_only($_GET);
     $_POST = request_strings_only($_POST);
+    set_lang(pick_lang($_GET['lang'] ?? null, $_COOKIE['lang'] ?? null));
+    if (isset($_GET['lang']) && ($_COOKIE['lang'] ?? '') !== lang()) {
+        setcookie('lang', lang(), ['expires' => time() + 365 * 86400, 'path' => '/', 'samesite' => 'Lax']);
+    }
 }
