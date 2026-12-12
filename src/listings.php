@@ -128,3 +128,25 @@ function listing_set_status(int $id, string $status): void
     if (!in_array($status, ['approved', 'rejected'], true)) throw new InvalidArgumentException('Bad status.');
     db()->prepare('UPDATE businesses SET status = ? WHERE id = ?')->execute([$status, $id]);
 }
+
+/** Shown when an added business's phone is already listed. Names of unreviewed submissions stay private. */
+function duplicate_phone_message(array $dup): string
+{
+    if ($dup['status'] !== 'approved') return 'This phone number has already been submitted and is waiting for review.';
+    $msg = 'This number is already listed: <strong>' . e($dup['name']) . '</strong>.';
+    if ($dup['owner_id'] === null) $msg .= ' <a href="claim.php?id=' . (int)$dup['id'] . '">Claim it instead</a>';
+    return $msg;
+}
+
+/** Validate, store the proof photo, insert; the photo is deleted again if the insert fails. */
+function listing_submit(array $data, array $file, int $ownerId): int
+{
+    listing_clean($data, ['name', 'category', 'area', 'phone']);
+    $photo = store_proof_photo($file);
+    try {
+        return listing_create($data, $ownerId, $photo);
+    } catch (Throwable $e) {
+        @unlink(PROOF_DIR . '/' . $photo);
+        throw $e;
+    }
+}

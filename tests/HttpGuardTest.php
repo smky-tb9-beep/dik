@@ -36,4 +36,22 @@ class HttpGuardTest extends PHPUnit\Framework\TestCase
             $this->assertStringContainsString("PHP_SAPI !== 'cli'", file_get_contents(__DIR__ . "/../$f"), $f);
         }
     }
+
+    // M-8
+    public function test_admin_pages_refuse_guests(): void
+    {
+        $this->assertSame(403, $this->status('public/admin.php'));
+        $this->assertSame(403, $this->status('public/proof.php?f=' . str_repeat('a', 32) . '.jpg'));
+        $this->assertSame(403, $this->status('public/proof.php?f=../config.php'));
+    }
+
+    // M-2 end to end
+    public function test_array_query_params_do_not_crash(): void
+    {
+        foreach (['public/directory.php?q[]=x&category[]=y', 'public/login.php?next[]=x'] as $path) {
+            $body = (string)file_get_contents("http://localhost/DIS/$path", false, stream_context_create(['http' => ['ignore_errors' => true]]));
+            $this->assertStringNotContainsString('Fatal error', $body, $path);
+            $this->assertStringNotContainsString('Uncaught', $body, $path);
+        }
+    }
 }

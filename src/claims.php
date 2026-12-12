@@ -36,13 +36,14 @@ function claim_decide(int $claimId, bool $approve): void
     $db = db();
     $db->beginTransaction();
     try {
-        $q = $db->prepare("SELECT c.business_id, c.user_id, b.owner_id FROM claims c JOIN businesses b ON b.id = c.business_id
+        $q = $db->prepare("SELECT c.business_id, c.user_id, b.owner_id, b.status AS business_status FROM claims c JOIN businesses b ON b.id = c.business_id
             WHERE c.id = ? AND c.status = 'pending' FOR UPDATE");
         $q->execute([$claimId]);
         $c = $q->fetch();
         if (!$c) throw new InvalidArgumentException('Claim not found or already decided.');
         if ($approve) {
             if ($c['owner_id'] !== null) throw new InvalidArgumentException('This business already has an owner.');
+            if ($c['business_status'] !== 'approved') throw new InvalidArgumentException('This business is no longer listed.');
             $db->prepare('UPDATE businesses SET owner_id = ? WHERE id = ?')->execute([$c['user_id'], $c['business_id']]);
             $db->prepare("UPDATE claims SET status = 'rejected' WHERE business_id = ? AND id <> ? AND status = 'pending'")
                 ->execute([$c['business_id'], $claimId]);

@@ -53,11 +53,18 @@ function weather_now(): ?array
     return ['temp' => (float)$j['current']['temperature_2m'], 'code' => $code, 'label' => weather_label($code)];
 }
 
-/** Hanafi times (Karachi method, Hanafi Asr) for today. */
-function prayer_today(): ?array
+function prayer_url(string $dmy): string
 {
-    $j = cached_json('https://api.aladhan.com/v1/timings/' . date('d-m-Y') . '?latitude=' . DIK_LAT
-        . '&longitude=' . DIK_LNG . '&method=1&school=1', 86400);
+    return 'https://api.aladhan.com/v1/timings/' . $dmy . '?latitude=' . DIK_LAT . '&longitude=' . DIK_LNG . '&method=1&school=1';
+}
+
+/** Hanafi times (Karachi method, Hanafi Asr) for today; if the API is down, yesterday's (about a minute off). */
+function prayer_today(?callable $fetch = null): ?array
+{
+    $j = cached_json(prayer_url(date('d-m-Y')), 86400, $fetch);
+    if (!isset($j['data']['timings'])) {
+        $j = cached_json(prayer_url(date('d-m-Y', strtotime('-1 day'))), 2 * 86400, function () { return null; });
+    }
     $t = $j['data']['timings'] ?? null;
     if (!is_array($t)) return null;
     $out = [];

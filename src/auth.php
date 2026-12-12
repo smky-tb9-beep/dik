@@ -79,6 +79,10 @@ function csrf_field(): string
 
 function csrf_check(): void
 {
+    if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$_POST && (int)($_SERVER['CONTENT_LENGTH'] ?? 0) > 0) {
+        http_response_code(413); // over post_max_size: PHP dropped the whole form
+        exit('The upload was too large. Please go back and choose a photo under 5 MB.');
+    }
     if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !hash_equals(csrf_token(), (string)($_POST['csrf'] ?? ''))) {
         http_response_code(400);
         exit('Bad request. Please go back, reload the page and try again.');

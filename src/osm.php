@@ -70,7 +70,7 @@ function osm_to_listings(array $json): array
             'osm_id' => $el['type'] . '/' . $el['id'],
             'name' => mb_substr($name, 0, 200),
             'category' => osm_category($t),
-            'phone' => $t['phone'] ?? $t['contact:phone'] ?? null,
+            'phone' => isset($t['phone']) || isset($t['contact:phone']) ? trim(preg_split('/[;,]/', $t['phone'] ?? $t['contact:phone'])[0]) : null,
             'address' => $addr !== '' ? mb_substr($addr, 0, 255) : null,
             'lat' => $el['lat'] ?? $el['center']['lat'] ?? null,
             'lng' => $el['lon'] ?? $el['center']['lon'] ?? null,

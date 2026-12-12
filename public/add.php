@@ -9,8 +9,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $norm = normalize_phone($_POST['phone'] ?? '');
         $duplicate = $norm ? listing_find_by_phone($norm) : null;
         if (!$duplicate) {
-            listing_clean($_POST, ['name', 'category', 'area', 'phone']); // validate before keeping the photo
-            listing_create($_POST, (int)$user['id'], store_proof_photo($_FILES['proof'] ?? []));
+            listing_submit($_POST, $_FILES['proof'] ?? [], (int)$user['id']);
             flash('Thank you! Your business was sent for review. We will publish it after checking.');
             redirect('my.php');
         }
@@ -23,8 +22,7 @@ layout_header('Add your business');
 ?>
 <h1>Add your business</h1>
 <?php if ($duplicate): ?>
-  <p class="error" role="alert">This number is already listed: <strong><?= e($duplicate['name']) ?></strong>.
-  <?php if ($duplicate['status'] === 'approved' && $duplicate['owner_id'] === null): ?><a href="claim.php?id=<?= (int)$duplicate['id'] ?>">Claim it instead</a><?php endif; ?></p>
+  <p class="error" role="alert"><?= duplicate_phone_message($duplicate) ?></p>
 <?php endif; ?>
 <?php if ($error): ?><p class="error" role="alert"><?= e($error) ?></p><?php endif; ?>
 <form class="stack" method="post" enctype="multipart/form-data">
@@ -48,6 +46,7 @@ layout_header('Add your business');
     <button type="button" class="secondary" id="locate">Use my location</button>
     <span id="locstatus" class="muted" role="status"></span>
   </fieldset>
+  <input type="hidden" name="MAX_FILE_SIZE" value="5242880">
   <label>Proof photo: shop front with signboard (only our team sees it)
     <input type="file" name="proof" accept="image/jpeg,image/png,image/webp" required>
   </label>

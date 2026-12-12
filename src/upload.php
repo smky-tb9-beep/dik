@@ -2,6 +2,9 @@
 /** Validates an uploaded proof photo and moves it into PROOF_DIR (not web-served). Returns the stored filename. */
 function store_proof_photo(array $file): string
 {
+    if (in_array($file['error'] ?? null, [UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE], true)) {
+        throw new InvalidArgumentException('Photo is too large (max 5 MB).');
+    }
     if (($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK || empty($file['tmp_name'])) {
         throw new InvalidArgumentException('Please attach a photo of your shop front or signboard.');
     }

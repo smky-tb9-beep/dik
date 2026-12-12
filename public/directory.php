@@ -1,7 +1,7 @@
 <?php
 require __DIR__ . '/../src/app.php';
 $q = trim($_GET['q'] ?? '');
-$cat = $_GET['category'] ?? null;
+$cat = ($_GET['category'] ?? '') !== '' ? $_GET['category'] : null;
 $page = max(1, (int)($_GET['page'] ?? 1));
 $r = listing_search($q, $cat, $page);
 $pages = (int)ceil($r['total'] / 20);

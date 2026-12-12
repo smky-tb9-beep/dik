@@ -1,4 +1,13 @@
 <?php
+/** Form/URL values are strings; an array (?q[]=x) becomes '' so pages never hit a TypeError. */
+function request_strings_only(array $in): array
+{
+    foreach ($in as $k => $v) {
+        if (!is_string($v)) $in[$k] = '';
+    }
+    return $in;
+}
+
 function e(?string $s): string
 {
     return htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8');
