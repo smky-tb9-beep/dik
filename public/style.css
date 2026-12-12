@@ -302,3 +302,49 @@ html[lang=ur] .today .label,html[lang=ur] .hero .eyebrow{font-size:.875rem}
   .hero-photos figure,.hero-photos figure:first-child{grid-column:auto;aspect-ratio:1}
   .hero-photos figcaption{font-size:.6875rem;padding:var(--s4) var(--s2) var(--s1)}
 }
+
+/* ---------- Ask DIS chat ---------- */
+.ask-fab{position:fixed;inset-inline-end:var(--s5);inset-block-end:var(--s5);z-index:15;border-radius:999px;padding-inline:var(--s4) var(--s5);min-height:52px;box-shadow:0 6px 20px rgba(6,57,42,.28)}
+.ask-fab .icon{width:1.4em;height:1.4em}
+body{padding-block-end:var(--s7)}
+.ask{border:0;padding:0;margin:auto var(--s5) var(--s5) auto;width:min(420px,calc(100vw - 2*var(--s5)));height:min(620px,calc(100vh - 2*var(--s5)));border-radius:var(--r-lg);box-shadow:0 20px 50px rgba(16,24,40,.25);background:var(--surface);color:var(--ink)}
+html[dir=rtl] .ask{margin:auto auto var(--s5) var(--s5)}
+.ask[open]{display:flex;flex-direction:column}
+.ask::backdrop{background:rgba(16,24,40,.25)}
+.ask-head{display:flex;align-items:center;gap:var(--s3);padding:var(--s3) var(--s4);border-block-end:1px solid var(--line)}
+.ask-head h2{font-size:1rem;margin:0}
+.ask-head small{color:var(--ink-3);font-size:.75rem}
+.ask-head > div{flex:1}
+.ask-mark{display:grid;place-items:center;width:36px;height:36px;border-radius:var(--r);background:var(--brand-soft);color:var(--brand)}
+.ask-close{min-height:40px;width:40px;padding:0}
+.ask-log{flex:1;overflow-y:auto;padding:var(--s4);display:grid;align-content:start;gap:var(--s3);background:var(--bg)}
+.msg{max-width:92%;padding:var(--s3) var(--s4);border-radius:var(--r-lg);font-size:.9375rem;overflow-wrap:anywhere}
+.msg p{margin:0 0 var(--s2)}
+.msg p:last-child{margin:0}
+.msg.user{justify-self:end;background:var(--brand);color:#fff;border-end-end-radius:4px;white-space:pre-wrap}
+.msg.bot{justify-self:start;background:var(--surface);border:1px solid var(--line);border-end-start-radius:4px;width:92%}
+.msg.pending{color:var(--ink-3)}
+.msg .list{margin:var(--s2) 0;border-radius:var(--r)}
+.msg .row{min-height:56px;padding:var(--s2) var(--s3);gap:var(--s3)}
+.msg .row .ic{width:36px;height:36px}
+.msg .a-more{margin-block-start:var(--s2);font-weight:600;font-size:.875rem}
+.a-rates{list-style:none;margin:var(--s2) 0;padding:0;display:grid;gap:2px}
+.a-rates li{display:flex;justify-content:space-between;gap:var(--s3);padding:var(--s1) var(--s2);border-radius:var(--r-sm)}
+.a-rates li.next{background:var(--brand-soft);color:var(--brand);font-weight:600}
+.a-rates small{color:var(--ink-3)}
+.ask-chips,.a-examples{display:flex;flex-wrap:wrap;gap:var(--s2);margin:var(--s3) 0 0;padding:0;list-style:none}
+.ask-chips .chip,.a-examples li{all:unset;cursor:pointer;font-size:.8125rem;font-weight:500;padding:var(--s1) var(--s3);min-height:32px;display:inline-flex;align-items:center;border:1px solid var(--brand-line);border-radius:999px;color:var(--brand);background:var(--surface)}
+.ask-chips .chip:hover,.a-examples li:hover{background:var(--brand-soft)}
+.ask-chips .chip:focus-visible{outline:2px solid var(--brand)}
+.ask-form{display:flex;gap:var(--s2);padding:var(--s3);border-block-start:1px solid var(--line)}
+.ask-form input{flex:1}
+.ask-form button{width:48px;padding:0}
+html[dir=rtl] .ask-form button .icon{transform:scaleX(-1)}
+@media (max-width:560px){
+  .ask,html[dir=rtl] .ask{margin:0;width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;border-radius:0}
+  .ask-fab span{display:none}
+  .ask-fab{padding:0;width:56px;min-height:56px}
+}
+
+/* Numbers, phones, ranges marked dir=ltr stay in order inside RTL text, even as flex items */
+[dir=ltr]{direction:ltr;unicode-bidi:isolate}

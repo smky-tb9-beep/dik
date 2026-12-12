@@ -53,6 +53,7 @@ function layout_header(string $title, string $layout = 'page'): void
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title><?= e($title) ?> · <?= e(t('D.I. Khan Directory')) ?></title>
 <meta name="theme-color" content="#06392a">
+<meta name="csrf" content="<?= e(csrf_token()) ?>">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <?php if (lang() === 'ur'): ?>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Nastaliq+Urdu:wght@400;600&display=swap">
@@ -134,6 +135,27 @@ function layout_footer(): void
     <span><?= e(t('Directory data partly © OpenStreetMap contributors (ODbL).')) ?></span>
   </div>
 </footer>
+<button class="ask-fab" type="button" aria-haspopup="dialog" aria-controls="ask"><?= icon('message-circle') ?><span><?= e(t('Ask DIS')) ?></span></button>
+<dialog id="ask" class="ask" aria-labelledby="ask-title" data-thinking="<?= e(t('Looking it up…')) ?>" data-error="<?= e(t('Something went wrong. Please try again.')) ?>">
+  <div class="ask-head">
+    <span class="ask-mark"><?= icon('sparkles') ?></span>
+    <div><h2 id="ask-title"><?= e(t('Ask DIS')) ?></h2><small><?= e(t('Answers come from this directory')) ?></small></div>
+    <button type="button" class="ask-close secondary" aria-label="<?= e(t('Close')) ?>"><?= icon('x') ?></button>
+  </div>
+  <div class="ask-log" aria-live="polite">
+    <div class="msg bot"><p><?= e(t('Hi! Ask me about shops, doctors, blood donors, mandi rates, jobs or prayer times. You can write in Urdu or English.')) ?></p>
+      <div class="ask-chips">
+        <?php foreach ([t('Pharmacy in Saddar'), t('O+ blood'), t('Tomato price'), t('Next prayer')] as $chip): ?><button type="button" class="chip"><?= e($chip) ?></button><?php endforeach; ?>
+      </div>
+    </div>
+  </div>
+  <form class="ask-form">
+    <label class="sr-only" for="ask-q"><?= e(t('Your question')) ?></label>
+    <input id="ask-q" name="q" maxlength="300" autocomplete="off" dir="auto" placeholder="<?= e(t('Type your question…')) ?>">
+    <button aria-label="<?= e(t('Send')) ?>"><?= icon('send-horizontal') ?></button>
+  </form>
+</dialog>
+<script src="assistant.js" defer></script>
 </body>
 </html>
 <?php
