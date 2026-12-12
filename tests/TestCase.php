@@ -5,7 +5,7 @@ abstract class TestCase extends PHPUnit\Framework\TestCase
     {
         $db = db();
         $db->exec('SET FOREIGN_KEY_CHECKS=0');
-        foreach (['claims', 'notices', 'businesses', 'users'] as $t) $db->exec("TRUNCATE $t");
+        foreach (['password_resets', 'claims', 'notices', 'businesses', 'users'] as $t) $db->exec("TRUNCATE $t");
         $db->exec('SET FOREIGN_KEY_CHECKS=1');
         $_SESSION = [];
     }

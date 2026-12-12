@@ -7,6 +7,14 @@ define('DB_NAME', getenv('DB_NAME') ?: 'dis');
 define('DB_USER', getenv('DB_USER') ?: 'root');
 define('DB_PASS', getenv('DB_PASS') ?: '');
 
+// Public base URL, used in emails. Mail: set MAIL_HOST etc. to send via SMTP; otherwise mail goes to storage/mail.log.
+define('APP_URL', rtrim(getenv('APP_URL') ?: 'http://localhost/DIS/public', '/'));
+define('MAIL_HOST', getenv('MAIL_HOST') ?: '');
+define('MAIL_PORT', (int)(getenv('MAIL_PORT') ?: 587));
+define('MAIL_USER', getenv('MAIL_USER') ?: '');
+define('MAIL_PASS', getenv('MAIL_PASS') ?: '');
+define('MAIL_FROM', getenv('MAIL_FROM') ?: 'no-reply@localhost');
+defined('MAIL_LOG') || define('MAIL_LOG', __DIR__ . '/storage/mail.log');
 define('SITE_NAME', 'DIS — D.I. Khan Directory');
 define('DIK_LAT', 31.8313);
 define('DIK_LNG', 70.9017);

@@ -57,6 +57,7 @@ class I18nTest extends PHPUnit\Framework\TestCase
         $missing = [];
         foreach ($files as $f) {
             preg_match_all("/\\bt\\('((?:[^'\\\\]|\\\\.)*)'/", file_get_contents($f), $m);
+            if (preg_match('/\\bt\\("/', file_get_contents($f))) $missing[] = basename($f) . ': use single quotes in t() so this test can see the string';
             foreach ($m[1] as $s) {
                 $s = stripslashes($s);
                 if (!isset($ur[$s])) $missing[] = basename($f) . ': ' . $s;

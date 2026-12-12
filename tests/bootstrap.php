@@ -4,6 +4,7 @@ putenv('DB_NAME=dis_test');
 define('CACHE_DIR', sys_get_temp_dir() . '/dis_test_cache');
 define('PROOF_DIR', sys_get_temp_dir() . '/dis_test_proofs');
 define('UPLOAD_TEST_MODE', true);
+define('MAIL_LOG', sys_get_temp_dir() . '/dis_test_mail.log');
 
 $pdo = new PDO('mysql:host=127.0.0.1;port=' . (getenv('DB_PORT') ?: '3307') . ';charset=utf8mb4', 'root', '');
 $pdo->exec('DROP DATABASE IF EXISTS dis_test');

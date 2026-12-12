@@ -88,3 +88,50 @@ function csrf_check(): void
         exit(t('Bad request. Please go back, reload the page and try again.'));
     }
 }
+
+/** Emails a one-hour reset link. Silent for unknown emails (no account enumeration); max 3 per user per hour. */
+function reset_request(string $email): void
+{
+    $q = db()->prepare('SELECT id, name, email FROM users WHERE email = ?');
+    $q->execute([strtolower(trim($email))]);
+    $u = $q->fetch();
+    if (!$u) return;
+    $recent = db()->prepare('SELECT COUNT(*) FROM password_resets WHERE user_id = ? AND created_at > NOW() - INTERVAL 1 HOUR');
+    $recent->execute([$u['id']]);
+    if ((int)$recent->fetchColumn() >= 3) return;
+    $token = bin2hex(random_bytes(32));
+    db()->prepare('INSERT INTO password_resets (user_id, token_hash, expires_at) VALUES (?, ?, NOW() + INTERVAL 1 HOUR)')
+        ->execute([$u['id'], hash('sha256', $token)]);
+    $link = APP_URL . '/reset.php?token=' . $token;
+    send_mail($u['email'], t('Reset your password'), t('Hello {name},
+
+Open this link to choose a new password. It works once and expires in 1 hour:
+{link}
+
+If you did not ask for this, you can ignore this email.', ['name' => $u['name'], 'link' => $link]));
+}
+
+/** Sets a new password if the token is valid, unused and unexpired; voids the user's other open tokens. */
+function reset_complete(string $token, string $newPassword): bool
+{
+    if (strlen($newPassword) < 8) throw new InvalidArgumentException(t('Password must be at least 8 characters.'));
+    if (!preg_match('/^[a-f0-9]{64}$/', $token)) return false;
+    $db = db();
+    $db->beginTransaction();
+    try {
+        $q = $db->prepare('SELECT id, user_id FROM password_resets WHERE token_hash = ? AND used_at IS NULL AND expires_at > NOW() FOR UPDATE');
+        $q->execute([hash('sha256', $token)]);
+        $r = $q->fetch();
+        if (!$r) {
+            $db->rollBack();
+            return false;
+        }
+        $db->prepare('UPDATE users SET password_hash = ? WHERE id = ?')->execute([password_hash($newPassword, PASSWORD_DEFAULT), $r['user_id']]);
+        $db->prepare('UPDATE password_resets SET used_at = NOW() WHERE user_id = ? AND used_at IS NULL')->execute([$r['user_id']]);
+        $db->commit();
+        return true;
+    } catch (Throwable $e) {
+        $db->rollBack();
+        throw $e;
+    }
+}

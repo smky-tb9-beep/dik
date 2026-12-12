@@ -18,5 +18,6 @@ layout_header(t('Log in'));
   <label><?= e(t('Password')) ?> <input type="password" name="password" required autocomplete="current-password"></label>
   <button><?= e(t('Log in')) ?></button>
 </form>
+<p><a href="forgot.php"><?= e(t('Forgot password?')) ?></a></p>
 <p><?= e(t('New here?')) ?> <a href="register.php?next=<?= e(urlencode($next)) ?>"><?= e(t('Create an account')) ?></a></p>
 <?php layout_footer();

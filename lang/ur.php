@@ -238,4 +238,32 @@ return [
     'Asr' => 'عصر',
     'Maghrib' => 'مغرب',
     'Isha' => 'عشاء',
+
+    // Password reset
+    'Reset your password' => 'اپنا پاس ورڈ دوبارہ بنائیں',
+    'Hello {name},
+
+Open this link to choose a new password. It works once and expires in 1 hour:
+{link}
+
+If you did not ask for this, you can ignore this email.' => 'السلام علیکم {name}،
+
+نیا پاس ورڈ بنانے کے لیے یہ لنک کھولیں۔ یہ صرف ایک بار کام کرے گا اور 1 گھنٹے میں ختم ہو جائے گا:
+{link}
+
+اگر آپ نے یہ درخواست نہیں کی تو اس ای میل کو نظر انداز کر دیں۔',
+    'Forgot password' => 'پاس ورڈ بھول گئے',
+    'Forgot password?' => 'پاس ورڈ بھول گئے؟',
+    'If an account exists for that email, we have sent a link to reset the password. Check your inbox and spam folder.' => 'اگر اس ای میل کا اکاؤنٹ موجود ہے تو ہم نے پاس ورڈ بدلنے کا لنک بھیج دیا ہے۔ اپنا اِن باکس اور اسپیم فولڈر دیکھیں۔',
+    'Back to log in' => 'لاگ اِن پر واپس',
+    'Enter your email and we will send you a link to choose a new password.' => 'اپنی ای میل لکھیں، ہم آپ کو نیا پاس ورڈ بنانے کا لنک بھیج دیں گے۔',
+    'Send reset link' => 'لنک بھیجیں',
+    'The two passwords do not match.' => 'دونوں پاس ورڈ ایک جیسے نہیں ہیں۔',
+    'Your password was changed. Please log in.' => 'آپ کا پاس ورڈ تبدیل ہو گیا۔ براہ کرم لاگ اِن کریں۔',
+    'This link is invalid or has expired. Please ask for a new one.' => 'یہ لنک غلط ہے یا اس کی مدت ختم ہو چکی ہے۔ نیا لنک منگوائیں۔',
+    'Choose a new password' => 'نیا پاس ورڈ بنائیں',
+    'Get a new link' => 'نیا لنک منگوائیں',
+    'New password (8+ characters)' => 'نیا پاس ورڈ (8 یا زیادہ حروف)',
+    'Repeat new password' => 'نیا پاس ورڈ دوبارہ لکھیں',
+    'Change password' => 'پاس ورڈ تبدیل کریں',
 ];
