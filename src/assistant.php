@@ -283,3 +283,12 @@ function assistant_log(string $q, string $intent, bool $understood): void
     db()->prepare('INSERT INTO assistant_log (question, intent, understood) VALUES (?,?,?)')
         ->execute([mb_substr(trim($q), 0, 300), $intent, $understood ? 1 : 0]);
 }
+
+/** Questions the assistant could not answer in the last 30 days, most frequent first (case-insensitive). */
+function assistant_unanswered(int $limit = 50): array
+{
+    $rows = db()->query('SELECT MIN(question) AS question, COUNT(*) AS n, MAX(created_at) AS last_at FROM assistant_log
+        WHERE understood = 0 GROUP BY LOWER(question) ORDER BY n DESC, last_at DESC LIMIT ' . max(1, $limit))->fetchAll();
+    foreach ($rows as &$r) $r['n'] = (int)$r['n'];
+    return $rows;
+}

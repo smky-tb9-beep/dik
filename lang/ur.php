@@ -420,4 +420,9 @@ If you did not ask for this, you can ignore this email.' => 'السلام علی
     'Your question' => 'آپ کا سوال',
     'Type your question…' => 'اپنا سوال لکھیں…',
     'Send' => 'بھیجیں',
+    'Questions the assistant could not answer' => 'وہ سوال جن کا جواب اسسٹنٹ نہیں دے سکا',
+    'Last 30 days. Add missing words to src/assistant_lexicon.php so it understands them next time.' => 'پچھلے 30 دن۔ نئے الفاظ src/assistant_lexicon.php میں شامل کریں تاکہ اگلی بار سمجھ سکے۔',
+    'Question' => 'سوال',
+    'Times asked' => 'کتنی بار پوچھا گیا',
+    'Last asked' => 'آخری بار',
 ];

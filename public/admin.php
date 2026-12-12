@@ -88,4 +88,15 @@ layout_header(t('Admin'));
   <?php endforeach; ?>
 </table></div>
 <?php endif; ?>
+<?php $unanswered = assistant_unanswered(50); ?>
+<h2 class="section"><?= e(t('Questions the assistant could not answer')) ?></h2>
+<p class="muted"><?= e(t('Last 30 days. Add missing words to src/assistant_lexicon.php so it understands them next time.')) ?></p>
+<?php if (!$unanswered): ?><p class="muted"><?= e(t('Nothing waiting.')) ?></p><?php else: ?>
+<div class="table-wrap"><table class="queue">
+  <tr><th><?= e(t('Question')) ?></th><th><?= e(t('Times asked')) ?></th><th><?= e(t('Last asked')) ?></th></tr>
+  <?php foreach ($unanswered as $u): ?>
+  <tr><td dir="auto"><?= e($u['question']) ?></td><td><?= (int)$u['n'] ?></td><td dir="ltr"><?= e(fmt_date(substr($u['last_at'], 0, 10))) ?></td></tr>
+  <?php endforeach; ?>
+</table></div>
+<?php endif; ?>
 <?php layout_footer();

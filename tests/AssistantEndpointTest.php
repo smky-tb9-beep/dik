@@ -41,4 +41,15 @@ class AssistantEndpointTest extends TestCase
         $cols = db()->query('SHOW COLUMNS FROM assistant_log')->fetchAll(PDO::FETCH_COLUMN);
         $this->assertSame(['id', 'question', 'intent', 'understood', 'created_at'], $cols); // no ip / user columns
     }
+
+    public function test_unanswered_grouped_and_sorted_by_count(): void
+    {
+        foreach (['zzq', 'Hakeem sahib', 'zzq', 'pharmacy', ' ZZQ '] as $q) assistant_log($q, $q === 'pharmacy' ? 'listings' : 'unknown', $q === 'pharmacy');
+        foreach (['zzq', 'hakeem sahib', 'zzq', 'zzq'] as $q) assistant_log($q, 'unknown', false);
+        $u = assistant_unanswered(10);
+        $this->assertSame('zzq', $u[0]['question']);
+        $this->assertSame(6, $u[0]['n']); // case and spaces ignored: 'zzq' x5 + ' ZZQ '
+        $this->assertSame(2, $u[1]['n']);
+        $this->assertNotContains('pharmacy', array_column($u, 'question'));
+    }
 }
