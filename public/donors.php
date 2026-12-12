@@ -30,8 +30,7 @@ $mine = $user ? donor_get((int)$user['id']) : null;
 $f = $_POST ?: ($mine ?: []);
 layout_header(t('Blood donors'));
 ?>
-<h1><?= e(t('Blood donors')) ?></h1>
-<p class="muted"><?= e(t('Volunteers in D.I. Khan who are ready to donate blood. Please call only for a real need.')) ?></p>
+<div class="page-head"><h1><?= e(t('Blood donors')) ?></h1><p><?= e(t('Volunteers in D.I. Khan who are ready to donate blood. Please call only for a real need.')) ?></p></div>
 <form class="search" method="get" role="search">
   <select name="group" aria-label="<?= e(t('Blood group')) ?>">
     <option value=""><?= e(t('All blood groups')) ?></option>
@@ -41,6 +40,7 @@ layout_header(t('Blood donors'));
   <button><?= e(t('Find donors')) ?></button>
 </form>
 <p class="muted" role="status"><?= e(t('{n} donors available', ['n' => count($donors)])) ?></p>
+<?php if (!$donors): ?><div class="empty"><?= icon('droplet') ?><p><?= e(t('No donors match yet. Be the first to register.')) ?></p><a class="btn secondary" href="#join"><?= icon('plus') ?><?= e(t('Become a donor')) ?></a></div><?php endif; ?>
 <?php if (!$user && $donors): ?><p class="claim"><a href="login.php?next=donors.php"><?= e(t('Log in')) ?></a> <?= e(t('to see phone numbers.')) ?></p><?php endif; ?>
 <ul class="cards">
 <?php foreach ($donors as $d): ?>
@@ -60,7 +60,7 @@ layout_header(t('Blood donors'));
 <?php endforeach; ?>
 </ul>
 
-<h2><?= e($mine ? t('Your donor details') : t('Become a donor')) ?></h2>
+<h2 id="join" class="section"><?= e($mine ? t('Your donor details') : t('Become a donor')) ?></h2>
 <?php if (!$user): ?>
   <p><a href="login.php?next=donors.php"><?= e(t('Log in')) ?></a> <?= e(t('to register as a donor.')) ?></p>
 <?php else: ?>

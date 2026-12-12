@@ -74,3 +74,23 @@ function prayer_today(?callable $fetch = null): ?array
     }
     return $out;
 }
+
+/** Name of the next prayer after $now ('HH:MM'); after Isha it is tomorrow's Fajr. Sunrise is not a prayer. */
+function next_prayer(array $times, string $now): string
+{
+    foreach (['Fajr', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'] as $p) {
+        if (isset($times[$p]) && $times[$p] > $now) return $p;
+    }
+    return 'Fajr';
+}
+
+function weather_icon(int $code): string
+{
+    if ($code === 0) return 'sun';
+    if ($code <= 3) return 'cloud-sun';
+    if ($code === 45 || $code === 48) return 'cloud-fog';
+    if ($code >= 71 && $code <= 77) return 'cloud-snow';
+    if ($code >= 95) return 'cloud-lightning';
+    if ($code >= 51) return 'cloud-rain';
+    return 'cloud';
+}

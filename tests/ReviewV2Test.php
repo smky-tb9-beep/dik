@@ -77,7 +77,10 @@ class ReviewV2Test extends TestCase
     public function test_language_switch_keeps_touch_target(): void
     {
         $css = file_get_contents(__DIR__ . '/../public/style.css');
-        preg_match('/\.lang\{[^}]*\}/', $css, $m);
-        $this->assertStringNotContainsString('min-height:auto', $m[0]);
+        // header links (language switch, log in, nav) must be at least 44px tall
+        foreach (['/\.actions \.link,\.actions a\.plain\{[^}]*\}/', '/\.primary-nav a\{[^}]*\}/'] as $re) {
+            $this->assertSame(1, preg_match($re, $css, $m), $re);
+            $this->assertStringContainsString('min-height:44px', $m[0]);
+        }
     }
 }

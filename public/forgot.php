@@ -3,8 +3,9 @@ require __DIR__ . '/../src/app.php';
 $sent = $_SERVER['REQUEST_METHOD'] === 'POST';
 if ($sent) csrf_check();
 ob_start();
-layout_header(t('Forgot password'));
+layout_header(t('Forgot password'), 'narrow');
 ?>
+<div class="panel auth">
 <h1><?= e(t('Forgot password')) ?></h1>
 <?php if ($sent): ?>
   <p class="flash" role="status"><?= e(t('If an account exists for that email, we have sent a link to reset the password. Check your inbox and spam folder.')) ?></p>
@@ -17,6 +18,7 @@ layout_header(t('Forgot password'));
     <button><?= e(t('Send reset link')) ?></button>
   </form>
 <?php endif; ?>
+</div>
 <?php layout_footer();
 $html = ob_get_clean();
 if (!$sent) {

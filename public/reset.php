@@ -15,8 +15,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $error = $e->getMessage();
     }
 }
-layout_header(t('Choose a new password'));
+layout_header(t('Choose a new password'), 'narrow');
 ?>
+<div class="panel auth">
 <h1><?= e(t('Choose a new password')) ?></h1>
 <?php if ($error): ?><p class="error" role="alert"><?= e($error) ?> <a href="forgot.php"><?= e(t('Get a new link')) ?></a></p><?php endif; ?>
 <form class="stack" method="post">
@@ -26,4 +27,5 @@ layout_header(t('Choose a new password'));
   <label><?= e(t('Repeat new password')) ?> <input type="password" name="password2" required minlength="8" autocomplete="new-password"></label>
   <button><?= e(t('Change password')) ?></button>
 </form>
+</div>
 <?php layout_footer();

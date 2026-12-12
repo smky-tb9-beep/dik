@@ -12,8 +12,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $error = $e->getMessage();
     }
 }
-layout_header(t('Create account'));
+layout_header(t('Create account'), 'narrow');
 ?>
+<div class="panel auth">
 <h1><?= e(t('Create account')) ?></h1>
 <?php if ($error): ?><p class="error" role="alert"><?= e($error) ?></p><?php endif; ?>
 <form class="stack" method="post">
@@ -26,4 +27,5 @@ layout_header(t('Create account'));
   <button><?= e(t('Create account')) ?></button>
 </form>
 <p><?= e(t('Already have an account?')) ?> <a href="login.php"><?= e(t('Log in')) ?></a></p>
+</div>
 <?php layout_footer();

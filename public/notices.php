@@ -25,8 +25,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $list = notices_active();
 layout_header(t('Notice board'));
 ?>
-<h1><?= e(t('Notice board')) ?></h1>
-<?php if (!$list): ?><p class="muted"><?= e(t('No notices right now.')) ?></p><?php endif; ?>
+<div class="page-head"><h1><?= e(t('Notice board')) ?></h1><p><?= e(t('Power cuts, road closures, events, lost and found.')) ?></p></div>
+<?php if (!$list): ?><div class="empty"><?= icon('megaphone') ?><p><?= e(t('No notices right now.')) ?></p><a class="btn secondary" href="#post"><?= icon('plus') ?><?= e(t('Post a notice')) ?></a></div><?php endif; ?>
 <ul class="cards">
 <?php foreach ($list as $n): ?>
   <li class="card">
@@ -39,7 +39,7 @@ layout_header(t('Notice board'));
   </li>
 <?php endforeach; ?>
 </ul>
-<h2><?= e(t('Post a notice')) ?></h2>
+<h2 id="post" class="section"><?= e(t('Post a notice')) ?></h2>
 <?php if (!$user): ?>
   <p><a href="login.php?next=notices.php"><?= e(t('Log in')) ?></a> <?= e(t('to post a notice.')) ?></p>
 <?php else: ?>

@@ -26,8 +26,8 @@ $jobs = jobs_active();
 $v = function (string $k): string { return e($_POST[$k] ?? ''); };
 layout_header(t('Jobs'));
 ?>
-<h1><?= e(t('Jobs in D.I. Khan')) ?></h1>
-<?php if (!$jobs): ?><p class="muted"><?= e(t('No jobs posted right now.')) ?></p><?php endif; ?>
+<div class="page-head"><h1><?= e(t('Jobs in D.I. Khan')) ?></h1><p><?= e(t('Local openings posted by shops, offices and families.')) ?></p></div>
+<?php if (!$jobs): ?><div class="empty"><?= icon('briefcase') ?><p><?= e(t('No jobs posted right now.')) ?></p><a class="btn secondary" href="#post"><?= icon('plus') ?><?= e(t('Post a job')) ?></a></div><?php endif; ?>
 <ul class="cards">
 <?php foreach ($jobs as $j): ?>
   <li class="card">
@@ -42,7 +42,7 @@ layout_header(t('Jobs'));
   </li>
 <?php endforeach; ?>
 </ul>
-<h2><?= e(t('Post a job')) ?></h2>
+<h2 id="post" class="section"><?= e(t('Post a job')) ?></h2>
 <?php if (!$user): ?>
   <p><a href="login.php?next=jobs.php"><?= e(t('Log in')) ?></a> <?= e(t('to post a job.')) ?></p>
 <?php else: ?>

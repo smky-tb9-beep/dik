@@ -14,7 +14,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 $mine = listings_owned_by((int)$user['id']);
 $statusLabel = ['pending' => t('Waiting for review'), 'approved' => t('Published'), 'rejected' => t('Not accepted')];
-layout_header(t('My businesses'));
+layout_header(t('My businesses'), 'narrow');
 ?>
 <h1><?= e(t('My businesses')) ?></h1>
 <?php if ($error): ?><p class="error" role="alert"><?= e($error) ?></p><?php endif; ?>

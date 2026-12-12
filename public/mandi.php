@@ -1,11 +1,11 @@
 <?php
 require __DIR__ . '/../src/app.php';
 $latest = mandi_latest();
-layout_header(t('Mandi rates'));
+layout_header(t('Mandi rates'), 'narrow');
 ?>
-<h1><?= e(t('Mandi rates')) ?></h1>
+<div class="page-head"><h1><?= e(t('Mandi rates')) ?></h1><p><?= e(t('Daily prices of vegetables, flour, meat')) ?></p></div>
 <?php if (!$latest): ?>
-  <p class="muted"><?= e(t('Rates have not been added yet.')) ?></p>
+  <div class="empty"><?= icon('wheat') ?><p><?= e(t('Rates have not been added yet.')) ?></p></div>
 <?php else: ?>
   <p class="muted"><?= e(t('Rates for {date}, in rupees. Prices in your shop may differ.', ['date' => fmt_date($latest['date'])])) ?></p>
   <div class="table-wrap"><table class="queue">

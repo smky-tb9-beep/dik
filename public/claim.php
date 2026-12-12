@@ -18,7 +18,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 $existing = claim_for_user((int)$b['id'], (int)$user['id']);
-layout_header(t('Claim {name}', ['name' => $b['name']]));
+layout_header(t('Claim {name}', ['name' => $b['name']]), 'narrow');
 ?>
 <h1><?= e(t('Claim “{name}”', ['name' => $b['name']])) ?></h1>
 <?php if ((int)$b['owner_id'] === (int)$user['id']): ?>

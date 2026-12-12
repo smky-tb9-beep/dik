@@ -2,42 +2,119 @@
 require __DIR__ . '/../src/app.php';
 $weather = weather_now();
 $prayer = prayer_today();
-$notices = notices_active(5);
+$next = $prayer ? next_prayer($prayer, date('H:i')) : null;
 $mandi = mandi_latest();
-layout_header(t('Home'));
+$counts = listing_category_counts();
+$total = array_sum($counts);
+$recent = listings_recent(6);
+$notices = notices_active(3);
+$jobCount = count(jobs_active());
+$donorCount = count(donors_search(null, null));
+$quick = ['pharmacy', 'doctor', 'hospital', 'transport', 'bank', 'restaurant'];
+layout_header(t('Home'), 'none');
 ?>
-<h1 class="sr-only"><?= e(t('D.I. Khan Directory')) ?></h1>
-<div class="widgets">
-  <?php if ($weather): ?>
-  <section class="widget" aria-labelledby="w-weather">
-    <h2 id="w-weather"><?= e(t('Weather in D.I. Khan')) ?></h2>
-    <p class="big"><span dir="ltr"><?= e(number_format($weather['temp'], 0)) ?>°C</span></p>
-    <p class="muted"><?= e(t($weather['label'])) ?></p>
+<section class="hero">
+  <div class="wrap">
+    <span class="eyebrow"><?= icon('map-pin') ?><?= e(t('Dera Ismail Khan · {n} places listed', ['n' => $total])) ?></span>
+    <h1><?= e(t('Find any shop, doctor or service in D.I. Khan')) ?></h1>
+    <p class="lead"><?= e(t('Phone numbers, addresses and opening hours for local businesses, plus jobs, blood donors and daily mandi rates.')) ?></p>
+    <form class="hero-search" method="get" action="directory.php" role="search">
+      <label class="field"><?= icon('search') ?><span class="sr-only"><?= e(t('Search the directory')) ?></span>
+        <input type="search" name="q" placeholder="<?= e(t('Search doctors, shops, schools…')) ?>"></label>
+      <select name="category" aria-label="<?= e(t('Category')) ?>">
+        <option value=""><?= e(t('All categories')) ?></option>
+        <?php foreach (CATEGORIES as $k => $label): ?><option value="<?= e($k) ?>"><?= e(category_label($k)) ?></option><?php endforeach; ?>
+      </select>
+      <button><?= e(t('Search')) ?></button>
+    </form>
+    <nav class="chips" aria-label="<?= e(t('Popular')) ?>">
+      <?php foreach ($quick as $k): ?><a href="directory.php?category=<?= e($k) ?>"><?= category_icon($k) ?><?= e(category_label($k)) ?></a><?php endforeach; ?>
+    </nav>
+  </div>
+</section>
+
+<div class="wrap">
+  <section class="today" aria-label="<?= e(t('Today in D.I. Khan')) ?>">
+    <div>
+      <span class="label"><?= e(t('Weather')) ?></span>
+      <?php if ($weather): ?>
+        <span class="value"><?= icon(weather_icon($weather['code'])) ?><span dir="ltr"><?= e(number_format($weather['temp'], 0)) ?>°C</span></span>
+        <span class="sub"><?= e(t($weather['label'])) ?></span>
+      <?php else: ?><span class="sub"><?= e(t('Not available right now')) ?></span><?php endif; ?>
+    </div>
+    <div class="prayer-cell">
+      <span class="label"><?= e(t('Prayer times today')) ?> · <?= e(t('Hanafi')) ?></span>
+      <?php if ($prayer): ?>
+        <div class="prayers">
+          <?php foreach (['Fajr', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'] as $p): ?>
+            <span class="<?= $p === $next ? 'next' : '' ?>"<?= $p === $next ? ' aria-current="true"' : '' ?>><?= e(t($p)) ?><b dir="ltr"><?= e($prayer[$p]) ?></b></span>
+          <?php endforeach; ?>
+        </div>
+      <?php else: ?><span class="sub"><?= e(t('Not available right now')) ?></span><?php endif; ?>
+    </div>
+    <div>
+      <span class="label"><?= e(t('Mandi rates')) ?></span>
+      <?php if ($mandi): ?>
+        <a href="mandi.php"><?= e(t('Updated {date}', ['date' => fmt_date($mandi['date'])])) ?></a>
+        <span class="sub"><?= e(t('{n} items', ['n' => count($mandi['rows'])])) ?></span>
+      <?php else: ?>
+        <span class="sub"><?= e(t('Coming soon')) ?></span>
+      <?php endif; ?>
+    </div>
   </section>
-  <?php endif; ?>
-  <?php if ($prayer): ?>
-  <section class="widget" aria-labelledby="w-prayer">
-    <h2 id="w-prayer"><?= e(t('Prayer times today')) ?> <span class="muted">(<?= e(t('Hanafi')) ?>)</span></h2>
-    <table><?php foreach ($prayer as $name => $time): ?><tr><td><?= e(t($name)) ?></td><td><span dir="ltr"><?= e($time) ?></span></td></tr><?php endforeach; ?></table>
+
+  <section class="section">
+    <div class="section-head">
+      <h2><?= e(t('Browse by category')) ?></h2>
+      <a href="directory.php"><?= e(t('See all')) ?><?= icon(text_dir() === 'rtl' ? 'chevron-left' : 'chevron-right') ?></a>
+    </div>
+    <ul class="tiles">
+      <?php foreach (CATEGORIES as $k => $label): ?>
+      <li><a href="directory.php?category=<?= e($k) ?>">
+        <span class="ic"><?= category_icon($k) ?></span>
+        <span class="t"><b><?= e(category_label($k)) ?></b><?php if (!empty($counts[$k])): ?><small><?= e(t($counts[$k] === 1 ? '{n} place' : '{n} places', ['n' => $counts[$k]])) ?></small><?php endif; ?></span>
+      </a></li>
+      <?php endforeach; ?>
+    </ul>
   </section>
-  <?php endif; ?>
+
+  <div class="section split">
+    <section>
+      <div class="section-head">
+        <h2><?= e(t('Recently added')) ?></h2>
+        <a href="directory.php"><?= e(t('See all')) ?><?= icon(text_dir() === 'rtl' ? 'chevron-left' : 'chevron-right') ?></a>
+      </div>
+      <?php if ($recent): ?>
+      <ul class="list">
+        <?php foreach ($recent as $b): ?>
+        <li class="row">
+          <span class="ic"><?= category_icon($b['category']) ?></span>
+          <span class="main">
+            <a href="business.php?id=<?= (int)$b['id'] ?>"><?= e($b['name']) ?></a>
+            <span class="meta"><span><?= e(category_label($b['category'])) ?></span><?php if ($b['area'] || $b['address']): ?><span><?= icon('map-pin') ?> <?= e($b['area'] ?: $b['address']) ?></span><?php endif; ?></span>
+          </span>
+        </li>
+        <?php endforeach; ?>
+      </ul>
+      <?php else: ?>
+        <div class="empty"><p><?= e(t('No places listed yet.')) ?></p><a class="btn" href="add.php"><?= e(t('Add a business')) ?></a></div>
+      <?php endif; ?>
+    </section>
+
+    <section>
+      <div class="section-head"><h2><?= e(t('Community')) ?></h2></div>
+      <div class="community">
+        <a href="jobs.php"><span class="ic blue"><?= icon('briefcase') ?></span><span class="t"><b><?= e(t('Jobs')) ?></b><small><?= e(t('{n} open', ['n' => $jobCount])) ?></small></span><?= icon('chevron-right', 'chev') ?></a>
+        <a href="donors.php"><span class="ic red"><?= icon('droplet') ?></span><span class="t"><b><?= e(t('Blood donors')) ?></b><small><?= e(t('{n} available now', ['n' => $donorCount])) ?></small></span><?= icon('chevron-right', 'chev') ?></a>
+        <a href="notices.php"><span class="ic amber"><?= icon('megaphone') ?></span><span class="t"><b><?= e(t('Notices')) ?></b><small><?= $notices ? e($notices[0]['title']) : e(t('Power cuts, events, lost & found')) ?></small></span><?= icon('chevron-right', 'chev') ?></a>
+        <a href="mandi.php"><span class="ic green"><?= icon('wheat') ?></span><span class="t"><b><?= e(t('Mandi rates')) ?></b><small><?= e(t('Daily prices of vegetables, flour, meat')) ?></small></span><?= icon('chevron-right', 'chev') ?></a>
+      </div>
+      <div class="cta">
+        <h3><?= e(t('Own a business in D.I. Khan?')) ?></h3>
+        <p><?= e(t('List it for free so customers can find your number, location and hours.')) ?></p>
+        <a class="btn" href="add.php"><?= icon('plus') ?><?= e(t('Add your business')) ?></a>
+      </div>
+    </section>
+  </div>
 </div>
-
-<?php if ($mandi): ?><p><a href="mandi.php"><?= e(t('Mandi rates for {date}', ['date' => fmt_date($mandi['date'])])) ?></a></p><?php endif; ?>
-
-<form class="search" method="get" action="directory.php" role="search">
-  <input type="search" name="q" placeholder="<?= e(t('Search doctors, shops, schools…')) ?>" aria-label="<?= e(t('Search the directory')) ?>">
-  <button><?= e(t('Search')) ?></button>
-</form>
-
-<h2><?= e(t('Browse by category')) ?></h2>
-<ul class="grid">
-  <?php foreach (CATEGORIES as $k => $label): ?><li><a href="directory.php?category=<?= e($k) ?>"><?= e(category_label($k)) ?></a></li><?php endforeach; ?>
-</ul>
-
-<h2><?= e(t('Latest notices')) ?></h2>
-<?php if (!$notices): ?><p class="muted"><?= e(t('No notices yet.')) ?> <a href="notices.php"><?= e(t('Post one')) ?></a></p><?php endif; ?>
-<ul class="cards">
-  <?php foreach ($notices as $n): ?><li class="card"><strong><?= e($n['title']) ?></strong><div><?= nl2br(e($n['body'])) ?></div></li><?php endforeach; ?>
-</ul>
 <?php layout_footer();

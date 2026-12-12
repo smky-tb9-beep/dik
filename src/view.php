@@ -30,61 +30,110 @@ function redirect(string $url): void
     exit;
 }
 
-function nav_link(string $href, string $label): string
+function nav_link(string $href, string $label, string $icon = ''): string
 {
     $current = basename($_SERVER['SCRIPT_NAME'] ?? '') === $href ? ' aria-current="page"' : '';
-    return '<a href="' . e($href) . '"' . $current . '>' . e($label) . '</a>';
+    return '<a href="' . e($href) . '"' . $current . '>' . ($icon ? icon($icon) : '') . e($label) . '</a>';
 }
 
-function layout_header(string $title): void
+/** $layout: 'page' (centered content), 'narrow' (forms), 'none' (page draws its own sections, e.g. home). */
+function layout_header(string $title, string $layout = 'page'): void
 {
+    $GLOBALS['__layout'] = $layout;
     $user = current_user();
     $msg = flash();
     $other = lang() === 'ur' ? 'en' : 'ur';
+    $langLink = '<a class="plain" href="' . e(lang_switch_url($other)) . '" lang="' . $other . '" hreflang="' . $other . '">' . icon('languages') . ($other === 'ur' ? 'اردو' : 'English') . '</a>';
+    $sections = [['directory.php', t('Directory'), 'search'], ['jobs.php', t('Jobs'), 'briefcase'], ['notices.php', t('Notices'), 'megaphone'],
+        ['donors.php', t('Blood donors'), 'droplet'], ['mandi.php', t('Mandi rates'), 'wheat']];
     ?><!DOCTYPE html>
 <html lang="<?= lang() ?>" dir="<?= text_dir() ?>">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title><?= e($title) ?> · <?= e(t('D.I. Khan Directory')) ?></title>
-<?php if (lang() === 'ur'): ?>
+<meta name="theme-color" content="#06392a">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<?php if (lang() === 'ur'): ?>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Nastaliq+Urdu:wght@400;600&display=swap">
 <?php endif; ?>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <a class="skip" href="#main"><?= e(t('Skip to content')) ?></a>
-<header class="top">
-  <div class="top-in">
-    <a class="brand" href="index.php"><?= e(t('D.I. Khan')) ?> <span><?= e(t('Directory')) ?></span></a>
-    <nav aria-label="<?= e(t('Main')) ?>">
-      <?= nav_link('directory.php', t('Directory')) ?>
-      <?= nav_link('notices.php', t('Notices')) ?>
-      <?= nav_link('jobs.php', t('Jobs')) ?>
-      <?= nav_link('donors.php', t('Blood donors')) ?>
-      <?= nav_link('mandi.php', t('Mandi rates')) ?>
-      <?= nav_link('add.php', t('Add business')) ?>
-      <?php if ($user): ?>
-        <?= nav_link('my.php', t('My businesses')) ?>
-        <?php if ($user['is_admin']): ?><?= nav_link('admin.php', t('Admin')) ?><?php endif; ?>
-        <form method="post" action="logout.php" class="inline"><?= csrf_field() ?><button class="link"><?= e(t('Log out')) ?></button></form>
-      <?php else: ?>
-        <?= nav_link('login.php', t('Log in')) ?>
-      <?php endif; ?>
-      <a class="lang" href="<?= e(lang_switch_url($other)) ?>" lang="<?= $other ?>" hreflang="<?= $other ?>"><?= $other === 'ur' ? 'اردو' : 'English' ?></a>
+<header class="site-header">
+  <div class="wrap bar">
+    <a class="brand" href="index.php" aria-label="<?= e(t('D.I. Khan Directory')) ?>">
+      <span class="mark" aria-hidden="true">DIK</span>
+      <span class="name"><b><?= e(t('D.I. Khan')) ?></b><small><?= e(t('City directory')) ?></small></span>
+    </a>
+    <nav class="primary-nav" aria-label="<?= e(t('Main')) ?>">
+      <?php foreach ($sections as [$href, $label]): ?><?= nav_link($href, $label) ?><?php endforeach; ?>
     </nav>
+    <div class="actions">
+      <?= $langLink ?>
+      <?php if ($user): ?>
+        <a class="plain hide-sm" href="my.php"><?= icon('user') ?><?= e(t('My businesses')) ?></a>
+        <?php if ($user['is_admin']): ?><a class="plain hide-sm" href="admin.php"><?= e(t('Admin')) ?></a><?php endif; ?>
+        <form method="post" action="logout.php" class="inline hide-sm"><?= csrf_field() ?><button class="link plain"><?= e(t('Log out')) ?></button></form>
+      <?php else: ?>
+        <a class="plain hide-sm" href="login.php"><?= e(t('Log in')) ?></a>
+      <?php endif; ?>
+      <a class="btn sm hide-sm" href="add.php"><?= icon('plus') ?><?= e(t('Add business')) ?></a>
+    </div>
+    <details class="menu">
+      <summary aria-label="<?= e(t('Menu')) ?>"><?= icon('menu', 'i-open') ?><?= icon('x', 'i-close') ?></summary>
+      <div class="menu-panel">
+        <?php foreach ($sections as [$href, $label, $ic]): ?><?= nav_link($href, $label, $ic) ?><?php endforeach; ?>
+        <hr>
+        <a href="add.php"><?= icon('plus') ?><?= e(t('Add business')) ?></a>
+        <?php if ($user): ?>
+          <a href="my.php"><?= icon('user') ?><?= e(t('My businesses')) ?></a>
+          <?php if ($user['is_admin']): ?><a href="admin.php"><?= icon('check') ?><?= e(t('Admin')) ?></a><?php endif; ?>
+          <form method="post" action="logout.php" class="inline"><?= csrf_field() ?><button class="link"><?= icon('log-in') ?><?= e(t('Log out')) ?></button></form>
+        <?php else: ?>
+          <a href="login.php"><?= icon('log-in') ?><?= e(t('Log in')) ?></a>
+        <?php endif; ?>
+      </div>
+    </details>
   </div>
 </header>
 <main id="main">
+<?php if ($layout === 'none'): ?>
+<?php if ($msg): ?><div class="flash-wrap"><p class="flash" role="status"><?= e($msg) ?></p></div><?php endif; ?>
+<?php else: ?>
+<div class="page<?= $layout === 'narrow' ? ' narrow' : '' ?>">
 <?php if ($msg): ?><p class="flash" role="status"><?= e($msg) ?></p><?php endif; ?>
+<?php endif; ?>
 <?php
 }
 
 function layout_footer(): void
 {
-    ?></main>
-<footer><?= e(t('Directory data partly © OpenStreetMap contributors (ODbL).')) ?></footer>
+    $layout = $GLOBALS['__layout'] ?? 'page';
+    ?><?= $layout === 'none' ? '' : '</div>' ?>
+</main>
+<footer class="site-footer">
+  <div class="wrap foot">
+    <div>
+      <a class="brand" href="index.php"><span class="mark" aria-hidden="true">DIK</span><span class="name"><b><?= e(t('D.I. Khan')) ?></b><small><?= e(t('City directory')) ?></small></span></a>
+      <p style="margin-top:var(--s3)"><?= e(t('Shops, doctors, schools, jobs and community notices for Dera Ismail Khan, in Urdu and English.')) ?></p>
+    </div>
+    <div>
+      <h3><?= e(t('Explore')) ?></h3>
+      <ul><li><a href="directory.php"><?= e(t('Directory')) ?></a></li><li><a href="jobs.php"><?= e(t('Jobs')) ?></a></li><li><a href="mandi.php"><?= e(t('Mandi rates')) ?></a></li></ul>
+    </div>
+    <div>
+      <h3><?= e(t('Community')) ?></h3>
+      <ul><li><a href="notices.php"><?= e(t('Notices')) ?></a></li><li><a href="donors.php"><?= e(t('Blood donors')) ?></a></li><li><a href="add.php"><?= e(t('Add business')) ?></a></li></ul>
+    </div>
+  </div>
+  <div class="wrap foot-base">
+    <span>© <?= date('Y') ?> <?= e(t('D.I. Khan Directory')) ?></span>
+    <span><?= e(t('Directory data partly © OpenStreetMap contributors (ODbL).')) ?></span>
+  </div>
+</footer>
 </body>
 </html>
 <?php
@@ -108,4 +157,29 @@ function respond_then(string $html, callable $work): void
     flush();
     if (function_exists('fastcgi_finish_request')) fastcgi_finish_request();
     $work();
+}
+
+/** Inline Lucide icon (src/icons, ISC licence). Decorative: hidden from screen readers. */
+function icon(string $name, string $class = ''): string
+{
+    static $cache = [];
+    if (!preg_match('/^[a-z0-9-]+$/', $name)) return '';
+    if (!isset($cache[$name])) {
+        $f = __DIR__ . '/icons/' . $name . '.svg';
+        $svg = is_file($f) ? (string)file_get_contents($f) : '';
+        $svg = trim(preg_replace(['/<!--.*?-->/s', '/\s*class="[^"]*"/', '/\s+/'], ['', '', ' '], $svg));
+        $cache[$name] = $svg;
+    }
+    if ($cache[$name] === '') return '';
+    return preg_replace('/^<svg/', '<svg class="icon ' . e($class) . '" aria-hidden="true" focusable="false"', $cache[$name], 1);
+}
+
+function category_icon(string $category, string $class = ''): string
+{
+    $map = ['doctor' => 'stethoscope', 'hospital' => 'hospital', 'pharmacy' => 'pill', 'school' => 'school',
+        'college' => 'graduation-cap', 'bank' => 'landmark', 'restaurant' => 'utensils', 'grocery' => 'shopping-basket',
+        'clothing' => 'shirt', 'mobile' => 'smartphone', 'electronics' => 'tv', 'hardware' => 'wrench',
+        'beauty' => 'scissors', 'mosque' => 'moon-star', 'government' => 'building-2', 'transport' => 'fuel',
+        'hotel' => 'bed-double', 'other' => 'store'];
+    return icon($map[$category] ?? 'store', $class);
 }

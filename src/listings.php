@@ -150,3 +150,17 @@ function listing_submit(array $data, array $file, int $ownerId): int
         throw $e;
     }
 }
+
+/** category => number of approved listings (categories with none are absent). */
+function listing_category_counts(): array
+{
+    $rows = db()->query("SELECT category, COUNT(*) n FROM businesses WHERE status = 'approved' GROUP BY category")->fetchAll();
+    return array_map('intval', array_column($rows, 'n', 'category'));
+}
+
+function listings_recent(int $limit = 6): array
+{
+    $q = db()->prepare("SELECT * FROM businesses WHERE status = 'approved' ORDER BY created_at DESC, id DESC LIMIT " . max(1, $limit));
+    $q->execute();
+    return $q->fetchAll();
+}

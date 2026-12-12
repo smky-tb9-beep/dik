@@ -18,10 +18,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 $v = function (string $k): string { return e($_POST[$k] ?? ''); };
-layout_header(t('Add your business'));
+layout_header(t('Add your business'), 'narrow');
 ?>
-<h1><?= e(t('Add your business')) ?></h1>
-<p class="muted"><?= e(t('Our team checks every new business before it is published.')) ?></p>
+<div class="page-head">
+  <h1><?= e(t('Add your business')) ?></h1>
+  <p><?= e(t('Our team checks every new business before it is published.')) ?></p>
+</div>
+<div class="panel">
 <?php if ($duplicate): ?><p class="error" role="alert"><?= duplicate_phone_message($duplicate) ?></p><?php endif; ?>
 <?php if ($error): ?><p class="error" role="alert"><?= e($error) ?></p><?php endif; ?>
 <form class="stack" method="post" enctype="multipart/form-data">
@@ -51,6 +54,7 @@ layout_header(t('Add your business'));
   </label>
   <button><?= e(t('Send for review')) ?></button>
 </form>
+</div>
 <script>
 var msg = <?= json_encode([
     'none' => t('Location is not available on this device.'),

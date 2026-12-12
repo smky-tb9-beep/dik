@@ -3,24 +3,43 @@ require __DIR__ . '/../src/app.php';
 $b = listing_get((int)($_GET['id'] ?? 0));
 if (!$b) {
     http_response_code(404);
-    layout_header(t('Not found'));
-    echo '<h1>' . e(t('Business not found')) . '</h1><p><a href="directory.php">' . e(t('Back to directory')) . '</a></p>';
+    layout_header(t('Not found'), 'narrow');
+    echo '<div class="empty">' . icon('search') . '<p>' . e(t('Business not found')) . '</p><a class="btn secondary" href="directory.php">' . e(t('Back to directory')) . '</a></div>';
     layout_footer();
     exit;
 }
-layout_header($b['name']);
+$tel = $b['phone'] ? preg_replace('/[^\d+]/', '', $b['phone']) : null;
+$map = $b['lat'] !== null ? 'https://www.openstreetmap.org/?mlat=' . $b['lat'] . '&mlon=' . $b['lng'] . '#map=18/' . $b['lat'] . '/' . $b['lng'] : null;
+layout_header($b['name'], 'narrow');
 ?>
-<h1><?= e($b['name']) ?></h1>
-<p><span class="tag" style="margin-inline-start:0"><?= e(category_label($b['category'])) ?></span></p>
-<dl class="details">
-  <?php if ($b['phone']): ?><dt><?= e(t('Phone')) ?></dt><dd><a dir="ltr" href="tel:<?= e(preg_replace('/[^\d+]/', '', $b['phone'])) ?>"><?= e($b['phone']) ?></a></dd><?php endif; ?>
-  <?php if ($b['area']): ?><dt><?= e(t('Area')) ?></dt><dd><?= e($b['area']) ?></dd><?php endif; ?>
-  <?php if ($b['address']): ?><dt><?= e(t('Address')) ?></dt><dd><?= e($b['address']) ?></dd><?php endif; ?>
-  <?php if ($b['hours']): ?><dt><?= e(t('Hours')) ?></dt><dd><?= e($b['hours']) ?></dd><?php endif; ?>
-  <?php if ($b['lat'] !== null): ?><dt><?= e(t('Map')) ?></dt><dd><a target="_blank" rel="noopener" href="https://www.openstreetmap.org/?mlat=<?= e($b['lat']) ?>&amp;mlon=<?= e($b['lng']) ?>#map=18/<?= e($b['lat']) ?>/<?= e($b['lng']) ?>"><?= e(t('Open in map')) ?></a></dd><?php endif; ?>
-</dl>
-<?php if ($b['description']): ?><p><?= nl2br(e($b['description'])) ?></p><?php endif; ?>
+<p><a href="directory.php?category=<?= e($b['category']) ?>"><?= icon(text_dir() === 'rtl' ? 'arrow-right' : 'arrow-left') ?> <?= e(category_label($b['category'])) ?></a></p>
+<div class="biz-head">
+  <span class="ic"><?= category_icon($b['category']) ?></span>
+  <div>
+    <h1><?= e($b['name']) ?></h1>
+    <span class="tag"><?= e(category_label($b['category'])) ?></span>
+    <?php if ($b['area']): ?> <span class="tag"><?= icon('map-pin') ?><?= e($b['area']) ?></span><?php endif; ?>
+  </div>
+</div>
+<?php if ($tel || $map): ?>
+<div class="biz-actions">
+  <?php if ($tel): ?><a class="btn" href="tel:<?= e($tel) ?>"><?= icon('phone') ?><?= e(t('Call')) ?> <span dir="ltr"><?= e($b['phone']) ?></span></a><?php endif; ?>
+  <?php if ($map): ?><a class="btn secondary" target="_blank" rel="noopener" href="<?= e($map) ?>"><?= icon('map-pin') ?><?= e(t('Open in map')) ?></a><?php endif; ?>
+</div>
+<?php endif; ?>
+<div class="panel">
+  <dl class="details">
+    <dt><?= icon('phone') ?><?= e(t('Phone')) ?></dt><dd><?= $b['phone'] ? '<span dir="ltr">' . e($b['phone']) . '</span>' : '<span class="muted">' . e(t('Not added yet')) . '</span>' ?></dd>
+    <dt><?= icon('map-pin') ?><?= e(t('Address')) ?></dt><dd><?= ($b['address'] || $b['area']) ? e(trim(($b['address'] ?? '') . ($b['address'] && $b['area'] ? ', ' : '') . ($b['area'] ?? ''))) : '<span class="muted">' . e(t('Not added yet')) . '</span>' ?></dd>
+    <dt><?= icon('clock') ?><?= e(t('Hours')) ?></dt><dd><?= $b['hours'] ? e($b['hours']) : '<span class="muted">' . e(t('Not added yet')) . '</span>' ?></dd>
+  </dl>
+  <?php if ($b['description']): ?><p style="margin:var(--s5) 0 0"><?= nl2br(e($b['description'])) ?></p><?php endif; ?>
+</div>
 <?php if ($b['owner_id'] === null): ?>
-  <p class="claim"><?= e(t('Is this your business?')) ?> <a href="claim.php?id=<?= (int)$b['id'] ?>"><?= e(t('Claim it')) ?></a></p>
+  <div class="cta" style="margin-top:var(--s5)">
+    <h3><?= e(t('Is this your business?')) ?></h3>
+    <p><?= e(t('Claim it to add your phone number, hours and description.')) ?></p>
+    <a class="btn" href="claim.php?id=<?= (int)$b['id'] ?>"><?= e(t('Claim it')) ?></a>
+  </div>
 <?php endif; ?>
 <?php layout_footer();
