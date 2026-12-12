@@ -247,3 +247,39 @@ function assistant_answer(string $q, ?array $user): array
     }
     return ['intent' => $p['intent'], 'understood' => $understood, 'html' => $html];
 }
+
+/** null if OK, else a user-facing message. */
+function assistant_question_error(string $q): ?string
+{
+    $q = trim($q);
+    if ($q === '') return t('Please type a question.');
+    if (mb_strlen($q) > 300) return t('Please keep your question under 300 characters.');
+    return null;
+}
+
+/**
+ * Per-visitor limits: 30 questions/hour per session and 100/hour per IP. Only salted hashes are stored.
+ * Records the hit when allowed.
+ */
+function assistant_rate_ok(string $sessionKey, string $ip): bool
+{
+    $db = db();
+    $db->exec('DELETE FROM assistant_hits WHERE created_at < NOW() - INTERVAL 1 DAY');
+    $s = hash('sha256', APP_SECRET . '|s|' . $sessionKey);
+    $i = hash('sha256', APP_SECRET . '|i|' . $ip);
+    $q = $db->prepare('SELECT COUNT(*) FROM assistant_hits WHERE key_hash = ? AND created_at > NOW() - INTERVAL 1 HOUR');
+    foreach ([[$s, 30], [$i, 100]] as [$key, $limit]) {
+        $q->execute([$key]);
+        if ((int)$q->fetchColumn() >= $limit) return false;
+    }
+    $db->prepare('INSERT INTO assistant_hits (key_hash) VALUES (?), (?)')->execute([$s, $i]);
+    return true;
+}
+
+/** Keeps questions (no IP, no user) for 30 days so the admin can teach the assistant new words. */
+function assistant_log(string $q, string $intent, bool $understood): void
+{
+    db()->exec('DELETE FROM assistant_log WHERE created_at < NOW() - INTERVAL 30 DAY');
+    db()->prepare('INSERT INTO assistant_log (question, intent, understood) VALUES (?,?,?)')
+        ->execute([mb_substr(trim($q), 0, 300), $intent, $understood ? 1 : 0]);
+}

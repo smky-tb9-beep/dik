@@ -403,4 +403,8 @@ If you did not ask for this, you can ignore this email.' => 'السلام علی
     'Tomato' => 'ٹماٹر', 'Onion' => 'پیاز', 'Potato' => 'آلو', 'Wheat flour' => 'آٹا', 'Sugar' => 'چینی', 'Ghee' => 'گھی',
     'Rice' => 'چاول', 'Dal chana' => 'دال چنا', 'Chicken' => 'مرغی', 'Beef' => 'گائے کا گوشت', 'Mutton' => 'بکرے کا گوشت',
     'Milk' => 'دودھ', 'Eggs' => 'انڈے', 'Apples' => 'سیب', 'Bananas' => 'کیلے',
+    'Please type a question.' => 'براہ کرم سوال لکھیں۔',
+    'Please keep your question under 300 characters.' => 'براہ کرم سوال 300 حروف سے کم رکھیں۔',
+    'Please reload the page and try again.' => 'براہ کرم صفحہ دوبارہ لوڈ کر کے کوشش کریں۔',
+    'You have asked a lot of questions. Please wait a while and try again.' => 'آپ بہت سے سوال پوچھ چکے ہیں۔ تھوڑی دیر بعد دوبارہ کوشش کریں۔',
 ];
