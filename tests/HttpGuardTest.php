@@ -41,6 +41,7 @@ class HttpGuardTest extends PHPUnit\Framework\TestCase
     public function test_admin_pages_refuse_guests(): void
     {
         $this->assertSame(403, $this->status('public/admin.php'));
+        $this->assertSame(403, $this->status('public/admin_listings.php'));
         $this->assertSame(403, $this->status('public/proof.php?f=' . str_repeat('a', 32) . '.jpg'));
         $this->assertSame(403, $this->status('public/proof.php?f=../config.php'));
     }

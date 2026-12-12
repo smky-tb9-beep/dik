@@ -27,6 +27,7 @@ $buttons = function (string $type, int $id): string {
 layout_header('Admin');
 ?>
 <h1>Review queue</h1>
+<p><a href="admin_listings.php">+ Add listings (one by one or from a spreadsheet)</a></p>
 
 <h2>New businesses (<?= count($q['businesses']) ?>)</h2>
 <table class="queue">

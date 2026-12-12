@@ -11,3 +11,69 @@ function admin_queue(): array
             JOIN users u ON u.id = n.user_id WHERE n.status = 'pending' ORDER BY n.created_at")->fetchAll(),
     ];
 }
+
+/** Admin-entered listing: published straight away, phone optional, no proof photo. */
+function listing_admin_create(array $data): int
+{
+    $phone = trim((string)($data['phone'] ?? ''));
+    $keys = ['name', 'category', 'area', 'address', 'hours', 'description'];
+    if ($phone !== '') $keys[] = 'phone';
+    $c = listing_clean($data, $keys) + ['phone' => null];
+    $norm = normalize_phone($c['phone']);
+    if ($norm && listing_find_by_phone($norm)) throw new InvalidArgumentException('This phone number is already listed.');
+    $same = db()->prepare("SELECT 1 FROM businesses WHERE name = ? AND area = ? AND status <> 'rejected'");
+    $same->execute([$c['name'], $c['area']]);
+    if ($same->fetch()) throw new InvalidArgumentException('A business with this name is already listed in this area.');
+    db()->prepare("INSERT INTO businesses (name, category, area, phone, phone_norm, address, hours, description, source, status)
+        VALUES (?,?,?,?,?,?,?,?, 'admin', 'approved')")
+        ->execute([$c['name'], $c['category'], $c['area'], $c['phone'], $norm, $c['address'], $c['hours'], $c['description']]);
+    return (int)db()->lastInsertId();
+}
+
+/** Category from a key ("pharmacy") or its label ("Pharmacies"), any case. */
+function category_from_text(string $text): string
+{
+    $t = mb_strtolower(trim($text));
+    foreach (CATEGORIES as $key => $label) {
+        if ($t === $key || $t === mb_strtolower($label)) return $key;
+    }
+    return $t;
+}
+
+/**
+ * Imports a UTF-8 CSV with header name,category,area,phone[,address,hours,description].
+ * Returns ['added' => int, 'skipped' => [['line' => int, 'reason' => string], ...]]. Safe to re-upload.
+ */
+function listings_import_csv(string $path, int $maxRows = 2000): array
+{
+    $fh = fopen($path, 'r');
+    if (!$fh) throw new InvalidArgumentException('Could not read the file.');
+    $header = fgetcsv($fh);
+    if (!$header) throw new InvalidArgumentException('The file is empty.');
+    $header[0] = preg_replace('/^\xEF\xBB\xBF/', '', (string)$header[0]);
+    $header = array_map(function ($h) { return strtolower(trim((string)$h)); }, $header);
+    foreach (['name', 'category', 'area', 'phone'] as $col) {
+        if (!in_array($col, $header, true)) throw new InvalidArgumentException("The first row must include the column \"$col\". Download the template.");
+    }
+    $added = 0;
+    $skipped = [];
+    $line = 1;
+    while (($cells = fgetcsv($fh)) !== false) {
+        $line++;
+        if ($cells === [null]) continue; // blank line
+        if ($line - 1 > $maxRows) {
+            $skipped[] = ['line' => $line, 'reason' => "Only the first $maxRows rows are imported at a time."];
+            break;
+        }
+        $row = array_combine($header, array_pad(array_slice($cells, 0, count($header)), count($header), ''));
+        $row['category'] = category_from_text((string)$row['category']);
+        try {
+            listing_admin_create($row);
+            $added++;
+        } catch (InvalidArgumentException $e) {
+            $skipped[] = ['line' => $line, 'reason' => $e->getMessage()];
+        }
+    }
+    fclose($fh);
+    return ['added' => $added, 'skipped' => $skipped];
+}
