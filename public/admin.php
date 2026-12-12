@@ -10,6 +10,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             case 'business': listing_set_status($id, $approve ? 'approved' : 'rejected'); break;
             case 'claim': claim_decide($id, $approve); break;
             case 'notice': notice_set_status($id, $approve ? 'approved' : 'rejected'); break;
+            case 'job': job_set_status($id, $approve ? 'approved' : 'rejected'); break;
         }
         flash($approve ? t('Approved.') : t('Rejected.'));
     } catch (InvalidArgumentException $e) {
@@ -69,6 +70,20 @@ layout_header(t('Admin'));
     <td><?= e($n['user_name']) ?><br><?= e($n['user_email']) ?></td>
     <td dir="ltr"><?= e($n['expires_at']) ?></td>
     <td><?= $buttons('notice', (int)$n['id']) ?></td>
+  </tr>
+  <?php endforeach; ?>
+</table></div>
+<?php endif; ?>
+<h2><?= e(t('Jobs ({n})', ['n' => count($q['jobs'])])) ?></h2>
+<?php if (!$q['jobs']): ?><p class="muted"><?= e(t('Nothing waiting.')) ?></p><?php else: ?>
+<div class="table-wrap"><table class="queue">
+  <tr><th><?= e(t('Job')) ?></th><th><?= e(t('Posted by')) ?></th><th><?= e(t('Until')) ?></th><th></th></tr>
+  <?php foreach ($q['jobs'] as $j): ?>
+  <tr>
+    <td><strong><?= e($j['title']) ?></strong> · <?= e($j['employer']) ?> · <?= e($j['area']) ?><br><?= nl2br(e($j['description'])) ?><br><span dir="ltr"><?= e($j['contact']) ?></span></td>
+    <td><?= e($j['user_name']) ?><br><?= e($j['user_email']) ?></td>
+    <td dir="ltr"><?= e($j['expires_at']) ?></td>
+    <td><?= $buttons('job', (int)$j['id']) ?></td>
   </tr>
   <?php endforeach; ?>
 </table></div>

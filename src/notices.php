@@ -1,13 +1,18 @@
 <?php
+/** A real Y-m-d date from today up to $maxDays ahead (Asia/Karachi). Shared by notices and jobs. */
+function expiry_ok(string $date, int $maxDays = 60): bool
+{
+    $d = DateTime::createFromFormat('!Y-m-d', $date);
+    return $d && $d->format('Y-m-d') === $date && $date >= date('Y-m-d') && $date <= date('Y-m-d', strtotime("+$maxDays days"));
+}
+
 function notice_create(int $userId, string $title, string $body, string $expiresAt): int
 {
     $title = trim($title);
     $body = trim($body);
     if (mb_strlen($title) < 5 || mb_strlen($title) > 150) throw new InvalidArgumentException(t('Title must be 5–150 characters.'));
     if (mb_strlen($body) < 10 || mb_strlen($body) > 2000) throw new InvalidArgumentException(t('Notice text must be 10–2000 characters.'));
-    $d = DateTime::createFromFormat('!Y-m-d', $expiresAt);
-    $today = date('Y-m-d');
-    if (!$d || $d->format('Y-m-d') !== $expiresAt || $expiresAt < $today || $expiresAt > date('Y-m-d', strtotime('+60 days'))) {
+    if (!expiry_ok($expiresAt)) {
         throw new InvalidArgumentException(t('Choose an end date between today and 60 days from now.'));
     }
     db()->prepare('INSERT INTO notices (user_id, title, body, expires_at) VALUES (?,?,?,?)')->execute([$userId, $title, $body, $expiresAt]);

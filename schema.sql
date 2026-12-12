@@ -64,3 +64,18 @@ CREATE TABLE IF NOT EXISTS password_resets (
   INDEX (user_id, created_at),
   FOREIGN KEY (user_id) REFERENCES users(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS jobs (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  user_id INT UNSIGNED NOT NULL,
+  title VARCHAR(150) NOT NULL,
+  employer VARCHAR(150) NOT NULL,
+  area VARCHAR(100) NOT NULL,
+  description TEXT NOT NULL,
+  contact VARCHAR(150) NOT NULL,
+  expires_at DATE NOT NULL,
+  status ENUM('pending','approved','rejected') NOT NULL DEFAULT 'pending',
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  INDEX (status, expires_at),
+  FOREIGN KEY (user_id) REFERENCES users(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
