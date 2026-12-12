@@ -1,0 +1,8 @@
+{"elements":[
+ {"type":"node","id":101,"lat":31.8301,"lon":70.9011,"tags":{"name":"Shifa Pharmacy","amenity":"pharmacy","phone":"+92 300 1234567","addr:street":"Circular Road","addr:city":"Dera Ismail Khan","opening_hours":"Mo-Sa 09:00-22:00"}},
+ {"type":"way","id":202,"center":{"lat":31.8402,"lon":70.8903},"tags":{"name":"Gomal University","name:en":"Gomal University DI Khan","amenity":"university"}},
+ {"type":"node","id":103,"lat":31.82,"lon":70.91,"tags":{"amenity":"pharmacy"}},
+ {"type":"node","id":104,"lat":31.821,"lon":70.912,"tags":{"name":"Ali Mobile Centre","shop":"mobile_phone","contact:phone":"0966-712345"}},
+ {"type":"node","id":105,"lat":31.822,"lon":70.913,"tags":{"name":"Dr. Khan Clinic","amenity":"clinic"}},
+ {"type":"relation","id":306,"center":{"lat":31.83,"lon":70.9},"tags":{"name":"Some Workshop","craft":"carpenter"}}
+]}
