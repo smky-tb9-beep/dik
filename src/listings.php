@@ -101,3 +101,24 @@ function listing_create(array $data, int $ownerId, string $proofPhoto): int
             $c['lat'], $c['lng'], $c['hours'], $c['description'], $ownerId, $proofPhoto]);
     return (int)db()->lastInsertId();
 }
+
+function listings_owned_by(int $userId): array
+{
+    $q = db()->prepare('SELECT * FROM businesses WHERE owner_id = ? ORDER BY name');
+    $q->execute([$userId]);
+    return $q->fetchAll();
+}
+
+/** Owners may change contact details only; name/category changes go through admin. */
+function listing_owner_update(int $id, int $userId, array $data): void
+{
+    $q = db()->prepare('SELECT owner_id FROM businesses WHERE id = ?');
+    $q->execute([$id]);
+    if ((int)$q->fetchColumn() !== $userId) throw new InvalidArgumentException('You can only edit your own business.');
+    $keys = array_values(array_intersect(['phone', 'hours', 'description', 'address'], array_keys($data)));
+    if (!$keys) return;
+    $c = listing_clean($data, $keys);
+    if (isset($c['phone'])) $c['phone_norm'] = normalize_phone($c['phone']);
+    $set = implode(', ', array_map(function ($k) { return "$k = ?"; }, array_keys($c)));
+    db()->prepare("UPDATE businesses SET $set WHERE id = ?")->execute(array_merge(array_values($c), [$id]));
+}
