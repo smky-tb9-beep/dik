@@ -2,7 +2,7 @@
 require __DIR__ . '/../src/app.php';
 $weather = weather_now();
 $prayer = prayer_today();
-$notices = function_exists('notices_active') ? notices_active(5) : [];
+$notices = notices_active(5);
 layout_header('Home');
 ?>
 <div class="widgets">
