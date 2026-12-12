@@ -18,3 +18,9 @@ function store_proof_photo(array $file): string
     if (!$ok) throw new RuntimeException('Could not save the photo.');
     return $name;
 }
+
+/** Stored proof names are 32 hex chars + image extension; anything else (e.g. ../) is refused. */
+function proof_name_ok(string $name): bool
+{
+    return (bool)preg_match('/^[a-f0-9]{32}\.(jpg|png|webp)$/', $name);
+}

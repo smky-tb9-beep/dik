@@ -122,3 +122,9 @@ function listing_owner_update(int $id, int $userId, array $data): void
     $set = implode(', ', array_map(function ($k) { return "$k = ?"; }, array_keys($c)));
     db()->prepare("UPDATE businesses SET $set WHERE id = ?")->execute(array_merge(array_values($c), [$id]));
 }
+
+function listing_set_status(int $id, string $status): void
+{
+    if (!in_array($status, ['approved', 'rejected'], true)) throw new InvalidArgumentException('Bad status.');
+    db()->prepare('UPDATE businesses SET status = ? WHERE id = ?')->execute([$status, $id]);
+}

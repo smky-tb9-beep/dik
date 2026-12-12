@@ -22,3 +22,9 @@ function notices_active(int $limit = 20): array
     $q->execute([date('Y-m-d')]);
     return $q->fetchAll();
 }
+
+function notice_set_status(int $id, string $status): void
+{
+    if (!in_array($status, ['approved', 'rejected'], true)) throw new InvalidArgumentException('Bad status.');
+    db()->prepare('UPDATE notices SET status = ? WHERE id = ?')->execute([$status, $id]);
+}

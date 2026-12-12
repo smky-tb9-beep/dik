@@ -23,3 +23,28 @@ function claim_for_user(int $businessId, int $userId): ?array
     $q->execute([$businessId, $userId]);
     return $q->fetch() ?: null;
 }
+
+/** Approving gives the business to this claimant and closes every other pending claim on it. */
+function claim_decide(int $claimId, bool $approve): void
+{
+    $db = db();
+    $db->beginTransaction();
+    try {
+        $q = $db->prepare("SELECT c.business_id, c.user_id, b.owner_id FROM claims c JOIN businesses b ON b.id = c.business_id
+            WHERE c.id = ? AND c.status = 'pending' FOR UPDATE");
+        $q->execute([$claimId]);
+        $c = $q->fetch();
+        if (!$c) throw new InvalidArgumentException('Claim not found or already decided.');
+        if ($approve) {
+            if ($c['owner_id'] !== null) throw new InvalidArgumentException('This business already has an owner.');
+            $db->prepare('UPDATE businesses SET owner_id = ? WHERE id = ?')->execute([$c['user_id'], $c['business_id']]);
+            $db->prepare("UPDATE claims SET status = 'rejected' WHERE business_id = ? AND id <> ? AND status = 'pending'")
+                ->execute([$c['business_id'], $claimId]);
+        }
+        $db->prepare('UPDATE claims SET status = ? WHERE id = ?')->execute([$approve ? 'approved' : 'rejected', $claimId]);
+        $db->commit();
+    } catch (Throwable $e) {
+        $db->rollBack();
+        throw $e;
+    }
+}
