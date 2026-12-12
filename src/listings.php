@@ -17,3 +17,33 @@ function listing_upsert_osm(array $row): string
         ->execute(array_merge($vals, [$existing['id']]));
     return 'updated';
 }
+
+function listing_search(?string $q, ?string $category, int $page = 1, int $perPage = 20): array
+{
+    $where = ["status = 'approved'"];
+    $args = [];
+    $q = trim((string)$q);
+    if ($q !== '') {
+        $like = '%' . addcslashes($q, '\\%_') . '%';
+        $where[] = '(name LIKE ? OR area LIKE ? OR address LIKE ?)';
+        array_push($args, $like, $like, $like);
+    }
+    if ($category !== null && isset(CATEGORIES[$category])) {
+        $where[] = 'category = ?';
+        $args[] = $category;
+    }
+    $sqlWhere = implode(' AND ', $where);
+    $count = db()->prepare("SELECT COUNT(*) FROM businesses WHERE $sqlWhere");
+    $count->execute($args);
+    $offset = (max(1, $page) - 1) * $perPage;
+    $items = db()->prepare("SELECT * FROM businesses WHERE $sqlWhere ORDER BY name, id LIMIT $perPage OFFSET $offset");
+    $items->execute($args);
+    return ['items' => $items->fetchAll(), 'total' => (int)$count->fetchColumn()];
+}
+
+function listing_get(int $id): ?array
+{
+    $q = db()->prepare("SELECT * FROM businesses WHERE id = ? AND status = 'approved'");
+    $q->execute([$id]);
+    return $q->fetch() ?: null;
+}
