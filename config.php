@@ -1,0 +1,30 @@
+<?php
+date_default_timezone_set('Asia/Karachi');
+
+define('DB_HOST', getenv('DB_HOST') ?: '127.0.0.1');
+define('DB_NAME', getenv('DB_NAME') ?: 'dis');
+define('DB_USER', getenv('DB_USER') ?: 'root');
+define('DB_PASS', getenv('DB_PASS') ?: '');
+
+define('SITE_NAME', 'DIS — D.I. Khan Directory');
+define('DIK_LAT', 31.8313);
+define('DIK_LNG', 70.9017);
+define('OSM_BBOX', '31.75,70.80,31.92,71.00'); // south,west,north,east
+
+defined('CACHE_DIR') || define('CACHE_DIR', __DIR__ . '/storage/cache');
+defined('PROOF_DIR') || define('PROOF_DIR', __DIR__ . '/storage/proofs');
+defined('UPLOAD_TEST_MODE') || define('UPLOAD_TEST_MODE', false);
+
+define('CATEGORIES', [
+    'doctor' => 'Doctors & Clinics', 'hospital' => 'Hospitals', 'pharmacy' => 'Pharmacies',
+    'school' => 'Schools', 'college' => 'Colleges & Universities', 'bank' => 'Banks',
+    'restaurant' => 'Restaurants & Cafes', 'grocery' => 'Grocery & General Stores',
+    'clothing' => 'Clothing & Tailors', 'mobile' => 'Mobile Shops', 'electronics' => 'Electronics',
+    'hardware' => 'Hardware', 'beauty' => 'Beauty & Salons', 'mosque' => 'Mosques',
+    'government' => 'Government Offices', 'transport' => 'Transport & Fuel', 'hotel' => 'Hotels',
+    'other' => 'Other',
+]);
+
+if (session_status() === PHP_SESSION_NONE && PHP_SAPI !== 'cli') {
+    session_start(['cookie_httponly' => true, 'cookie_samesite' => 'Lax']);
+}
