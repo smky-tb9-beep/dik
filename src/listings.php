@@ -1,0 +1,130 @@
+<?php
+/** Insert or refresh an OSM row; never touches rows that an owner has claimed or that came from elsewhere. */
+function listing_upsert_osm(array $row): string
+{
+    $phone = $row['phone'] !== null ? mb_substr($row['phone'], 0, 30) : null;
+    $vals = [$row['name'], $row['category'], $phone, normalize_phone($phone), $row['address'], $row['lat'], $row['lng'], $row['hours']];
+    $q = db()->prepare('SELECT id, source, owner_id FROM businesses WHERE osm_id = ?');
+    $q->execute([$row['osm_id']]);
+    $existing = $q->fetch();
+    if (!$existing) {
+        db()->prepare("INSERT INTO businesses (name, category, phone, phone_norm, address, lat, lng, hours, osm_id, source, status)
+            VALUES (?,?,?,?,?,?,?,?,?, 'osm', 'approved')")->execute(array_merge($vals, [$row['osm_id']]));
+        return 'inserted';
+    }
+    if ($existing['source'] !== 'osm' || $existing['owner_id'] !== null) return 'skipped';
+    db()->prepare('UPDATE businesses SET name=?, category=?, phone=?, phone_norm=?, address=?, lat=?, lng=?, hours=? WHERE id=?')
+        ->execute(array_merge($vals, [$existing['id']]));
+    return 'updated';
+}
+
+function listing_search(?string $q, ?string $category, int $page = 1, int $perPage = 20): array
+{
+    $where = ["status = 'approved'"];
+    $args = [];
+    $q = trim((string)$q);
+    if ($q !== '') {
+        $like = '%' . addcslashes($q, '\\%_') . '%';
+        $where[] = '(name LIKE ? OR area LIKE ? OR address LIKE ?)';
+        array_push($args, $like, $like, $like);
+    }
+    if ($category !== null && isset(CATEGORIES[$category])) {
+        $where[] = 'category = ?';
+        $args[] = $category;
+    }
+    $sqlWhere = implode(' AND ', $where);
+    $count = db()->prepare("SELECT COUNT(*) FROM businesses WHERE $sqlWhere");
+    $count->execute($args);
+    $offset = (max(1, $page) - 1) * $perPage;
+    $items = db()->prepare("SELECT * FROM businesses WHERE $sqlWhere ORDER BY name, id LIMIT $perPage OFFSET $offset");
+    $items->execute($args);
+    return ['items' => $items->fetchAll(), 'total' => (int)$count->fetchColumn()];
+}
+
+function listing_get(int $id): ?array
+{
+    $q = db()->prepare("SELECT * FROM businesses WHERE id = ? AND status = 'approved'");
+    $q->execute([$id]);
+    return $q->fetch() ?: null;
+}
+
+function listing_find_by_phone(string $phoneNorm): ?array
+{
+    $q = db()->prepare("SELECT * FROM businesses WHERE phone_norm = ? AND status <> 'rejected' LIMIT 1");
+    $q->execute([$phoneNorm]);
+    return $q->fetch() ?: null;
+}
+
+/** Validates the owner-editable fields shared by add and edit forms. Returns cleaned values. */
+function listing_clean(array $d, array $keys): array
+{
+    $out = [];
+    foreach ($keys as $k) {
+        $v = isset($d[$k]) ? trim((string)$d[$k]) : '';
+        switch ($k) {
+            case 'name':
+                if ($v === '' || mb_strlen($v) > 200) throw new InvalidArgumentException('Please enter the business name.');
+                break;
+            case 'category':
+                if (!isset(CATEGORIES[$v])) throw new InvalidArgumentException('Please choose a category.');
+                break;
+            case 'area':
+                if ($v === '' || mb_strlen($v) > 100) throw new InvalidArgumentException('Please enter the area.');
+                break;
+            case 'phone':
+                if (normalize_phone($v) === null || mb_strlen($v) > 30) throw new InvalidArgumentException('Please enter a valid phone number.');
+                break;
+            case 'lat':
+            case 'lng':
+                $lim = $k === 'lat' ? 90 : 180;
+                $v = ($v === '' || !is_numeric($v) || abs((float)$v) > $lim) ? null : round((float)$v, 6);
+                break;
+            case 'address':
+            case 'hours':
+                $v = $v === '' ? null : mb_substr($v, 0, 255);
+                break;
+            case 'description':
+                $v = $v === '' ? null : mb_substr($v, 0, 2000);
+                break;
+        }
+        $out[$k] = $v;
+    }
+    return $out;
+}
+
+function listing_create(array $data, int $ownerId, string $proofPhoto): int
+{
+    $c = listing_clean($data, ['name', 'category', 'area', 'phone', 'address', 'lat', 'lng', 'hours', 'description']);
+    db()->prepare("INSERT INTO businesses (name, category, area, phone, phone_norm, address, lat, lng, hours, description,
+        owner_id, proof_photo, source, status) VALUES (?,?,?,?,?,?,?,?,?,?,?,?, 'owner', 'pending')")
+        ->execute([$c['name'], $c['category'], $c['area'], $c['phone'], normalize_phone($c['phone']), $c['address'],
+            $c['lat'], $c['lng'], $c['hours'], $c['description'], $ownerId, $proofPhoto]);
+    return (int)db()->lastInsertId();
+}
+
+function listings_owned_by(int $userId): array
+{
+    $q = db()->prepare('SELECT * FROM businesses WHERE owner_id = ? ORDER BY name');
+    $q->execute([$userId]);
+    return $q->fetchAll();
+}
+
+/** Owners may change contact details only; name/category changes go through admin. */
+function listing_owner_update(int $id, int $userId, array $data): void
+{
+    $q = db()->prepare('SELECT owner_id FROM businesses WHERE id = ?');
+    $q->execute([$id]);
+    if ((int)$q->fetchColumn() !== $userId) throw new InvalidArgumentException('You can only edit your own business.');
+    $keys = array_values(array_intersect(['phone', 'hours', 'description', 'address'], array_keys($data)));
+    if (!$keys) return;
+    $c = listing_clean($data, $keys);
+    if (isset($c['phone'])) $c['phone_norm'] = normalize_phone($c['phone']);
+    $set = implode(', ', array_map(function ($k) { return "$k = ?"; }, array_keys($c)));
+    db()->prepare("UPDATE businesses SET $set WHERE id = ?")->execute(array_merge(array_values($c), [$id]));
+}
+
+function listing_set_status(int $id, string $status): void
+{
+    if (!in_array($status, ['approved', 'rejected'], true)) throw new InvalidArgumentException('Bad status.');
+    db()->prepare('UPDATE businesses SET status = ? WHERE id = ?')->execute([$status, $id]);
+}

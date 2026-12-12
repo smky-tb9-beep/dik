@@ -1,3 +1,4 @@
 vendor/
 storage/
 .superpowers/
+.phpunit.result.cache

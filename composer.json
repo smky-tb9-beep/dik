@@ -1,0 +1,6 @@
+{
+    "name": "dis/directory",
+    "require-dev": {
+        "phpunit/phpunit": "^9.6"
+    }
+}
