@@ -79,3 +79,17 @@ CREATE TABLE IF NOT EXISTS jobs (
   INDEX (status, expires_at),
   FOREIGN KEY (user_id) REFERENCES users(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS donors (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  user_id INT UNSIGNED NOT NULL UNIQUE,
+  blood_group ENUM('A+','A-','B+','B-','AB+','AB-','O+','O-') NOT NULL,
+  area VARCHAR(100) NOT NULL,
+  phone VARCHAR(30) NOT NULL,
+  available TINYINT NOT NULL DEFAULT 1,
+  last_donated DATE NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  INDEX (blood_group, available),
+  FOREIGN KEY (user_id) REFERENCES users(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
