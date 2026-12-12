@@ -9,7 +9,8 @@ layout_header('Home');
   <?php if ($weather): ?>
   <section class="widget" aria-label="Weather">
     <h2>Weather in D.I. Khan</h2>
-    <p><strong><?= e(number_format($weather['temp'], 1)) ?>°C</strong> · <?= e($weather['label']) ?></p>
+    <p class="big"><?= e(number_format($weather['temp'], 0)) ?>°C</p>
+    <p class="muted"><?= e($weather['label']) ?></p>
   </section>
   <?php endif; ?>
   <?php if ($prayer): ?>

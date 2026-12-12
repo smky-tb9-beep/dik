@@ -30,9 +30,9 @@ layout_header('Add listings');
   <p class="flash" role="status">Added <?= $result['added'] ?> listing<?= $result['added'] === 1 ? '' : 's' ?>.
   <?= $result['skipped'] ? count($result['skipped']) . ' row(s) skipped:' : '' ?></p>
   <?php if ($result['skipped']): ?>
-  <table class="queue"><tr><th>Row</th><th>Reason</th></tr>
+  <div class="table-wrap"><table class="queue"><tr><th>Row</th><th>Reason</th></tr>
     <?php foreach ($result['skipped'] as $s): ?><tr><td><?= (int)$s['line'] ?></td><td><?= e($s['reason']) ?></td></tr><?php endforeach; ?>
-  </table>
+  </table></div>
   <?php endif; ?>
 <?php endif; ?>
 

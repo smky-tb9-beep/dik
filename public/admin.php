@@ -30,7 +30,7 @@ layout_header('Admin');
 <p><a href="admin_listings.php">+ Add listings (one by one or from a spreadsheet)</a></p>
 
 <h2>New businesses (<?= count($q['businesses']) ?>)</h2>
-<table class="queue">
+<div class="table-wrap"><table class="queue">
   <tr><th>Business</th><th>Submitted by</th><th>Proof</th><th></th></tr>
   <?php foreach ($q['businesses'] as $b): ?>
   <tr>
@@ -40,10 +40,10 @@ layout_header('Admin');
     <td><?= $buttons('business', (int)$b['id']) ?></td>
   </tr>
   <?php endforeach; ?>
-</table>
+</table></div>
 
 <h2>Claims (<?= count($q['claims']) ?>)</h2>
-<table class="queue">
+<div class="table-wrap"><table class="queue">
   <tr><th>Business</th><th>Claimed by</th><th>Their note</th><th></th></tr>
   <?php foreach ($q['claims'] as $c): ?>
   <tr>
@@ -53,10 +53,10 @@ layout_header('Admin');
     <td><?= $buttons('claim', (int)$c['id']) ?></td>
   </tr>
   <?php endforeach; ?>
-</table>
+</table></div>
 
 <h2>Notices (<?= count($q['notices']) ?>)</h2>
-<table class="queue">
+<div class="table-wrap"><table class="queue">
   <tr><th>Notice</th><th>Posted by</th><th>Until</th><th></th></tr>
   <?php foreach ($q['notices'] as $n): ?>
   <tr>
@@ -66,5 +66,5 @@ layout_header('Admin');
     <td><?= $buttons('notice', (int)$n['id']) ?></td>
   </tr>
   <?php endforeach; ?>
-</table>
+</table></div>
 <?php layout_footer();

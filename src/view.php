@@ -30,9 +30,15 @@ function redirect(string $url): void
     exit;
 }
 
+function nav_link(string $href, string $label): string
+{
+    $current = basename($_SERVER['SCRIPT_NAME'] ?? '') === $href ? ' aria-current="page"' : '';
+    return '<a href="' . e($href) . '"' . $current . '>' . e($label) . '</a>';
+}
+
 function layout_header(string $title): void
 {
-    $user = function_exists('current_user') ? current_user() : null;
+    $user = current_user();
     $msg = flash();
     ?><!DOCTYPE html>
 <html lang="en">
@@ -43,23 +49,26 @@ function layout_header(string $title): void
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<a class="skip" href="#main">Skip to content</a>
 <header class="top">
-  <a class="brand" href="index.php"><?= e(SITE_NAME) ?></a>
-  <nav>
-    <a href="directory.php">Directory</a>
-    <a href="notices.php">Notices</a>
-    <a href="add.php">Add business</a>
-    <?php if ($user): ?>
-      <a href="my.php">My businesses</a>
-      <?php if ($user['is_admin']): ?><a href="admin.php">Admin</a><?php endif; ?>
-      <form method="post" action="logout.php" class="inline"><?= csrf_field() ?><button class="link">Log out</button></form>
-    <?php else: ?>
-      <a href="login.php">Log in</a>
-    <?php endif; ?>
-  </nav>
+  <div class="top-in">
+    <a class="brand" href="index.php">D.I. Khan <span>Directory</span></a>
+    <nav aria-label="Main">
+      <?= nav_link('directory.php', 'Directory') ?>
+      <?= nav_link('notices.php', 'Notices') ?>
+      <?= nav_link('add.php', 'Add business') ?>
+      <?php if ($user): ?>
+        <?= nav_link('my.php', 'My businesses') ?>
+        <?php if ($user['is_admin']): ?><?= nav_link('admin.php', 'Admin') ?><?php endif; ?>
+        <form method="post" action="logout.php" class="inline"><?= csrf_field() ?><button class="link">Log out</button></form>
+      <?php else: ?>
+        <?= nav_link('login.php', 'Log in') ?>
+      <?php endif; ?>
+    </nav>
+  </div>
 </header>
-<main>
-<?php if ($msg): ?><p class="flash"><?= e($msg) ?></p><?php endif; ?>
+<main id="main">
+<?php if ($msg): ?><p class="flash" role="status"><?= e($msg) ?></p><?php endif; ?>
 <?php
 }
 
