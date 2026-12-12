@@ -3,6 +3,7 @@ require __DIR__ . '/../src/app.php';
 $weather = weather_now();
 $prayer = prayer_today();
 $notices = notices_active(5);
+$mandi = mandi_latest();
 layout_header(t('Home'));
 ?>
 <h1 class="sr-only"><?= e(t('D.I. Khan Directory')) ?></h1>
@@ -21,6 +22,8 @@ layout_header(t('Home'));
   </section>
   <?php endif; ?>
 </div>
+
+<?php if ($mandi): ?><p><a href="mandi.php"><?= e(t('Mandi rates for {date}', ['date' => fmt_date($mandi['date'])])) ?></a></p><?php endif; ?>
 
 <form class="search" method="get" action="directory.php" role="search">
   <input type="search" name="q" placeholder="<?= e(t('Search doctors, shops, schools…')) ?>" aria-label="<?= e(t('Search the directory')) ?>">

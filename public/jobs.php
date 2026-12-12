@@ -26,7 +26,7 @@ layout_header(t('Jobs'));
     <div class="muted"><?= e($j['employer']) ?> · <?= e($j['area']) ?></div>
     <p><?= nl2br(e($j['description'])) ?></p>
     <div><?= e(t('How to apply:')) ?> <span dir="auto"><?= e($j['contact']) ?></span></div>
-    <div class="muted"><?= e(t('Open until {date}', ['date' => date('j M Y', strtotime($j['expires_at']))])) ?></div>
+    <div class="muted"><?= e(t('Open until {date}', ['date' => fmt_date($j['expires_at'])])) ?></div>
   </li>
 <?php endforeach; ?>
 </ul>

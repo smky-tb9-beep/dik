@@ -47,3 +47,12 @@ function lang_switch_url(string $to): string
     $q['lang'] = $to;
     return basename($_SERVER['SCRIPT_NAME'] ?? 'index.php') . '?' . http_build_query($q);
 }
+
+/** 'Y-m-d' -> "12 Dec 2026" or "12 دسمبر 2026". */
+function fmt_date(string $ymd): string
+{
+    $ts = strtotime($ymd);
+    if (lang() !== 'ur') return date('j M Y', $ts);
+    $months = ['جنوری', 'فروری', 'مارچ', 'اپریل', 'مئی', 'جون', 'جولائی', 'اگست', 'ستمبر', 'اکتوبر', 'نومبر', 'دسمبر'];
+    return date('j', $ts) . ' ' . $months[(int)date('n', $ts) - 1] . ' ' . date('Y', $ts);
+}

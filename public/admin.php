@@ -28,7 +28,7 @@ $buttons = function (string $type, int $id): string {
 layout_header(t('Admin'));
 ?>
 <h1><?= e(t('Review queue')) ?></h1>
-<p><a href="admin_listings.php"><?= e(t('+ Add listings (one by one or from a spreadsheet)')) ?></a></p>
+<p><a href="admin_listings.php"><?= e(t('+ Add listings (one by one or from a spreadsheet)')) ?></a> · <a href="admin_mandi.php"><?= e(t('Enter mandi rates')) ?></a></p>
 
 <h2><?= e(t('New businesses ({n})', ['n' => count($q['businesses'])])) ?></h2>
 <?php if (!$q['businesses']): ?><p class="muted"><?= e(t('Nothing waiting.')) ?></p><?php else: ?>

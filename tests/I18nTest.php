@@ -66,4 +66,12 @@ class I18nTest extends PHPUnit\Framework\TestCase
         foreach (CATEGORIES as $label) if (!isset($ur[$label])) $missing[] = "category: $label";
         $this->assertSame([], array_values(array_unique($missing)));
     }
+
+    public function test_dates_use_urdu_month_names(): void
+    {
+        set_lang('en');
+        $this->assertSame('12 Dec 2026', fmt_date('2026-12-12'));
+        set_lang('ur');
+        $this->assertSame('12 دسمبر 2026', fmt_date('2026-12-12'));
+    }
 }

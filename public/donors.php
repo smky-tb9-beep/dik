@@ -48,7 +48,7 @@ layout_header(t('Blood donors'));
     <strong dir="ltr" class="blood"><?= e($d['blood_group']) ?></strong>
     <?= e($d['name']) ?> · <?= e($d['area']) ?>
     <div class="muted">
-      <?= $d['last_donated'] ? e(t('Last donated {date}', ['date' => date('j M Y', strtotime($d['last_donated']))])) : '' ?>
+      <?= $d['last_donated'] ? e(t('Last donated {date}', ['date' => fmt_date($d['last_donated'])])) : '' ?>
     </div>
     <?php if ($user): ?>
       <div><a dir="ltr" href="tel:<?= e(preg_replace('/[^\d+]/', '', $d['phone'])) ?>"><?= e($d['phone']) ?></a></div>

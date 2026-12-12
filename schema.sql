@@ -1,3 +1,5 @@
+SET NAMES utf8mb4;
+
 CREATE TABLE IF NOT EXISTS users (
   id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   name VARCHAR(100) NOT NULL,
@@ -92,4 +94,30 @@ CREATE TABLE IF NOT EXISTS donors (
   updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   INDEX (blood_group, available),
   FOREIGN KEY (user_id) REFERENCES users(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS mandi_items (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  name_en VARCHAR(60) NOT NULL UNIQUE,
+  name_ur VARCHAR(60) NOT NULL,
+  unit_en VARCHAR(20) NOT NULL,
+  unit_ur VARCHAR(20) NOT NULL,
+  sort SMALLINT NOT NULL DEFAULT 0
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT IGNORE INTO mandi_items (name_en, name_ur, unit_en, unit_ur, sort) VALUES
+ ('Tomato','ٹماٹر','kg','کلو',10), ('Onion','پیاز','kg','کلو',20), ('Potato','آلو','kg','کلو',30),
+ ('Wheat flour','آٹا','20 kg','20 کلو',40), ('Sugar','چینی','kg','کلو',50), ('Ghee','گھی','kg','کلو',60),
+ ('Rice','چاول','kg','کلو',70), ('Dal chana','دال چنا','kg','کلو',80), ('Chicken','مرغی','kg','کلو',90),
+ ('Beef','گائے کا گوشت','kg','کلو',100), ('Mutton','بکرے کا گوشت','kg','کلو',110), ('Milk','دودھ','litre','لیٹر',120),
+ ('Eggs','انڈے','dozen','درجن',130), ('Apples','سیب','kg','کلو',140), ('Bananas','کیلے','dozen','درجن',150);
+
+CREATE TABLE IF NOT EXISTS mandi_rates (
+  item_id INT UNSIGNED NOT NULL,
+  rate_date DATE NOT NULL,
+  price_min DECIMAL(8,2) NULL,
+  price_max DECIMAL(8,2) NULL,
+  PRIMARY KEY (item_id, rate_date),
+  INDEX (rate_date),
+  FOREIGN KEY (item_id) REFERENCES mandi_items(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

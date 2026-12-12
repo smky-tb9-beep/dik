@@ -23,7 +23,7 @@ layout_header(t('Notice board'));
   <li class="card">
     <strong><?= e($n['title']) ?></strong>
     <div><?= nl2br(e($n['body'])) ?></div>
-    <div class="muted"><?= e(t('Posted by {name} · until {date}', ['name' => $n['poster'], 'date' => date('j M Y', strtotime($n['expires_at']))])) ?></div>
+    <div class="muted"><?= e(t('Posted by {name} · until {date}', ['name' => $n['poster'], 'date' => fmt_date($n['expires_at'])])) ?></div>
   </li>
 <?php endforeach; ?>
 </ul>

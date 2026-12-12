@@ -63,6 +63,7 @@ function layout_header(string $title): void
       <?= nav_link('notices.php', t('Notices')) ?>
       <?= nav_link('jobs.php', t('Jobs')) ?>
       <?= nav_link('donors.php', t('Blood donors')) ?>
+      <?= nav_link('mandi.php', t('Mandi rates')) ?>
       <?= nav_link('add.php', t('Add business')) ?>
       <?php if ($user): ?>
         <?= nav_link('my.php', t('My businesses')) ?>
