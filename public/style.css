@@ -316,7 +316,7 @@ html[dir=rtl] .ask{margin:auto auto var(--s5) var(--s5)}
 .ask-head small{color:var(--ink-3);font-size:.75rem}
 .ask-head > div{flex:1}
 .ask-mark{display:grid;place-items:center;width:36px;height:36px;border-radius:var(--r);background:var(--brand-soft);color:var(--brand)}
-.ask-close{min-height:40px;width:40px;padding:0}
+.ask-close{min-height:44px;width:44px;padding:0}
 .ask-log{flex:1;overflow-y:auto;padding:var(--s4);display:grid;align-content:start;gap:var(--s3);background:var(--bg)}
 .msg{max-width:92%;padding:var(--s3) var(--s4);border-radius:var(--r-lg);font-size:.9375rem;overflow-wrap:anywhere}
 .msg p{margin:0 0 var(--s2)}
@@ -332,10 +332,10 @@ html[dir=rtl] .ask{margin:auto auto var(--s5) var(--s5)}
 .a-rates li{display:flex;justify-content:space-between;gap:var(--s3);padding:var(--s1) var(--s2);border-radius:var(--r-sm)}
 .a-rates li.next{background:var(--brand-soft);color:var(--brand);font-weight:600}
 .a-rates small{color:var(--ink-3)}
-.ask-chips,.a-examples{display:flex;flex-wrap:wrap;gap:var(--s2);margin:var(--s3) 0 0;padding:0;list-style:none}
-.ask-chips .chip,.a-examples li{all:unset;cursor:pointer;font-size:.8125rem;font-weight:500;padding:var(--s1) var(--s3);min-height:32px;display:inline-flex;align-items:center;border:1px solid var(--brand-line);border-radius:999px;color:var(--brand);background:var(--surface)}
-.ask-chips .chip:hover,.a-examples li:hover{background:var(--brand-soft)}
-.ask-chips .chip:focus-visible{outline:2px solid var(--brand)}
+.ask-chips,.a-examples{display:flex;flex-wrap:wrap;gap:var(--s2);margin:var(--s3) 0 0}
+.chip{all:unset;cursor:pointer;font-size:.8125rem;font-weight:500;padding:var(--s1) var(--s3);min-height:44px;box-sizing:border-box;display:inline-flex;align-items:center;border:1px solid var(--brand-line);border-radius:999px;color:var(--brand);background:var(--surface)}
+.chip:hover{background:var(--brand-soft)}
+.chip:focus-visible{outline:2px solid var(--brand)}
 .ask-form{display:flex;gap:var(--s2);padding:var(--s3);border-block-start:1px solid var(--line)}
 .ask-form input{flex:1}
 .ask-form button{width:48px;padding:0}

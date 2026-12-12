@@ -425,4 +425,5 @@ If you did not ask for this, you can ignore this email.' => 'السلام علی
     'Question' => 'سوال',
     'Times asked' => 'کتنی بار پوچھا گیا',
     'Last asked' => 'آخری بار',
+    'Looking for {category} instead?' => 'کیا آپ {category} تلاش کر رہے ہیں؟',
 ];

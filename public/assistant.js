@@ -49,7 +49,7 @@
   dlg.querySelector('.ask-close').addEventListener('click', function () { dlg.close(); });
   dlg.addEventListener('click', function (e) {
     if (e.target === dlg) dlg.close(); // click on the backdrop
-    var chip = e.target.closest('.chip, .a-examples li');
+    var chip = e.target.closest('.chip');
     if (chip) ask(chip.textContent);
   });
   dlg.addEventListener('close', function () { fab.focus(); });
