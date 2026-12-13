@@ -114,4 +114,4 @@ Checked against Google's live docs on 2026-12-13 (ai.google.dev now redirects to
 
 ### Task 6 (gated): AI fallback hook
 - `src/ai.php`: `ai_answer(string $question, array $publicFacts): ?string`. It returns null when `AI_PROVIDER` is empty, which is the default. The question has phone and email patterns stripped before sending.
-- Not wired to any provider until the user decides on the Phase 2 open questions above.
+- Decided 2026-12-13: Cloudflare Workers AI (no age limit in its terms, does not train on or keep customer content). Free-plan model `@cf/meta/llama-3.3-70b-instruct-fp8-fast` chosen after an Urdu / Roman Urdu test of five models. Token lives in env or git-ignored `storage/secrets.php`.

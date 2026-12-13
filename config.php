@@ -17,6 +17,13 @@ define('MAIL_FROM', getenv('MAIL_FROM') ?: (MAIL_USER ?: 'no-reply@example.com')
 defined('MAIL_LOG') || define('MAIL_LOG', __DIR__ . '/storage/mail.log');
 // Secret used to hash visitor IPs/sessions for rate limits. Set APP_SECRET on the real server.
 define('APP_SECRET', getenv('APP_SECRET') ?: 'dev-only-change-me');
+// Optional AI fallback (Cloudflare Workers AI). Off while AI_TOKEN is empty. Put the token in env or in
+// storage/secrets.php (git-ignored, outside public/), never in this file.
+if (is_file(__DIR__ . '/storage/secrets.php')) require_once __DIR__ . '/storage/secrets.php';
+defined('AI_ACCOUNT') || define('AI_ACCOUNT', getenv('AI_ACCOUNT') ?: '');
+defined('AI_TOKEN') || define('AI_TOKEN', getenv('AI_TOKEN') ?: '');
+// Best of the free-plan models tested 2026-12-13 for Urdu / Roman Urdu: correct facts, same script, ~2s.
+defined('AI_MODEL') || define('AI_MODEL', getenv('AI_MODEL') ?: '@cf/meta/llama-3.3-70b-instruct-fp8-fast');
 define('SITE_NAME', 'DIS — D.I. Khan Directory');
 define('DIK_LAT', 31.8313);
 define('DIK_LNG', 70.9017);

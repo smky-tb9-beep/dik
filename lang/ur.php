@@ -396,6 +396,7 @@ If you did not ask for this, you can ignore this email.' => 'السلام علی
     'See all rates' => 'تمام نرخ دیکھیں',
     'See all {n}' => 'تمام {n} دیکھیں',
     'Sorry, I did not understand. Try asking like this:' => 'معذرت، میں سمجھ نہیں سکا۔ اس طرح پوچھ کر دیکھیں:',
+    'AI answer. It can be wrong, so please check before relying on it.' => 'یہ AI کا جواب ہے۔ یہ غلط بھی ہو سکتا ہے، اس لیے بھروسہ کرنے سے پہلے تصدیق کر لیں۔',
     'There is no rate for {item} on {date}.' => '{date} کو {item} کا نرخ درج نہیں۔',
     'Weather is not available right now.' => 'اس وقت موسم کی معلومات دستیاب نہیں۔',
     'I found {n} place:' => 'مجھے {n} جگہ ملی:',
