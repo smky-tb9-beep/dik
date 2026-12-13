@@ -175,3 +175,9 @@ CREATE TABLE IF NOT EXISTS suggestions (
   INDEX (status),
   FOREIGN KEY (business_id) REFERENCES businesses(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Admin settings (Hijri day offset, prayer minute adjustments). Key/value strings.
+CREATE TABLE IF NOT EXISTS settings (
+  k VARCHAR(64) NOT NULL PRIMARY KEY,
+  v VARCHAR(255) NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
