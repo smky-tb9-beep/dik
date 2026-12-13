@@ -22,12 +22,13 @@ layout_header(t('Home'), 'none');
     <p class="lead"><?= e(t('Phone numbers, addresses and opening hours for local businesses, plus jobs, blood donors and daily mandi rates.')) ?></p>
     <form class="hero-search" method="get" action="directory.php" role="search">
       <label class="field"><?= icon('search') ?><span class="sr-only"><?= e(t('Search the directory')) ?></span>
-        <input type="search" name="q" placeholder="<?= e(t('Search doctors, shops, schools…')) ?>"></label>
+        <input type="search" name="q" placeholder="<?= e(t('Search doctors, shops, schools…')) ?>" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="hero-suggest" autocomplete="off"></label>
       <select name="category" aria-label="<?= e(t('Category')) ?>">
         <option value=""><?= e(t('All categories')) ?></option>
         <?php foreach (CATEGORIES as $k => $label): ?><option value="<?= e($k) ?>"><?= e(category_label($k)) ?></option><?php endforeach; ?>
       </select>
       <button><?= e(t('Search')) ?></button>
+      <ul id="hero-suggest" class="suggest" role="listbox" aria-label="<?= e(t('Suggestions')) ?>" hidden></ul>
     </form>
     <nav class="chips" aria-label="<?= e(t('Popular')) ?>">
       <?php foreach ($quick as $k): ?><a href="directory.php?category=<?= e($k) ?>"><?= category_icon($k) ?><?= e(category_label($k)) ?></a><?php endforeach; ?>
@@ -142,4 +143,5 @@ layout_header(t('Home'), 'none');
   </div>
 </div>
 <script src="<?= e(asset('prayer.js')) ?>" defer></script>
+<script src="<?= e(asset('search.js')) ?>" defer></script>
 <?php layout_footer();

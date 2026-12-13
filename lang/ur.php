@@ -603,4 +603,5 @@ If you did not ask for this, you can ignore this email.' => 'السلام علی
     'Hi! How can I help?' => 'السلام علیکم! میں آپ کی کیا مدد کر سکتا ہوں؟',
     'Ask about shops, doctors, blood donors, mandi rates, jobs, prayer times or Islamic dates, in Urdu or English.' => 'دکانوں، ڈاکٹروں، خون کے عطیہ دہندگان، منڈی کے نرخ، ملازمتوں، نماز کے اوقات یا اسلامی تاریخوں کے بارے میں اردو یا انگریزی میں پوچھیں۔',
     'Browse all categories' => 'تمام زمرے دیکھیں',
+    'Suggestions' => 'تجاویز',
 ];

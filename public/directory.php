@@ -10,15 +10,16 @@ $counts = listing_category_counts();
 $chev = function (string $dir) { return icon(text_dir() === 'rtl' ? ($dir === 'next' ? 'chevron-left' : 'chevron-right') : ($dir === 'next' ? 'chevron-right' : 'chevron-left')); };
 layout_header($cat ? category_label($cat) : t('Directory'));
 ?>
-<div class="page-head">
+<div class="page-head" data-live="head">
   <h1><?= e($cat ? category_label($cat) : t('Directory')) ?></h1>
   <p role="status"><?= e(t($r['total'] === 1 ? '{n} result' : '{n} results', ['n' => $r['total']])) ?><?= $q !== '' ? ' · ' . e(t('for “{q}”', ['q' => $q])) : '' ?></p>
 </div>
-<form class="search" method="get" role="search">
+<form class="search" method="get" role="search" data-live-search>
   <?php if ($cat): ?><input type="hidden" name="category" value="<?= e($cat) ?>"><?php endif; ?>
   <input type="search" name="q" value="<?= e($q) ?>" placeholder="<?= e(t('Search name or area')) ?>" aria-label="<?= e(t('Search')) ?>">
   <button><?= icon('search') ?><?= e(t('Search')) ?></button>
 </form>
+<div data-live="body">
 <nav class="catbar" aria-label="<?= e(t('Category')) ?>">
   <a href="?<?= e(http_build_query(['q' => $q])) ?>"<?= $cat === null ? ' aria-current="true"' : '' ?>><?= e(t('All categories')) ?></a>
   <?php foreach (CATEGORIES as $k => $label): if (empty($counts[$k]) && $cat !== $k) continue; ?>
@@ -48,4 +49,6 @@ layout_header($cat ? category_label($cat) : t('Directory'));
   <?php if ($page < $pages): ?><a class="btn secondary sm" href="?<?= e(http_build_query(['q' => $q, 'category' => $cat, 'page' => $page + 1])) ?>"><?= e(t('Next')) ?><?= $chev('next') ?></a><?php endif; ?>
 </nav>
 <?php endif; ?>
+</div>
+<script src="<?= e(asset('search.js')) ?>" defer></script>
 <?php layout_footer();

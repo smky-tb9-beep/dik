@@ -164,3 +164,20 @@ function listings_recent(int $limit = 6): array
     $q->execute();
     return $q->fetchAll();
 }
+
+/** Home search dropdown: up to 5 approved places as plain data (the page builds the list with textContent). */
+function listing_suggest(string $q): array
+{
+    $q = trim($q);
+    if (mb_strlen($q) < 2) return [];
+    // name starts with it, then name contains it, then area/address matches; alphabetical within each
+    $rank = function ($b) use ($q) {
+        $p = mb_stripos($b['name'], $q);
+        return $p === 0 ? 0 : ($p !== false ? 1 : 2);
+    };
+    $items = listing_search($q, null, 1, 50)['items'];
+    usort($items, function ($a, $b) use ($rank) { return [$rank($a), $a['name']] <=> [$rank($b), $b['name']]; });
+    return array_map(function ($b) {
+        return ['name' => $b['name'], 'category' => category_label($b['category']), 'url' => 'business.php?id=' . (int)$b['id']];
+    }, array_slice($items, 0, 5));
+}

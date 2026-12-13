@@ -424,3 +424,11 @@ html[dir=rtl] .shimmer{animation-direction:reverse}
 .ask-welcome .muted{margin:0;max-width:30ch;font-size:.875rem}
 .ask-welcome .ask-chips{justify-content:center}
 @media (prefers-reduced-motion:reduce){.shimmer{animation:none;background:none;color:var(--ink-3)}}
+
+/* ---------- Home search suggestions ---------- */
+.hero-search{position:relative}
+.suggest{position:absolute;inset-inline:0;inset-block-start:calc(100% + 4px);z-index:20;list-style:none;margin:0;padding:var(--s1);background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:0 10px 30px rgba(16,24,40,.18)}
+.suggest li{display:grid;padding:var(--s2) var(--s3);min-height:44px;align-content:center;border-radius:var(--r);cursor:pointer;color:var(--ink)}
+.suggest li b{font-weight:600}
+.suggest li small{color:var(--ink-3);font-size:.8125rem}
+.suggest li:hover,.suggest li[aria-selected=true]{background:var(--brand-soft)}
