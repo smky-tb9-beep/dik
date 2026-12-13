@@ -408,3 +408,19 @@ html[dir=rtl] .ask-form button .icon{transform:scaleX(-1)}
 @media (max-width:480px){.cal td{height:52px;padding:2px 4px}.cal td .h{font-size:.6875rem}}
 .adj{width:4.5rem;min-width:4.5rem}
 .adj-time{display:block;white-space:nowrap;margin-block-start:2px}
+
+/* ---------- Chat: AI look (orb avatar, analysing state, welcome) ---------- */
+.msg.bot{position:relative;margin-inline-start:32px;width:calc(92% - 32px)}
+.msg.bot::before{content:"";position:absolute;inset-block-start:4px;inset-inline-start:-32px;width:24px;height:24px;border-radius:50%;background:radial-gradient(circle at 34% 28%,var(--orb-3),var(--orb-1) 55%,var(--brand-deep) 100%)}
+.msg.pending::before{content:none}
+.msg.pending{display:flex;align-items:center;gap:var(--s2)}
+.msg.pending .orb{position:absolute;inset-block-start:4px;inset-inline-start:-32px;width:24px;height:24px}
+.shimmer{background:linear-gradient(90deg,var(--ink-3) 0%,var(--ink-3) 40%,var(--brand) 50%,var(--ink-3) 60%,var(--ink-3) 100%);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shimmer 1.6s linear infinite}
+html[dir=rtl] .shimmer{animation-direction:reverse}
+@keyframes shimmer{from{background-position:100% 0}to{background-position:-100% 0}}
+.ask-welcome{display:grid;justify-items:center;text-align:center;gap:var(--s2);padding-block:var(--s6) var(--s4)}
+.ask-welcome .orb-lg{width:72px;height:72px;margin-block-end:var(--s2)}
+.ask-welcome .ask-hello{font-size:1.25rem;font-weight:600;margin:0}
+.ask-welcome .muted{margin:0;max-width:30ch;font-size:.875rem}
+.ask-welcome .ask-chips{justify-content:center}
+@media (prefers-reduced-motion:reduce){.shimmer{animation:none;background:none;color:var(--ink-3)}}

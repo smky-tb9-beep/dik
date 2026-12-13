@@ -19,6 +19,17 @@ class AssistantWidgetTest extends PHPUnit\Framework\TestCase
         }
     }
 
+    public function test_welcome_orb_and_progress_steps(): void
+    {
+        $h = $this->page('index.php?lang=ur');
+        $this->assertStringContainsString('class="orb orb-lg"', $h);
+        $this->assertMatchesRegularExpression('/data-steps="([^"]+)"/', $h);
+        preg_match('/data-steps="([^"]+)"/', $h, $m);
+        $steps = json_decode(html_entity_decode($m[1], ENT_QUOTES), true);
+        $this->assertCount(3, $steps);
+        foreach ($steps as $s) $this->assertMatchesRegularExpression('/\p{Arabic}/u', $s);
+    }
+
     public function test_script_never_builds_html_from_user_text(): void
     {
         $js = file_get_contents(__DIR__ . '/../public/assistant.js');

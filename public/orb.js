@@ -88,17 +88,36 @@
     o.el.classList.add('live');
   }
 
+  var reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   var orbs = [].map.call(document.querySelectorAll('.orb'), setup).filter(Boolean);
-  if (!orbs.length) return;
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  // Orbs added later (the chat's "thinking" bubble). remove() frees the WebGL context: browsers allow only a few.
+  window.DisOrb = {
+    add: function (el) {
+      var o = setup(el);
+      if (!o) return;
+      orbs.push(o);
+      if (reduced) requestAnimationFrame(function () { draw(o, 0); });
+    },
+    remove: function (el) {
+      orbs = orbs.filter(function (o) {
+        if (o.el !== el) return true;
+        var lose = o.gl.getExtension('WEBGL_lose_context');
+        if (lose) lose.loseContext();
+        return false;
+      });
+      if (el.parentNode) el.parentNode.removeChild(el);
+    }
+  };
+  if (reduced) {
     orbs.forEach(function (o) { draw(o, 0); });
-    // the panel orb is hidden at load, so paint it when the panel opens
+    // the panel orbs are hidden at load, so paint them when the panel opens
     document.addEventListener('click', function () { setTimeout(function () { orbs.forEach(function (o) { draw(o, 0); }); }, 0); });
     return;
   }
   var last = 0;
   requestAnimationFrame(function frame(now) {
     requestAnimationFrame(frame);
+    if (!orbs.length) return;
     if (last && now - last < 33) return; // ~30 fps is plenty for a slow orb and spares phone batteries
     var dt = last ? Math.min((now - last) / 1000, 0.1) : 0;
     last = now;

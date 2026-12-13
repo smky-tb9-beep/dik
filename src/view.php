@@ -136,14 +136,16 @@ function layout_footer(): void
   </div>
 </footer>
 <button class="ask-fab" type="button" aria-haspopup="dialog" aria-controls="ask" aria-label="<?= e(t('Ask AI')) ?>"><span class="orb" aria-hidden="true"></span><span><?= e(t('Ask AI')) ?></span></button>
-<dialog id="ask" class="ask" aria-labelledby="ask-title" data-thinking="<?= e(t('Looking it up…')) ?>" data-error="<?= e(t('Something went wrong. Please try again.')) ?>">
+<dialog id="ask" class="ask" aria-labelledby="ask-title" data-steps="<?= e(json_encode([t('Reading your question…'), t('Searching D.I. Khan data…'), t('Still working…')])) ?>" data-error="<?= e(t('Something went wrong. Please try again.')) ?>">
   <div class="ask-head">
     <span class="orb" aria-hidden="true"></span>
     <div><h2 id="ask-title"><?= e(t('Ask DIS')) ?></h2><small><?= e(t('AI assistant for D.I. Khan')) ?></small></div>
     <button type="button" class="ask-close secondary" aria-label="<?= e(t('Close')) ?>"><?= icon('x') ?></button>
   </div>
   <div class="ask-log" aria-live="polite">
-    <div class="msg bot"><p><?= e(t('Hi! Ask me about shops, doctors, blood donors, mandi rates, jobs or prayer times. You can write in Urdu or English.')) ?></p>
+    <div class="ask-welcome"><span class="orb orb-lg" aria-hidden="true"></span>
+      <p class="ask-hello"><?= e(t('Hi! How can I help?')) ?></p>
+      <p class="muted"><?= e(t('Ask about shops, doctors, blood donors, mandi rates, jobs, prayer times or Islamic dates, in Urdu or English.')) ?></p>
       <div class="ask-chips">
         <?php foreach ([t('Pharmacy in Saddar'), t('O+ blood'), t('Tomato price'), t('Next prayer')] as $chip): ?><button type="button" class="chip"><?= e($chip) ?></button><?php endforeach; ?>
       </div>

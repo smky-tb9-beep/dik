@@ -27,16 +27,35 @@
     busy = true;
     send.disabled = true;
     if (orb) orb.dataset.state = 'thinking';
+    var welcome = log.querySelector('.ask-welcome'); // the first question replaces the welcome
+    if (welcome) {
+      var big = welcome.querySelector('.orb');
+      if (big && window.DisOrb) window.DisOrb.remove(big);
+      welcome.remove();
+    }
     var mine = bubble('user');
     mine.textContent = q;
     var bot = bubble('bot pending');
-    bot.textContent = dlg.dataset.thinking;
+    // live orb + honest progress text: we cannot know ahead whether the AI fallback runs, so no "Asking AI"
+    var live = document.createElement('span');
+    live.className = 'orb';
+    live.setAttribute('aria-hidden', 'true');
+    var status = document.createElement('span');
+    status.className = 'shimmer';
+    var steps = JSON.parse(dlg.dataset.steps);
+    status.textContent = steps[0];
+    bot.append(live, status);
+    if (window.DisOrb) window.DisOrb.add(live);
+    var timers = [setTimeout(function () { status.textContent = steps[1]; }, 600),
+      setTimeout(function () { status.textContent = steps[2]; }, 3000)];
     var body = new URLSearchParams({ q: q, csrf: token });
     fetch('ask.php', { method: 'POST', body: body, credentials: 'same-origin' })
       .then(function (r) { return r.json(); })
       .then(function (data) { bot.innerHTML = data.html; })
       .catch(function () { bot.textContent = dlg.dataset.error; })
       .then(function () {
+        timers.forEach(clearTimeout);
+        if (window.DisOrb) window.DisOrb.remove(live); // innerHTML already dropped it from the page; this frees its WebGL context
         bot.classList.remove('pending');
         busy = false;
         send.disabled = false;
