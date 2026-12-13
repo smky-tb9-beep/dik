@@ -291,23 +291,10 @@ function assistant_question_error(string $q): ?string
     return null;
 }
 
-/**
- * Per-visitor limits: 30 questions/hour per session and 100/hour per IP. Only salted hashes are stored.
- * Records the hit when allowed.
- */
+/** Per-visitor limits: 30 questions/hour per session and 100/hour per IP. */
 function assistant_rate_ok(string $sessionKey, string $ip): bool
 {
-    $db = db();
-    $db->exec('DELETE FROM assistant_hits WHERE created_at < NOW() - INTERVAL 1 DAY');
-    $s = hash('sha256', APP_SECRET . '|s|' . $sessionKey);
-    $i = hash('sha256', APP_SECRET . '|i|' . $ip);
-    $q = $db->prepare('SELECT COUNT(*) FROM assistant_hits WHERE key_hash = ? AND created_at > NOW() - INTERVAL 1 HOUR');
-    foreach ([[$s, 30], [$i, 100]] as [$key, $limit]) {
-        $q->execute([$key]);
-        if ((int)$q->fetchColumn() >= $limit) return false;
-    }
-    $db->prepare('INSERT INTO assistant_hits (key_hash) VALUES (?), (?)')->execute([$s, $i]);
-    return true;
+    return rate_ok('ask', $sessionKey, $ip, 30, 100);
 }
 
 /** Keeps questions (no IP, no user) for 30 days so the admin can teach the assistant new words. */

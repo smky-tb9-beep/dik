@@ -153,3 +153,25 @@ CREATE TABLE IF NOT EXISTS ai_usage (
   calls INT UNSIGNED NOT NULL DEFAULT 0,
   reused INT UNSIGNED NOT NULL DEFAULT 0
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Admin manage pages (2026-12-13). Re-runnable on an existing database (MariaDB syntax).
+ALTER TABLE businesses ADD COLUMN IF NOT EXISTS verified_at DATETIME NULL;
+ALTER TABLE donors ADD COLUMN IF NOT EXISTS hidden TINYINT NOT NULL DEFAULT 0;
+ALTER TABLE assistant_log ADD COLUMN IF NOT EXISTS ai TINYINT NOT NULL DEFAULT 0;
+ALTER TABLE ai_answers ADD COLUMN IF NOT EXISTS question VARCHAR(300) NULL;
+ALTER TABLE ai_answers ADD COLUMN IF NOT EXISTS pinned TINYINT NOT NULL DEFAULT 0;
+
+-- Visitor corrections to a listing; nothing changes until the admin applies one. No IP or user kept.
+CREATE TABLE IF NOT EXISTS suggestions (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  business_id INT UNSIGNED NOT NULL,
+  phone VARCHAR(30) NULL,
+  hours VARCHAR(255) NULL,
+  address VARCHAR(255) NULL,
+  closed TINYINT NOT NULL DEFAULT 0,
+  note VARCHAR(500) NULL,
+  status ENUM('pending','applied','dismissed') NOT NULL DEFAULT 'pending',
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  INDEX (status),
+  FOREIGN KEY (business_id) REFERENCES businesses(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
