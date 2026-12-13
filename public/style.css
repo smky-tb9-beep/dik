@@ -235,6 +235,7 @@ section.card h2{margin-block-start:0}
 .admin-tabs a:hover{background:var(--bg)}
 .admin-tabs a[aria-current="page"]{background:var(--brand-soft);color:var(--brand)}
 .admin-filters{display:flex;flex-wrap:wrap;gap:var(--s2);align-items:center;margin-block-end:var(--s4)}
+.admin-filters input,.admin-filters select{width:auto}
 .admin-filters input[name=q]{flex:1 1 220px}
 .admin-filters .check{display:flex;align-items:center;gap:var(--s1);font-size:.875rem}
 td.actions{white-space:nowrap}
