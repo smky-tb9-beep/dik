@@ -135,11 +135,11 @@ function layout_footer(): void
     <span><?= e(t('Directory data partly © OpenStreetMap contributors (ODbL).')) ?></span>
   </div>
 </footer>
-<button class="ask-fab" type="button" aria-haspopup="dialog" aria-controls="ask" aria-label="<?= e(t('Ask DIS')) ?>"><?= icon('message-circle') ?><span><?= e(t('Ask DIS')) ?></span></button>
+<button class="ask-fab" type="button" aria-haspopup="dialog" aria-controls="ask" aria-label="<?= e(t('Ask AI')) ?>"><span class="orb" aria-hidden="true"></span><span><?= e(t('Ask AI')) ?></span></button>
 <dialog id="ask" class="ask" aria-labelledby="ask-title" data-thinking="<?= e(t('Looking it up…')) ?>" data-error="<?= e(t('Something went wrong. Please try again.')) ?>">
   <div class="ask-head">
-    <span class="ask-mark"><?= icon('sparkles') ?></span>
-    <div><h2 id="ask-title"><?= e(t('Ask DIS')) ?></h2><small><?= e(t('Answers come from this directory')) ?></small></div>
+    <span class="orb" aria-hidden="true"></span>
+    <div><h2 id="ask-title"><?= e(t('Ask DIS')) ?></h2><small><?= e(t('AI assistant for D.I. Khan')) ?></small></div>
     <button type="button" class="ask-close secondary" aria-label="<?= e(t('Close')) ?>"><?= icon('x') ?></button>
   </div>
   <div class="ask-log" aria-live="polite">
@@ -156,6 +156,7 @@ function layout_footer(): void
   </form>
 </dialog>
 <script src="assistant.js" defer></script>
+<script src="orb.js" defer></script>
 </body>
 </html>
 <?php

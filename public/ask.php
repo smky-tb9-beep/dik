@@ -19,6 +19,6 @@ if (!assistant_rate_ok(session_id(), $_SERVER['REMOTE_ADDR'] ?? '')) {
 $a = assistant_answer($q, current_user());
 assistant_log($q, $a['intent'], $a['understood']); // AI answers still count as unanswered, so the admin keeps teaching the lexicon
 if (!$a['understood'] && ($ai = ai_answer($q)) !== null) {
-    $a['html'] = '<p>' . nl2br(e($ai)) . '</p><p class="muted">' . e(t('AI answer. It can be wrong, so please check before relying on it.')) . '</p>';
+    $a['html'] = '<p dir="auto">' . nl2br(e($ai)) . '</p><p class="muted" dir="auto">' . e(t('AI answer. It can be wrong, so please check before relying on it.')) . '</p>';
 }
 $reply(200, $a['html']);

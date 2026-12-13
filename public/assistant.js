@@ -10,10 +10,12 @@
   var send = form.querySelector('button');
   var token = (document.querySelector('meta[name="csrf"]') || {}).content || '';
   var busy = false;
+  var orb = dlg.querySelector('.orb');
 
   function bubble(cls) {
     var div = document.createElement('div');
     div.className = 'msg ' + cls;
+    div.dir = 'auto'; // English in Urdu mode (or the reverse) keeps its own direction and punctuation
     log.appendChild(div);
     log.scrollTop = log.scrollHeight;
     return div;
@@ -24,6 +26,7 @@
     if (!q || busy) return;
     busy = true;
     send.disabled = true;
+    if (orb) orb.dataset.state = 'thinking';
     var mine = bubble('user');
     mine.textContent = q;
     var bot = bubble('bot pending');
@@ -37,6 +40,7 @@
         bot.classList.remove('pending');
         busy = false;
         send.disabled = false;
+        if (orb) delete orb.dataset.state;
         log.scrollTop = log.scrollHeight;
         input.focus();
       });

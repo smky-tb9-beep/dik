@@ -1,6 +1,7 @@
 /* DIS design system — minimal, calm, RTL-ready (logical properties only). No decorative motion. */
 :root{
   --brand:#0b6b4f; --brand-ink:#fff; --brand-dark:#084c38; --brand-deep:#06392a; --brand-soft:#e7f2ed; --brand-line:#c4dfd3;
+  --orb-1:#06392a; --orb-2:#0b6b4f; --orb-3:#d6f5e8; /* AI orb: deep green, brand green, mint highlight */
   --ink:#121a24; --ink-2:#465263; --ink-3:#6b7685;
   --line:#e4e7eb; --line-2:#d3d8de; --surface:#fff; --bg:#f6f7f8; --bg-2:#eef1f3;
   --amber:#b45309; --amber-soft:#fef3e2;
@@ -305,7 +306,6 @@ html[lang=ur] .today .label,html[lang=ur] .hero .eyebrow{font-size:.875rem}
 
 /* ---------- Ask DIS chat ---------- */
 .ask-fab{position:fixed;inset-inline-end:var(--s5);inset-block-end:var(--s5);z-index:15;border-radius:999px;padding-inline:var(--s4) var(--s5);min-height:52px;box-shadow:0 6px 20px rgba(6,57,42,.28)}
-.ask-fab .icon{width:1.4em;height:1.4em}
 body{padding-block-end:var(--s7)}
 .ask{border:0;padding:0;margin:auto var(--s5) var(--s5) auto;width:min(420px,calc(100vw - 2*var(--s5)));height:min(620px,calc(100vh - 2*var(--s5)));border-radius:var(--r-lg);box-shadow:0 20px 50px rgba(16,24,40,.25);background:var(--surface);color:var(--ink)}
 html[dir=rtl] .ask{margin:auto auto var(--s5) var(--s5)}
@@ -315,7 +315,9 @@ html[dir=rtl] .ask{margin:auto auto var(--s5) var(--s5)}
 .ask-head h2{font-size:1rem;margin:0}
 .ask-head small{color:var(--ink-3);font-size:.75rem}
 .ask-head > div{flex:1}
-.ask-mark{display:grid;place-items:center;width:36px;height:36px;border-radius:var(--r);background:var(--brand-soft);color:var(--brand)}
+.orb{position:relative;flex:none;display:inline-block;width:36px;height:36px;border-radius:50%;background:radial-gradient(circle at 34% 28%,var(--orb-3),var(--orb-1) 55%,var(--brand-deep) 100%)}
+.orb canvas{position:absolute;inset:0;width:100%;height:100%;border-radius:50%}
+.ask-fab .orb{width:28px;height:28px;box-shadow:0 0 0 2px rgba(255,255,255,.35)}
 .ask-close{min-height:44px;width:44px;padding:0}
 .ask-log{flex:1;overflow-y:auto;padding:var(--s4);display:grid;align-content:start;gap:var(--s3);background:var(--bg)}
 .msg{max-width:92%;padding:var(--s3) var(--s4);border-radius:var(--r-lg);font-size:.9375rem;overflow-wrap:anywhere}
@@ -342,8 +344,9 @@ html[dir=rtl] .ask{margin:auto auto var(--s5) var(--s5)}
 html[dir=rtl] .ask-form button .icon{transform:scaleX(-1)}
 @media (max-width:560px){
   .ask,html[dir=rtl] .ask{margin:0;width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;border-radius:0}
-  .ask-fab span{display:none}
+  .ask-fab span:not(.orb){display:none}
   .ask-fab{padding:0;width:56px;min-height:56px}
+  .ask-fab .orb{width:34px;height:34px}
 }
 
 /* Numbers, phones, ranges marked dir=ltr stay in order inside RTL text, even as flex items */
