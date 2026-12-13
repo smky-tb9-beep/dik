@@ -46,6 +46,20 @@
       });
   }
 
+  // Autocomplete: questions answered for free (built-in or pinned). Loaded once, on first open.
+  var hints = document.getElementById('ask-hints');
+  function loadHints() {
+    if (!hints || hints.dataset.loaded) return;
+    hints.dataset.loaded = '1';
+    fetch('ask_hints.php', { credentials: 'same-origin' })
+      .then(function (r) { return r.json(); })
+      .then(function (list) {
+        list.forEach(function (h) { var o = document.createElement('option'); o.value = h; hints.appendChild(o); });
+      })
+      .catch(function () { delete hints.dataset.loaded; });
+  }
+  dlg.addEventListener('focusin', loadHints);
+
   fab.addEventListener('click', function () {
     dlg.showModal();
     input.focus();

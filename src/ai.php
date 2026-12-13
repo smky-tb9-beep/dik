@@ -104,19 +104,62 @@ function ai_request(string $system, string $q): ?array
 }
 
 /** Saved answers for the admin: pinned first, then newest. */
+/** Saved answers with n = times asked in the last 30 days (the log keeps 30 days), most asked first. */
 function ai_saved(int $limit = 100): array
 {
-    return db()->query('SELECT q_hash, question, answer, created_at, pinned FROM ai_answers
-        ORDER BY pinned DESC, created_at DESC LIMIT ' . max(1, $limit))->fetchAll();
+    return db()->query('SELECT a.q_hash, a.question, a.answer, a.created_at, a.pinned,
+        (SELECT COUNT(*) FROM assistant_log l WHERE l.question = a.question) AS n
+        FROM ai_answers a ORDER BY n DESC, a.pinned DESC, a.created_at DESC LIMIT ' . max(1, $limit))->fetchAll();
 }
 
-/** Admin correction of a saved answer. It is pinned: kept forever and served for 0 neurons. */
-function ai_saved_update(string $hash, string $answer): void
+function ai_valid_answer(string $answer): string
 {
     $answer = trim($answer);
     if ($answer === '' || mb_strlen($answer) > 1200 || preg_match('/\p{Devanagari}/u', $answer)) {
         throw new InvalidArgumentException(t('Please enter a valid answer.'));
     }
+    return $answer;
+}
+
+/** Admin's own question and answer: pinned, so it is served for 0 neurons and offered as a hint. */
+function ai_saved_add(string $question, string $answer): void
+{
+    $question = trim($question);
+    if ($question === '' || mb_strlen($question) > 300) throw new InvalidArgumentException(t('Please enter a question.'));
+    $answer = ai_valid_answer($answer);
+    $hash = hash('sha256', assistant_normalize(ai_scrub($question))); // same key ai_answer() looks up
+    db()->prepare('REPLACE INTO ai_answers (q_hash, question, answer, pinned) VALUES (?, ?, ?, 1)')->execute([$hash, $question, $answer]);
+}
+
+function ai_saved_pin(string $hash): void
+{
+    db()->prepare('UPDATE ai_answers SET pinned = 1 WHERE q_hash = ?')->execute([$hash]);
+}
+
+/**
+ * Chat autocomplete: questions the built-in assistant answers (English and Urdu, from the lexicon) plus
+ * pinned answers. Picking one costs 0 neurons. Unpinned questions are visitors' own text, so never shown.
+ */
+function ask_hints(): array
+{
+    $lex = assistant_lexicon();
+    $urdu = function (array $words): string {
+        foreach ($words as $w) if (preg_match('/\p{Arabic}/u', $w)) return $w;
+        return '';
+    };
+    $out = [];
+    foreach ($lex['categories'] as $words) array_push($out, ucfirst($words[0]), $urdu($words));
+    foreach ($lex['items'] as $item => $words) array_push($out, $item . ' price', $urdu($words) . ' کی قیمت');
+    foreach (['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'] as $g) array_push($out, "$g blood", "$g خون");
+    array_push($out, 'Next prayer', 'نماز کا وقت');
+    $pinned = db()->query('SELECT question FROM ai_answers WHERE pinned = 1 AND question IS NOT NULL ORDER BY created_at DESC LIMIT 200');
+    return array_values(array_unique(array_filter(array_merge($out, $pinned->fetchAll(PDO::FETCH_COLUMN)))));
+}
+
+/** Admin correction of a saved answer. It is pinned: kept forever and served for 0 neurons. */
+function ai_saved_update(string $hash, string $answer): void
+{
+    $answer = ai_valid_answer($answer);
     $q = db()->prepare('UPDATE ai_answers SET answer = ?, pinned = 1, created_at = NOW() WHERE q_hash = ?');
     $q->execute([$answer, $hash]);
     $exists = db()->prepare('SELECT 1 FROM ai_answers WHERE q_hash = ?');

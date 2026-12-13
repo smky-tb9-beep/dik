@@ -42,4 +42,14 @@ class AssistantWidgetTest extends PHPUnit\Framework\TestCase
         $this->assertStringNotContainsString('innerHTML', $js);
         $this->assertStringContainsString('ask:question', $js);
     }
+
+    public function test_input_has_autocomplete_list_filled_safely(): void
+    {
+        $h = $this->page('index.php');
+        $this->assertMatchesRegularExpression('/<input id="ask-q"[^>]*list="ask-hints"/', $h);
+        $this->assertStringContainsString('<datalist id="ask-hints"></datalist>', $h);
+        $js = file_get_contents(__DIR__ . '/../public/assistant.js');
+        $this->assertStringContainsString("fetch('ask_hints.php'", $js);
+        $this->assertStringContainsString('.value = h', $js); // hints are set as values, never as HTML
+    }
 }

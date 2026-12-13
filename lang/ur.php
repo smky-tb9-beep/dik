@@ -528,4 +528,11 @@ If you did not ask for this, you can ignore this email.' => 'السلام علی
     'Times asked' => 'کتنی بار پوچھا گیا',
     'Last asked' => 'آخری بار',
     'Looking for {category} instead?' => 'کیا آپ {category} تلاش کر رہے ہیں؟',
+    'Please enter a question.' => 'براہ کرم سوال لکھیں۔',
+    'Pin' => 'پن کریں',
+    'Pinned. It is kept for good and suggested in the chat.' => 'پن ہو گیا۔ یہ ہمیشہ رہے گا اور چیٹ میں تجویز کیا جائے گا۔',
+    'Answer it' => 'جواب دیں',
+    'Pinned questions are also suggested while visitors type in the chat.' => 'پن کیے گئے سوال چیٹ میں لکھتے وقت بھی تجویز کیے جاتے ہیں۔',
+    'Add a question and answer' => 'سوال اور جواب شامل کریں',
+    'For questions people ask often. Your answer is pinned and costs no AI.' => 'ان سوالوں کے لیے جو لوگ اکثر پوچھتے ہیں۔ آپ کا جواب پن ہو جاتا ہے اور اس پر AI خرچ نہیں ہوتا۔',
 ];
