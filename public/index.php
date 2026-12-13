@@ -141,5 +141,5 @@ layout_header(t('Home'), 'none');
     </section>
   </div>
 </div>
-<script src="prayer.js" defer></script>
+<script src="<?= e(asset('prayer.js')) ?>" defer></script>
 <?php layout_footer();

@@ -31,6 +31,12 @@ class HomeHelpersTest extends TestCase
         $this->assertNull(prayer_soonest(['hanafi' => null, 'jafaria' => null, 'ahle_hadith' => null], '12:00'));
     }
 
+    public function test_asset_url_carries_file_time(): void
+    {
+        $this->assertSame('style.css?v=' . filemtime(__DIR__ . '/../public/style.css'), asset('style.css'));
+        $this->assertSame('missing.js', asset('missing.js'));
+    }
+
     public function test_countdown_text(): void
     {
         $this->assertSame('Next: Asr in 1 h 12 min (Hanafi)', prayer_countdown_text(['fiqh' => 'hanafi', 'prayer' => 'Asr', 'minutes' => 72]));

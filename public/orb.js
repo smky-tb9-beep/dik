@@ -1,5 +1,5 @@
 // The animated "AI" orb: a plain-WebGL port of OrbUI's Voice Orb shader. Each .orb gets a canvas; the CSS
-// gradient under it stays when WebGL is missing. data-state="listening" / "thinking" speed it up. Reduced motion: one still frame.
+// gradient under it stays when WebGL is missing. data-state="listening" / "speaking" / "thinking" speed it up. Reduced motion: one still frame.
 (function () {
   var FRAG = [
     'precision highp float;',
@@ -73,7 +73,7 @@
     if (o.canvas.width !== w) { o.canvas.width = o.canvas.height = w; gl.viewport(0, 0, w, w); }
     var state = o.el.dataset.state;
     var thinking = state === 'thinking';
-    var listening = state === 'listening';
+    var listening = state === 'listening' || state === 'speaking'; // speaking: the answer just arrived
     o.clock += dt;
     o.speed += ((thinking ? 1.6 : listening ? 0.6 : 0.25) - o.speed) * Math.min(1, dt * 2.5); // ease, never jump
     o.flow += o.speed * dt;

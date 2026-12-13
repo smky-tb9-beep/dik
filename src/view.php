@@ -59,7 +59,7 @@ function layout_header(string $title, string $layout = 'page'): void
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Nastaliq+Urdu:wght@400;600&display=swap">
 <?php endif; ?>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="<?= e(asset('style.css')) ?>">
 </head>
 <body>
 <a class="skip" href="#main"><?= e(t('Skip to content')) ?></a>
@@ -161,9 +161,9 @@ function layout_footer(): void
     <button aria-label="<?= e(t('Send')) ?>"><?= icon('send-horizontal') ?></button>
   </form>
 </dialog>
-<script src="assistant.js" defer></script>
-<script src="orb.js" defer></script>
-<?php if (AI_TOKEN !== ''): ?><template id="speak-icon"><?= icon('volume-2') ?></template><script src="voice.js" defer></script><?php endif; ?>
+<script src="<?= e(asset('assistant.js')) ?>" defer></script>
+<script src="<?= e(asset('orb.js')) ?>" defer></script>
+<?php if (AI_TOKEN !== ''): ?><template id="speak-icon"><?= icon('volume-2') ?></template><script src="<?= e(asset('voice.js')) ?>" defer></script><?php endif; ?>
 </body>
 </html>
 <?php
@@ -187,6 +187,13 @@ function respond_then(string $html, callable $work): void
     flush();
     if (function_exists('fastcgi_finish_request')) fastcgi_finish_request();
     $work();
+}
+
+/** public/ file URL with its change time, so browsers fetch a new copy as soon as the file changes. */
+function asset(string $file): string
+{
+    $path = __DIR__ . '/../public/' . $file;
+    return $file . (is_file($path) ? '?v=' . filemtime($path) : '');
 }
 
 /** Inline Lucide icon (src/icons, ISC licence). Decorative: hidden from screen readers. */

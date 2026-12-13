@@ -412,9 +412,9 @@ html[dir=rtl] .ask-form button .icon{transform:scaleX(-1)}
 /* ---------- Chat: AI look (orb avatar, analysing state, welcome) ---------- */
 .msg.bot{position:relative;margin-inline-start:32px;width:calc(92% - 32px)}
 .msg.bot::before{content:"";position:absolute;inset-block-start:4px;inset-inline-start:-32px;width:24px;height:24px;border-radius:50%;background:radial-gradient(circle at 34% 28%,var(--orb-3),var(--orb-1) 55%,var(--brand-deep) 100%)}
-.msg.pending::before{content:none}
+.msg.has-orb::before{content:none}
 .msg.pending{display:flex;align-items:center;gap:var(--s2)}
-.msg.pending .orb{position:absolute;inset-block-start:4px;inset-inline-start:-32px;width:24px;height:24px}
+.msg.bot > .orb{position:absolute;inset-block-start:4px;inset-inline-start:-32px;width:24px;height:24px}
 .shimmer{background:linear-gradient(90deg,var(--ink-3) 0%,var(--ink-3) 40%,var(--brand) 50%,var(--ink-3) 60%,var(--ink-3) 100%);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shimmer 1.6s linear infinite}
 html[dir=rtl] .shimmer{animation-direction:reverse}
 @keyframes shimmer{from{background-position:100% 0}to{background-position:-100% 0}}

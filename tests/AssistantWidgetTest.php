@@ -15,7 +15,7 @@ class AssistantWidgetTest extends PHPUnit\Framework\TestCase
             $h = $this->page($p);
             $this->assertMatchesRegularExpression('/<meta name="csrf" content="[a-f0-9]{64}">/', $h, $p);
             $this->assertStringContainsString('<dialog id="ask"', $h, $p);
-            $this->assertStringContainsString('src="assistant.js"', $h, $p);
+            $this->assertMatchesRegularExpression('/src="assistant\.js\?v=\d+"/', $h, $p);
         }
     }
 
@@ -41,7 +41,7 @@ class AssistantWidgetTest extends PHPUnit\Framework\TestCase
     public function test_voice_script_and_mic_only_with_ai(): void
     {
         $h = $this->page('index.php');
-        $hasScript = strpos($h, 'src="voice.js"') !== false;
+        $hasScript = (bool)preg_match('/src="voice\.js\?v=\d+"/', $h);
         $hasMic = strpos($h, 'class="mic"') !== false;
         $this->assertSame($hasScript, $hasMic);
         $this->assertTrue($hasMic, 'local Apache has an AI token (storage/secrets.php), so the mic should show');

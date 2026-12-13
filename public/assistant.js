@@ -11,6 +11,7 @@
   var token = (document.querySelector('meta[name="csrf"]') || {}).content || '';
   var busy = false;
   var orb = dlg.querySelector('.orb');
+  var speaking = null; // the live orb beside the newest answer; older answers keep the still CSS orb
 
   function bubble(cls) {
     var div = document.createElement('div');
@@ -35,11 +36,17 @@
     }
     var mine = bubble('user');
     mine.textContent = q;
-    var bot = bubble('bot pending');
+    if (speaking) {
+      speaking.parentNode.classList.remove('has-orb');
+      if (window.DisOrb) window.DisOrb.remove(speaking); else speaking.remove();
+      speaking = null;
+    }
+    var bot = bubble('bot pending has-orb');
     // live orb + honest progress text: we cannot know ahead whether the AI fallback runs, so no "Asking AI"
     var live = document.createElement('span');
     live.className = 'orb';
     live.setAttribute('aria-hidden', 'true');
+    live.dataset.state = 'thinking';
     var status = document.createElement('span');
     status.className = 'shimmer';
     var steps = JSON.parse(dlg.dataset.steps);
@@ -55,7 +62,10 @@
       .catch(function () { bot.textContent = dlg.dataset.error; })
       .then(function () {
         timers.forEach(clearTimeout);
-        if (window.DisOrb) window.DisOrb.remove(live); // innerHTML already dropped it from the page; this frees its WebGL context
+        bot.prepend(live); // the orb that was thinking stays on as this answer's avatar
+        live.dataset.state = 'speaking'; // a livelier moment as the answer lands, then calm
+        setTimeout(function () { delete live.dataset.state; }, 2500);
+        speaking = live;
         bot.classList.remove('pending');
         busy = false;
         send.disabled = false;
