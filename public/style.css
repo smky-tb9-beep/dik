@@ -230,6 +230,16 @@ section.card h2{margin-block-start:0}
 @media (max-width:560px){.details{grid-template-columns:1fr;gap:0}.details dd{margin-block-end:var(--s3)}}
 
 /* Tables */
+.admin-tabs{display:flex;flex-wrap:wrap;gap:var(--s1);margin-block-end:var(--s5);border-block-end:1px solid var(--line);padding-block-end:var(--s2)}
+.admin-tabs a{padding:var(--s2) var(--s3);border-radius:var(--r);color:var(--ink-2);text-decoration:none;font-weight:600;font-size:.9375rem;min-height:44px;display:inline-flex;align-items:center}
+.admin-tabs a:hover{background:var(--bg)}
+.admin-tabs a[aria-current="page"]{background:var(--brand-soft);color:var(--brand)}
+.admin-filters{display:flex;flex-wrap:wrap;gap:var(--s2);align-items:center;margin-block-end:var(--s4)}
+.admin-filters input[name=q]{flex:1 1 220px}
+.admin-filters .check{display:flex;align-items:center;gap:var(--s1);font-size:.875rem}
+td.actions{white-space:nowrap}
+td.actions .inline,td.actions .btn{margin-inline-end:var(--s1)}
+.badge-verified{color:var(--brand);border-color:var(--brand-line);background:var(--brand-soft)}
 .table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:var(--r-lg);background:var(--surface)}
 table.queue{width:100%;border-collapse:collapse;font-size:.9375rem}
 table.queue th,table.queue td{border-block-end:1px solid var(--line);padding:var(--s3) var(--s4);text-align:start;vertical-align:top}

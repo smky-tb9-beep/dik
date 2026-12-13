@@ -19,6 +19,7 @@ layout_header($b['name'], 'narrow');
     <h1><?= e($b['name']) ?></h1>
     <span class="tag"><?= e(category_label($b['category'])) ?></span>
     <?php if ($b['area']): ?> <span class="tag"><?= icon('map-pin') ?><?= e($b['area']) ?></span><?php endif; ?>
+    <?php if ($b['verified_at']): ?> <span class="tag badge-verified"><?= icon('check') ?><?= e(t('Verified · checked {date}', ['date' => fmt_date(substr($b['verified_at'], 0, 10))])) ?></span><?php endif; ?>
   </div>
 </div>
 <?php if ($tel || $map): ?>

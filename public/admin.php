@@ -26,6 +26,7 @@ $buttons = function (string $type, int $id): string {
         . $f . '<button name="decision" value="reject" class="secondary">' . e(t('Reject')) . '</button></form>';
 };
 layout_header(t('Admin'));
+echo admin_tabs('admin.php');
 ?>
 <h1><?= e(t('Review queue')) ?></h1>
 <p><a href="admin_listings.php"><?= e(t('+ Add listings (one by one or from a spreadsheet)')) ?></a> · <a href="admin_mandi.php"><?= e(t('Enter mandi rates')) ?></a></p>

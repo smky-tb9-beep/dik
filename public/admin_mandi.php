@@ -23,9 +23,10 @@ $rows = preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) ? mandi_day($date) : [];
 $source = $rows ?: (mandi_latest()['rows'] ?? []);
 foreach ($source as $r) $saved[(int)$r['id']] = $r;
 layout_header(t('Enter mandi rates'));
+echo admin_tabs('admin_mandi.php');
 ?>
 <h1><?= e(t('Enter mandi rates')) ?></h1>
-<p><a href="admin.php"><?= e(t('Back to review queue')) ?></a> · <a href="mandi.php"><?= e(t('View public page')) ?></a></p>
+<p><a href="mandi.php"><?= e(t('View public page')) ?></a></p>
 <?php if ($error): ?><p class="error" role="alert"><?= e($error) ?></p><?php endif; ?>
 <?php if (!$rows && $source): ?><p class="muted"><?= e(t('Filled in from the last saved day. Change what is different and save.')) ?></p><?php endif; ?>
 <form method="post">

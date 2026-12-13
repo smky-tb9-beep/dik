@@ -22,9 +22,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 $v = function (string $k): string { return ($_POST['action'] ?? '') === 'one' ? e($_POST[$k] ?? '') : ''; };
 layout_header(t('Add listings'));
+echo admin_tabs('admin_listings.php');
 ?>
 <h1><?= e(t('Add listings')) ?></h1>
-<p><a href="admin.php"><?= e(t('Back to review queue')) ?></a></p>
 <?php if ($error): ?><p class="error" role="alert"><?= e($error) ?></p><?php endif; ?>
 <?php if ($result): ?>
   <p class="flash" role="status"><?= e(t('Added {n} listing(s).', ['n' => $result['added']])) ?>
