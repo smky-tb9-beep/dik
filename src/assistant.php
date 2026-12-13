@@ -298,18 +298,21 @@ function assistant_rate_ok(string $sessionKey, string $ip): bool
 }
 
 /** Keeps questions (no IP, no user) for 30 days so the admin can teach the assistant new words. */
-function assistant_log(string $q, string $intent, bool $understood): void
+function assistant_log(string $q, string $intent, bool $understood, bool $ai = false): void
 {
     db()->exec('DELETE FROM assistant_log WHERE created_at < NOW() - INTERVAL 30 DAY');
-    db()->prepare('INSERT INTO assistant_log (question, intent, understood) VALUES (?,?,?)')
-        ->execute([mb_substr(trim($q), 0, 300), $intent, $understood ? 1 : 0]);
+    db()->prepare('INSERT INTO assistant_log (question, intent, understood, ai) VALUES (?,?,?,?)')
+        ->execute([mb_substr(trim($q), 0, 300), $intent, $understood ? 1 : 0, $ai ? 1 : 0]);
 }
 
 /** Questions the assistant could not answer in the last 30 days, most frequent first (case-insensitive). */
 function assistant_unanswered(int $limit = 50): array
 {
-    $rows = db()->query('SELECT MIN(question) AS question, COUNT(*) AS n, MAX(created_at) AS last_at FROM assistant_log
+    $rows = db()->query('SELECT MIN(question) AS question, COUNT(*) AS n, MAX(created_at) AS last_at, MAX(ai) AS ai FROM assistant_log
         WHERE understood = 0 GROUP BY LOWER(question) ORDER BY n DESC, last_at DESC LIMIT ' . max(1, $limit))->fetchAll();
-    foreach ($rows as &$r) $r['n'] = (int)$r['n'];
+    foreach ($rows as &$r) {
+        $r['n'] = (int)$r['n'];
+        $r['ai'] = (int)$r['ai'];
+    }
     return $rows;
 }

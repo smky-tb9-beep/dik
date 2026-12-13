@@ -1,0 +1,77 @@
+<?php
+// Admin: the Ask AI assistant — AI usage, questions it could not answer, and saved AI answers (fix = pin).
+require __DIR__ . '/../src/app.php';
+require_admin();
+$error = null;
+$editHash = (string)($_GET['edit'] ?? '');
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    csrf_check();
+    $hash = (string)($_POST['hash'] ?? '');
+    try {
+        if (($_POST['action'] ?? '') === 'save') {
+            ai_saved_update($hash, (string)($_POST['answer'] ?? ''));
+            flash(t('Saved and pinned. Everyone asking this question now gets your answer.'));
+        } else {
+            ai_saved_delete($hash);
+            flash(t('Deleted.'));
+        }
+        redirect('admin_assistant.php#saved');
+    } catch (InvalidArgumentException $e) {
+        $error = $e->getMessage();
+        $editHash = $hash;
+    }
+}
+$days = ai_usage_days(7);
+$unanswered = assistant_unanswered(50);
+$saved = ai_saved(100);
+layout_header(t('Assistant'));
+echo admin_tabs('admin_assistant.php');
+?>
+<h1><?= e(t('Assistant')) ?></h1>
+<?php if ($error): ?><p class="error" role="alert"><?= e($error) ?></p><?php endif; ?>
+
+<h2><?= e(t('AI usage')) ?></h2>
+<p><?= e(AI_TOKEN === '' ? t('AI answers are off (no Cloudflare token set). Saved answers are still shown.')
+    : t('AI today: {n} of {cap} requests used, {r} saved answers reused. Resets at 5 am Pakistan time.', ['n' => $days[0]['calls'], 'cap' => AI_DAILY_CAP, 'r' => $days[0]['reused']])) ?></p>
+<div class="table-wrap"><table class="queue">
+  <tr><th><?= e(t('Day')) ?></th><th><?= e(t('Requests to Cloudflare')) ?></th><th><?= e(t('Saved answers reused')) ?></th></tr>
+  <?php foreach ($days as $d): ?><tr><td><?= e(fmt_date($d['day'])) ?></td><td><?= $d['calls'] ?></td><td><?= $d['reused'] ?></td></tr><?php endforeach; ?>
+</table></div>
+
+<h2><?= e(t('Questions the assistant could not answer')) ?></h2>
+<p class="muted"><?= e(t('Last 30 days. Add missing words to src/assistant_lexicon.php so it understands them next time.')) ?></p>
+<?php if (!$unanswered): ?><p class="muted"><?= e(t('Nothing waiting.')) ?></p><?php else: ?>
+<div class="table-wrap"><table class="queue">
+  <tr><th><?= e(t('Question')) ?></th><th><?= e(t('Times asked')) ?></th><th><?= e(t('AI answered')) ?></th><th><?= e(t('Last asked')) ?></th></tr>
+  <?php foreach ($unanswered as $u): ?>
+  <tr><td dir="auto"><?= e($u['question']) ?></td><td><?= (int)$u['n'] ?></td><td><?= e($u['ai'] ? t('Yes') : t('No')) ?></td><td dir="ltr"><?= e(fmt_date(substr($u['last_at'], 0, 10))) ?></td></tr>
+  <?php endforeach; ?>
+</table></div>
+<?php endif; ?>
+
+<h2 id="saved"><?= e(t('Saved AI answers')) ?> <span class="muted">(<?= count($saved) ?>)</span></h2>
+<p class="muted"><?= e(t('A repeated question gets its saved answer for free. Fix a wrong answer and it is pinned: kept for good. Others are removed after {d} days.', ['d' => AI_CACHE_DAYS])) ?></p>
+<?php if (!$saved): ?><p class="muted"><?= e(t('None yet.')) ?></p><?php else: ?>
+<div class="table-wrap"><table class="queue">
+  <tr><th><?= e(t('Question')) ?></th><th><?= e(t('Answer')) ?></th><th><?= e(t('Saved')) ?></th><th></th></tr>
+  <?php foreach ($saved as $s): $h = e($s['q_hash']); ?>
+  <tr>
+    <td dir="auto"><?= $s['question'] !== null ? e($s['question']) : '<span class="muted">' . e(t('Question not stored')) . '</span>' ?></td>
+    <td dir="auto">
+      <?php if ($editHash === $s['q_hash']): ?>
+      <form method="post" class="stack"><?= csrf_field() ?><input type="hidden" name="action" value="save"><input type="hidden" name="hash" value="<?= $h ?>">
+        <label class="sr-only" for="ans-<?= $h ?>"><?= e(t('Answer')) ?></label>
+        <textarea id="ans-<?= $h ?>" name="answer" rows="4" maxlength="1200" dir="auto"><?= e($_POST['answer'] ?? $s['answer']) ?></textarea>
+        <button class="sm"><?= e(t('Save and pin')) ?></button></form>
+      <?php else: ?><?= nl2br(e($s['answer'])) ?><?php endif; ?>
+    </td>
+    <td><?= e(fmt_date(substr($s['created_at'], 0, 10))) ?><?php if ($s['pinned']): ?><br><span class="tag badge-verified"><?= e(t('Pinned')) ?></span><?php endif; ?></td>
+    <td class="actions">
+      <a class="btn secondary sm" href="admin_assistant.php?edit=<?= $h ?>#saved"><?= e(t('Edit')) ?></a>
+      <form method="post" class="inline"><?= csrf_field() ?><input type="hidden" name="action" value="delete"><input type="hidden" name="hash" value="<?= $h ?>"><button class="secondary sm"><?= e(t('Delete')) ?></button></form>
+    </td>
+  </tr>
+  <?php endforeach; ?>
+</table></div>
+<?php endif; ?>
+<?php layout_footer();

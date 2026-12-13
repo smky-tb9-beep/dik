@@ -15,7 +15,6 @@ class AdminPagesTest extends TestCase
     public function test_guest_gets_403_on_admin_pages(): void
     {
         foreach (self::PAGES as $p) {
-            if (!is_file(__DIR__ . "/../public/$p")) continue; // TEMP until Task 7 builds the last admin pages
             foreach (['GET', 'POST'] as $method) {
                 $ch = curl_init("http://localhost/DIS/public/$p");
                 curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 10, CURLOPT_CUSTOMREQUEST => $method]);

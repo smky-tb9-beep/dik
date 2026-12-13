@@ -22,24 +22,23 @@ function ai_parse(?array $json): ?string
 
 /**
  * Saved answer if the same question was asked in the last AI_CACHE_DAYS, else asks Cloudflare while today's
- * AI_DAILY_CAP lasts. $request is for tests; by default the live API, which needs AI_TOKEN.
+ * AI_DAILY_CAP lasts. $request is for tests; by default the live API, which needs AI_TOKEN. Saved (and pinned)
+ * answers are served even when AI is off: they cost nothing.
  */
 function ai_answer(string $q, ?callable $request = null): ?string
 {
-    if ($request === null) {
-        if (AI_TOKEN === '' || AI_ACCOUNT === '') return null;
-        $request = 'ai_request';
-    }
+    if ($request === null && AI_TOKEN !== '' && AI_ACCOUNT !== '') $request = 'ai_request';
     $q = ai_scrub($q);
     $hash = hash('sha256', assistant_normalize($q));
     $db = db();
-    $db->exec('DELETE FROM ai_answers WHERE created_at < NOW() - INTERVAL ' . AI_CACHE_DAYS . ' DAY');
+    $db->exec('DELETE FROM ai_answers WHERE pinned = 0 AND created_at < NOW() - INTERVAL ' . AI_CACHE_DAYS . ' DAY');
     $saved = $db->prepare('SELECT answer FROM ai_answers WHERE q_hash = ?');
     $saved->execute([$hash]);
     if (($answer = $saved->fetchColumn()) !== false) {
         ai_count('reused');
         return $answer;
     }
+    if ($request === null) return null;
     $system = 'You help visitors of a city directory website for Dera Ismail Khan, Pakistan. '
         . 'Answer in the same language and script as the question (English, Urdu or Roman Urdu), in at most 4 short sentences. '
         . 'Never invent business names, phone numbers, addresses, prices, prayer times or people. '
@@ -49,7 +48,7 @@ function ai_answer(string $q, ?callable $request = null): ?string
         $json = $request($system, $q);
         if ($json === null) return null; // HTTP failure: do not retry, the visitor is waiting
         if (($text = ai_parse($json)) !== null) {
-            $db->prepare('REPLACE INTO ai_answers (q_hash, answer) VALUES (?, ?)')->execute([$hash, $text]);
+            $db->prepare('REPLACE INTO ai_answers (q_hash, question, answer) VALUES (?, ?, ?)')->execute([$hash, mb_substr($q, 0, 300), $text]);
             return $text;
         }
     }
@@ -102,4 +101,45 @@ function ai_request(string $system, string $q): ?array
     }
     $json = json_decode($body, true);
     return is_array($json) ? $json : null;
+}
+
+/** Saved answers for the admin: pinned first, then newest. */
+function ai_saved(int $limit = 100): array
+{
+    return db()->query('SELECT q_hash, question, answer, created_at, pinned FROM ai_answers
+        ORDER BY pinned DESC, created_at DESC LIMIT ' . max(1, $limit))->fetchAll();
+}
+
+/** Admin correction of a saved answer. It is pinned: kept forever and served for 0 neurons. */
+function ai_saved_update(string $hash, string $answer): void
+{
+    $answer = trim($answer);
+    if ($answer === '' || mb_strlen($answer) > 1200 || preg_match('/\p{Devanagari}/u', $answer)) {
+        throw new InvalidArgumentException(t('Please enter a valid answer.'));
+    }
+    $q = db()->prepare('UPDATE ai_answers SET answer = ?, pinned = 1, created_at = NOW() WHERE q_hash = ?');
+    $q->execute([$answer, $hash]);
+    $exists = db()->prepare('SELECT 1 FROM ai_answers WHERE q_hash = ?');
+    $exists->execute([$hash]);
+    if (!$exists->fetch()) throw new InvalidArgumentException(t('Not found.'));
+}
+
+function ai_saved_delete(string $hash): void
+{
+    db()->prepare('DELETE FROM ai_answers WHERE q_hash = ?')->execute([$hash]);
+}
+
+/** The last $days UTC days, newest first, with zeros for days without use. */
+function ai_usage_days(int $days = 7): array
+{
+    $q = db()->prepare('SELECT day, calls, reused FROM ai_usage WHERE day >= ?');
+    $q->execute([gmdate('Y-m-d', strtotime('-' . ($days - 1) . ' days'))]);
+    $found = [];
+    foreach ($q->fetchAll() as $r) $found[$r['day']] = ['calls' => (int)$r['calls'], 'reused' => (int)$r['reused']];
+    $out = [];
+    for ($i = 0; $i < $days; $i++) {
+        $day = gmdate('Y-m-d', strtotime("-$i days"));
+        $out[] = ['day' => $day] + ($found[$day] ?? ['calls' => 0, 'reused' => 0]);
+    }
+    return $out;
 }
