@@ -560,4 +560,6 @@ If you did not ask for this, you can ignore this email.' => 'السلام علی
     'Eid ul-Fitr' => 'عید الفطر',
     'Day of Arafah' => 'یوم عرفہ',
     'Eid ul-Adha' => 'عید الاضحی',
+    'Jafaria' => 'جعفریہ',
+    'Ahl-e-Hadith' => 'اہل حدیث',
 ];

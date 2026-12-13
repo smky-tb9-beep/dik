@@ -14,14 +14,14 @@ class ReviewMinorsTest extends TestCase
     {
         $times = '{"data":{"timings":{"Fajr":"05:40","Sunrise":"07:01","Dhuhr":"12:07","Asr":"15:09","Maghrib":"17:13","Isha":"18:40 (PKT)"}}}';
         cached_json(prayer_url(date('d-m-Y', strtotime('-1 day'))), 86400, function () use ($times) { return $times; });
-        $r = prayer_today(function () { return null; });
+        $r = prayer_today('hanafi', function () { return null; });
         $this->assertSame('05:40', $r['Fajr']);
         $this->assertSame('18:40', $r['Isha']);
     }
 
     public function test_prayer_null_when_nothing_cached_and_api_down(): void
     {
-        $this->assertNull(prayer_today(function () { return null; }));
+        $this->assertNull(prayer_today('hanafi', function () { return null; }));
     }
 
     // M-2

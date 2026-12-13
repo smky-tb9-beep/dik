@@ -53,17 +53,42 @@ function weather_now(): ?array
     return ['temp' => (float)$j['current']['temperature_2m'], 'code' => $code, 'label' => weather_label($code)];
 }
 
-function prayer_url(string $dmy): string
+/** fiqh => [Aladhan method, Asr school]. Display order. Jafaria is Aladhan's Shia Ithna-Ashari method. */
+const PRAYER_FIQH = ['hanafi' => [1, 1], 'jafaria' => [0, 0], 'ahle_hadith' => [1, 0]];
+const PRAYERS = ['Fajr', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'];
+
+function fiqh_label(string $fiqh): string
 {
-    return 'https://api.aladhan.com/v1/timings/' . $dmy . '?latitude=' . DIK_LAT . '&longitude=' . DIK_LNG . '&method=1&school=1';
+    return ['hanafi' => t('Hanafi'), 'jafaria' => t('Jafaria'), 'ahle_hadith' => t('Ahl-e-Hadith')][$fiqh] ?? $fiqh;
 }
 
-/** Hanafi times (Karachi method, Hanafi Asr) for today; if the API is down, yesterday's (about a minute off). */
-function prayer_today(?callable $fetch = null): ?array
+function prayer_url(string $dmy, string $fiqh = 'hanafi'): string
 {
-    $j = cached_json(prayer_url(date('d-m-Y')), 86400, $fetch);
+    [$method, $school] = PRAYER_FIQH[$fiqh] ?? PRAYER_FIQH['hanafi'];
+    return 'https://api.aladhan.com/v1/timings/' . $dmy . '?latitude=' . DIK_LAT . '&longitude=' . DIK_LNG . "&method=$method&school=$school";
+}
+
+/** 'HH:MM' moved by $min minutes, wrapping within the day. */
+function prayer_shift(string $hm, int $min): string
+{
+    $t = ((int)substr($hm, 0, 2) * 60 + (int)substr($hm, 3, 2) + $min) % 1440;
+    if ($t < 0) $t += 1440;
+    return sprintf('%02d:%02d', intdiv($t, 60), $t % 60);
+}
+
+/** Admin minute adjustment for one prayer: -30..30, anything else counts as 0 or is clamped. */
+function prayer_adjustment(string $fiqh, string $prayer): int
+{
+    $v = setting_get("prayer_adj.$fiqh.$prayer", '0');
+    return preg_match('/^-?\d+$/', $v) ? max(-30, min(30, (int)$v)) : 0;
+}
+
+/** Times for today (Hanafi by default) plus the admin's adjustments; if the API is down, yesterday's (about a minute off). */
+function prayer_today(string $fiqh = 'hanafi', ?callable $fetch = null): ?array
+{
+    $j = cached_json(prayer_url(date('d-m-Y'), $fiqh), 86400, $fetch);
     if (!isset($j['data']['timings'])) {
-        $j = cached_json(prayer_url(date('d-m-Y', strtotime('-1 day'))), 2 * 86400, function () { return null; });
+        $j = cached_json(prayer_url(date('d-m-Y', strtotime('-1 day')), $fiqh), 2 * 86400, function () { return null; });
     }
     $t = $j['data']['timings'] ?? null;
     if (!is_array($t)) return null;
@@ -71,8 +96,17 @@ function prayer_today(?callable $fetch = null): ?array
     foreach (['Fajr', 'Sunrise', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'] as $k) {
         if (!isset($t[$k])) return null;
         $out[$k] = substr($t[$k], 0, 5);
+        if ($k !== 'Sunrise') $out[$k] = prayer_shift($out[$k], prayer_adjustment($fiqh, $k));
     }
     return $out;
+}
+
+/** fiqh => times or null, in display order. */
+function prayer_all(?callable $fetch = null): array
+{
+    $all = [];
+    foreach (array_keys(PRAYER_FIQH) as $f) $all[$f] = prayer_today($f, $fetch);
+    return $all;
 }
 
 /** Name of the next prayer after $now ('HH:MM'); after Isha it is tomorrow's Fajr. Sunrise is not a prayer. */
