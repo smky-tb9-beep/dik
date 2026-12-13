@@ -20,7 +20,7 @@ class AssistantParseTest extends PHPUnit\Framework\TestCase
             'hospital typo-ish' => ['haspatal saddar', ['intent' => 'listings', 'category' => 'hospital', 'terms' => 'saddar']],
             'petrol' => ['petrol pump', ['intent' => 'listings', 'category' => 'transport']],
             'bank atm' => ['ATM near me', ['intent' => 'listings', 'category' => 'bank', 'terms' => '']],
-            'school' => ['schools in dera', ['intent' => 'listings', 'category' => 'school', 'terms' => 'dera']],
+            'school' => ['schools in dera', ['intent' => 'listings', 'category' => 'school', 'terms' => '']], // the city name never narrows a search
             'masjid' => ['masjid', ['intent' => 'listings', 'category' => 'mosque']],
             'barber' => ['hajjam ki dukan', ['intent' => 'listings', 'category' => 'beauty']],
             // Roman Urdu

@@ -162,8 +162,11 @@ function assistant_answer(string $q, ?array $user): array
             $cat = $p['category'];
             $r = listing_search($p['terms'], $cat, 1, 5);
             $query = array_filter(['q' => $p['terms'], 'category' => $cat]);
-            if ($r['total'] === 0 && $p['terms'] !== '') {
-                foreach (explode(' ', $p['terms']) as $word) {      // "cheap pharmacy saddar": drop words that match nothing
+            // "cheap pharmacy saddar": drop words that match nothing. Only with a category: without one, single
+            // words of a general question ("i", "city") match random places and keep the question from the AI.
+            if ($r['total'] === 0 && $p['terms'] !== '' && $cat !== null) {
+                foreach (explode(' ', $p['terms']) as $word) {
+                    if (mb_strlen($word) < 3) continue; // "i" or "di" matches almost every name
                     $try = listing_search($word, $cat, 1, 5);
                     if ($try['total'] > 0) {
                         $r = $try;
