@@ -388,3 +388,21 @@ html[dir=rtl] .ask-form button .icon{transform:scaleX(-1)}
 
 /* Numbers, phones, ranges marked dir=ltr stay in order inside RTL text, even as flex items */
 [dir=ltr]{direction:ltr;unicode-bidi:isolate}
+
+/* ---------- Calendar ---------- */
+.cal-head{display:flex;align-items:center;justify-content:space-between;gap:var(--s3);margin-block-end:var(--s3)}
+.cal-head h2{margin:0;text-align:center;font-size:1.25rem;display:grid}
+.cal-head h2 small{font-size:.875rem;font-weight:500;color:var(--ink-3)}
+.cal{width:100%;border-collapse:collapse;table-layout:fixed;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg)}
+.cal th{font-size:.75rem;font-weight:600;color:var(--ink-3);padding:var(--s2) 0;border-block-end:1px solid var(--line)}
+.cal td{vertical-align:top;height:64px;padding:var(--s1) var(--s2);border:1px solid var(--line);position:relative}
+.cal td .g{display:block;font-weight:600;font-variant-numeric:tabular-nums}
+.cal td .h{display:block;font-size:.75rem;color:var(--ink-3);line-height:1.3;overflow-wrap:anywhere}
+.cal td.is-today{outline:2px solid var(--brand);outline-offset:-2px;background:var(--brand-soft)}
+.cal .dot,.cal-events .dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--brand)}
+.cal td .dot{position:absolute;inset-block-start:var(--s2);inset-inline-end:var(--s2)}
+.cal-sub{font-size:1rem;margin-block:var(--s5) var(--s2)}
+.cal-events{list-style:none;margin:0;padding:0;display:grid;gap:var(--s2)}
+.cal-events li{display:flex;flex-wrap:wrap;align-items:baseline;gap:var(--s2)}
+.cal-countdown{font-weight:600;margin-block:var(--s5) var(--s1)}
+@media (max-width:480px){.cal td{height:52px;padding:2px 4px}.cal td .h{font-size:.6875rem}}

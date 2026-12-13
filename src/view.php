@@ -45,7 +45,7 @@ function layout_header(string $title, string $layout = 'page'): void
     $other = lang() === 'ur' ? 'en' : 'ur';
     $langLink = '<a class="plain" href="' . e(lang_switch_url($other)) . '" lang="' . $other . '" hreflang="' . $other . '">' . icon('languages') . ($other === 'ur' ? 'اردو' : 'English') . '</a>';
     $sections = [['directory.php', t('Directory'), 'search'], ['jobs.php', t('Jobs'), 'briefcase'], ['notices.php', t('Notices'), 'megaphone'],
-        ['donors.php', t('Blood donors'), 'droplet'], ['mandi.php', t('Mandi rates'), 'wheat']];
+        ['donors.php', t('Blood donors'), 'droplet'], ['mandi.php', t('Mandi rates'), 'wheat'], ['calendar.php', t('Calendar'), 'calendar']];
     ?><!DOCTYPE html>
 <html lang="<?= lang() ?>" dir="<?= text_dir() ?>">
 <head>

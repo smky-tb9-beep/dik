@@ -62,6 +62,38 @@ class HijriTest extends TestCase
         $this->assertSame('3 رجب 1448', hijri_format([3, 7, 1448]));
     }
 
+    public function test_month_grid_shape(): void
+    {
+        $c = calendar_month('2026-12', '2026-12-13');
+        $this->assertCount(5, $c['weeks']);
+        $this->assertNull($c['weeks'][0][0]);            // 1 Dec 2026 is a Tuesday
+        $this->assertSame(1, $c['weeks'][0][1]['g']);
+        $cell = $c['weeks'][1][6];                       // Sun 13 Dec
+        $this->assertSame('2026-12-13', $cell['ymd']);
+        $this->assertTrue($cell['today']);
+        $this->assertSame([3, 7, 1448], $cell['h']);
+        foreach ($c['weeks'] as $w) $this->assertCount(7, $w);
+    }
+
+    public function test_islamic_day_marked(): void
+    {
+        $c = calendar_month('2024-07', '2026-12-13');
+        $found = null;
+        foreach ($c['weeks'] as $w) foreach ($w as $cell) if ($cell && $cell['ymd'] === '2024-07-17') $found = $cell;
+        $this->assertSame('1-10', $found['day']);
+    }
+
+    public function test_bad_month_falls_back(): void
+    {
+        foreach (['2026-13', 'abc', null, '2026-1', '0001-01'] as $bad) $this->assertSame('2026-12', calendar_month($bad, '2026-12-13')['ym']);
+    }
+
+    public function test_prev_next_wrap_year(): void
+    {
+        $c = calendar_month('2026-12', '2026-12-13');
+        $this->assertSame(['2026-11', '2027-01'], [$c['prev'], $c['next']]);
+    }
+
     public function test_names_have_urdu(): void
     {
         $ur = require __DIR__ . '/../lang/ur.php';

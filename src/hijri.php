@@ -67,3 +67,25 @@ function hijri_upcoming(string $fromYmd): array
     }
     return $best;
 }
+
+/**
+ * One Gregorian month as Monday-first weeks for public/calendar.php. Cells: null (padding) or
+ * ['ymd', 'g' => day, 'h' => [d, m, y], 'today' => bool, 'day' => ISLAMIC_DAYS key or null]. A bad $ym means $today's month.
+ */
+function calendar_month(?string $ym, string $today): array
+{
+    if ($ym === null || !preg_match('/^(19|20)\d\d-(0[1-9]|1[0-2])$/', $ym)) $ym = substr($today, 0, 7); // 1900-2099 only
+    $first = strtotime("$ym-01");
+    $days = (int)date('t', $first);
+    $offset = hijri_offset();
+    $cells = array_fill(0, (int)date('N', $first) - 1, null);
+    for ($d = 1; $d <= $days; $d++) {
+        $ymd = sprintf('%s-%02d', $ym, $d);
+        $h = hijri_from_date($ymd, $offset);
+        $key = $h[1] . '-' . $h[0];
+        $cells[] = ['ymd' => $ymd, 'g' => $d, 'h' => $h, 'today' => $ymd === $today, 'day' => isset(ISLAMIC_DAYS[$key]) ? $key : null];
+    }
+    while (count($cells) % 7) $cells[] = null;
+    return ['ym' => $ym, 'prev' => date('Y-m', strtotime("$ym-01 -1 month")), 'next' => date('Y-m', strtotime("$ym-01 +1 month")),
+        'weeks' => array_chunk($cells, 7)];
+}
