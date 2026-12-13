@@ -33,13 +33,14 @@ function assistant_find(string $text, array $words): ?string
 
 /**
  * Pure: question -> ['intent', 'category', 'blood_group', 'item', 'terms'].
- * intent: listings | donors | mandi | prayer | weather | jobs | notices | unknown.
+ * intent: listings | donors | mandi | prayer | calendar | weather | jobs | notices | unknown.
+ * fiqh: hanafi | jafaria | ahle_hadith | null. days: Islamic day keys ("month-day") asked about.
  */
 function assistant_parse(string $q): array
 {
     $lex = assistant_lexicon();
     $text = assistant_normalize($q);
-    $out = ['intent' => 'unknown', 'category' => null, 'alt_category' => null, 'blood_group' => null, 'item' => null, 'terms' => ''];
+    $out = ['intent' => 'unknown', 'category' => null, 'alt_category' => null, 'blood_group' => null, 'item' => null, 'terms' => '', 'fiqh' => null, 'days' => []];
 
     // Blood group candidate: "o+", "b-ve", "ab +", "a positive", or Urdu "او پازیٹو". Accepted further down
     // only with a donor word or when no business category was asked for ("a+ grade school" is a school).
@@ -68,6 +69,24 @@ function assistant_parse(string $q): array
         $text = assistant_remove($text, $w);
         return true;
     };
+
+    // Islamic days before mandi items: "bakra eid" is Eid ul-Adha, not mutton. Longest phrase first, every match.
+    $days = [];
+    while (true) {
+        $best = null;
+        foreach ($lex['calendar_days'] as $keys => $syn) {
+            $w = assistant_find($text, $syn);
+            if ($w !== null && ($best === null || mb_strlen($w) > mb_strlen($best[1]))) $best = [$keys, $w];
+        }
+        if ($best === null) break;
+        $days = array_merge($days, explode(',', $best[0]));
+        $text = assistant_remove($text, $best[1]);
+    }
+    $out['days'] = array_values(array_unique($days));
+    $calWord = $hit('calendar');
+    foreach ($lex['fiqh'] as $fiqh => $syn) {   // kept in the text: "shia masjid" is still a search
+        if (assistant_find($text, $syn) !== null) { $out['fiqh'] = $fiqh; break; }
+    }
 
     $donorWord = $hit('donors');
     $item = null;
@@ -123,6 +142,7 @@ function assistant_parse(string $q): array
     elseif ($weather) $out['intent'] = 'weather';
     elseif ($jobs) $out['intent'] = 'jobs';
     elseif ($notices) $out['intent'] = 'notices';
+    elseif (($days || $calWord) && $out['category'] === null && $out['terms'] === '') $out['intent'] = 'calendar';
     elseif ($out['category'] !== null || $out['terms'] !== '') $out['intent'] = 'listings';
     $out['item'] = $item;
     return $out;
@@ -238,17 +258,34 @@ function assistant_answer(string $q, ?array $user): array
             break;
 
         case 'prayer':
-            $times = prayer_today();
-            if (!$times) {
+            $all = $p['fiqh'] ? [$p['fiqh'] => prayer_today($p['fiqh'])] : prayer_all();
+            if (!array_filter($all)) {
                 $html .= $say(t('Prayer times are not available right now.'));
                 break;
             }
-            $next = next_prayer($times, date('H:i'));
-            $html .= $say(t('Next prayer: {name} at {time} (Hanafi).', ['name' => t($next), 'time' => $times[$next]])) . '<ul class="a-rates">';
-            foreach (['Fajr', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'] as $n) {
-                $html .= '<li' . ($n === $next ? ' class="next"' : '') . '><span>' . e(t($n)) . '</span><b dir="ltr">' . e($times[$n]) . '</b></li>';
+            foreach ($all as $fiqh => $times) {
+                if (!$times) continue;
+                $next = next_prayer($times, date('H:i'));
+                $html .= $say(t('Next prayer: {name} at {time} ({fiqh}).', ['name' => t($next), 'time' => $times[$next], 'fiqh' => fiqh_label($fiqh)])) . '<ul class="a-rates">';
+                foreach (PRAYERS as $n) {
+                    $html .= '<li' . ($n === $next ? ' class="next"' : '') . '><span>' . e(t($n)) . '</span><b dir="ltr">' . e($times[$n]) . '</b></li>';
+                }
+                $html .= '</ul>';
             }
-            $html .= '</ul>';
+            if ($p['fiqh'] === 'jafaria' || !$p['fiqh']) $html .= $say(t('Jafaria times are calculated; check your local imambargah.'));
+            break;
+
+        case 'calendar':
+            $today = date('Y-m-d');
+            $html .= $say(t('Today is {date}.', ['date' => hijri_format(hijri_from_date($today))]));
+            $asked = $p['days'] ?: [hijri_upcoming($today)['key']];
+            foreach ($asked as $key) {
+                $n = hijri_next($key, $today);
+                $name = t(ISLAMIC_DAYS[$key]);
+                $html .= $say($n['days'] === 0 ? t('{name} is today.', ['name' => $name])
+                    : t('{name} is in {n} days ({date}).', ['name' => $name, 'n' => $n['days'], 'date' => fmt_date($n['date'])]));
+            }
+            $html .= $say(t('Islamic dates depend on moon sighting and can differ by a day.')) . assistant_more('calendar.php', t('Open the calendar'));
             break;
 
         case 'weather':

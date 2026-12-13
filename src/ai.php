@@ -41,7 +41,7 @@ function ai_answer(string $q, ?callable $request = null): ?string
     if ($request === null) return null;
     $system = 'You help visitors of a city directory website for Dera Ismail Khan, Pakistan. '
         . 'Answer in the same language and script as the question (English, Urdu or Roman Urdu), in at most 4 short sentences. '
-        . 'Never invent business names, phone numbers, addresses, prices, prayer times or people. '
+        . 'Never invent business names, phone numbers, addresses, prices, prayer times, Islamic dates or people. '
         . 'If the question needs that kind of data or you are not sure, say so and suggest using the site search.';
     for ($try = 0; $try < 2; $try++) { // one retry: a bad answer (e.g. Hindi letters) is usually fine the second time
         if (!ai_count('calls')) return null; // today's cap reached

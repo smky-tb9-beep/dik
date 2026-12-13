@@ -85,6 +85,45 @@ class AssistantAnswerTest extends TestCase
         $this->assertMatchesRegularExpression('/\p{Arabic}/u', $a['html']);
     }
 
+    private function primePrayerCache(): void
+    {
+        $times = json_encode(['data' => ['timings' => ['Fajr' => '05:40', 'Sunrise' => '07:07', 'Dhuhr' => '12:10',
+            'Asr' => '15:36', 'Maghrib' => '17:13', 'Isha' => '18:40']]]);
+        foreach (array_keys(PRAYER_FIQH) as $f) cached_json(prayer_url(date('d-m-Y'), $f), 86400, function () use ($times) { return $times; });
+    }
+
+    public function test_prayer_answer_all_fiqh(): void
+    {
+        $this->primePrayerCache();
+        $html = assistant_answer('namaz ka waqt', null)['html'];
+        foreach (['Hanafi', 'Jafaria', 'Ahl-e-Hadith'] as $f) $this->assertStringContainsString($f, $html);
+    }
+
+    public function test_prayer_answer_one_fiqh(): void
+    {
+        $this->primePrayerCache();
+        $html = assistant_answer('namaz jafaria', null)['html'];
+        $this->assertStringContainsString('Jafaria', $html);
+        $this->assertStringNotContainsString('Hanafi', $html);
+    }
+
+    public function test_calendar_answer(): void
+    {
+        $a = assistant_answer('aaj islami tareekh', null);
+        $this->assertSame('calendar', $a['intent']);
+        $this->assertTrue($a['understood']);
+        $this->assertStringContainsString(e(hijri_format(hijri_from_date(date('Y-m-d')))), $a['html']);
+        $this->assertStringContainsString('calendar.php', $a['html']);
+        $this->assertStringContainsString('moon sighting', $a['html']);
+    }
+
+    public function test_eid_answer_names_both(): void
+    {
+        $html = assistant_answer('eid kab hai', null)['html'];
+        $this->assertStringContainsString('Eid ul-Fitr', $html);
+        $this->assertStringContainsString('Eid ul-Adha', $html);
+    }
+
     public function test_jobs_and_notices_intents(): void
     {
         $this->assertSame('jobs', assistant_answer('naukri', null)['intent']);

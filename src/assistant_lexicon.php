@@ -30,6 +30,23 @@ function assistant_lexicon(): array
         'donors' => ['blood', 'khoon', 'khun', 'donor', 'donors', 'خون', 'ڈونر', 'عطیہ', 'بلڈ گروپ', 'بلڈ', 'ڈونیٹ'], // بلڈ: spoken English as Whisper writes it
         'mandi' => ['rate', 'rates', 'price', 'prices', 'qeemat', 'keemat', 'bhao', 'bhaao', 'nirkh', 'mandi', 'قیمت', 'ریٹ', 'بھاؤ', 'نرخ', 'منڈی'],
         'prayer' => ['namaz', 'namaaz', 'prayer', 'prayers', 'azan', 'azaan', 'fajr', 'zuhr', 'zohar', 'dhuhr', 'asr', 'maghrib', 'isha', 'نماز', 'اذان', 'فجر', 'ظہر', 'عصر', 'مغرب', 'عشاء', 'عشا'],
+        'fiqh' => [
+            'hanafi' => ['hanafi', 'deobandi', 'barelvi', 'حنفی', 'دیوبندی', 'بریلوی'],
+            'jafaria' => ['jafaria', 'jafria', 'jafri', 'shia', 'fiqh jafria', 'جعفریہ', 'جعفری', 'شیعہ'],
+            'ahle_hadith' => ['ahle hadith', 'ahl e hadith', 'ahle hadees', 'ahl e hadees', 'salafi', 'wahabi', 'اہل حدیث', 'سلفی'],
+        ],
+        // Islamic day keys ("month-day", comma-separated when a word means several) => what people type
+        'calendar_days' => [
+            '10-1' => ['eid ul fitr', 'choti eid', 'meethi eid', 'عید الفطر', 'چھوٹی عید'],
+            '12-10' => ['eid ul adha', 'bakra eid', 'baqra eid', 'bari eid', 'qurbani', 'عید الاضحی', 'بقرہ عید', 'بڑی عید', 'قربانی'],
+            '10-1,12-10' => ['eid', 'عید'],
+            '9-1' => ['ramzan', 'ramadan', 'roza', 'رمضان', 'روزہ'],
+            '1-10' => ['muharram', 'ashura', 'محرم', 'عاشورہ'],
+            '3-12' => ['rabi ul awwal', '12 rabi ul awwal', 'milad', 'ربیع الاول', 'میلاد'],
+            '8-15' => ['shab e barat', 'shabe barat', 'شب برات'],
+            '2-20' => ['chehlum', 'چہلم'],
+        ],
+        'calendar' => ['islami tareekh', 'islamic date', 'hijri', 'chand ki tareekh', 'chand', 'اسلامی تاریخ', 'ہجری', 'چاند'],
         'weather' => ['weather', 'mausam', 'temperature', 'garmi', 'sardi', 'barish', 'rain', 'موسم', 'بارش', 'گرمی', 'سردی'],
         'jobs' => ['job', 'jobs', 'naukri', 'nokri', 'vacancy', 'vacancies', 'ملازمت', 'نوکری', 'آسامی'],
         'notices' => ['notice', 'notices', 'announcement', 'elan', 'ilan', 'bijli', 'load shedding', 'loadshedding', 'اعلان', 'بجلی', 'لوڈشیڈنگ'],
@@ -52,7 +69,7 @@ function assistant_lexicon(): array
             'Bananas' => ['banana', 'bananas', 'kela', 'kelay', 'کیلا', 'کیلے'],
         ],
         // words that carry no meaning for search
-        'stop' => ['in', 'at', 'near', 'me', 'my', 'nearby', 'the', 'a', 'an', 'is', 'are', 'of', 'for', 'to', 'and', 'or', 'where', 'what',
+        'stop' => ['pe', 'in', 'at', 'near', 'me', 'my', 'nearby', 'the', 'a', 'an', 'is', 'are', 'of', 'for', 'to', 'and', 'or', 'where', 'what',
             'when', 'which', 'any', 'some', 'need', 'want', 'find', 'show', 'please', 'plz', 'today', 'now', 'open', 'best', 'good', 'shop',
             'store', 'dukan', 'ka', 'ki', 'ke', 'ko', 'hai', 'hain', 'kahan', 'kidhar', 'kya', 'kab', 'kaun', 'kon', 'kaisa', 'kaise', 'mein',
             'main', 'aaj', 'abhi', 'chahiye', 'chaiye', 'koi', 'waqt', 'time', 'timing', 'tak', 'band', 'batao', 'bataen', 'hy', 'he',
