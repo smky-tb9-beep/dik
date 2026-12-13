@@ -132,7 +132,7 @@ function layout_footer(): void
   </div>
   <div class="wrap foot-base">
     <span>© <?= date('Y') ?> <?= e(t('D.I. Khan Directory')) ?></span>
-    <span><?= e(t('Directory data partly © OpenStreetMap contributors (ODbL).')) ?></span>
+    <span><?= e(t('Directory data partly © OpenStreetMap contributors (ODbL) and Overture Maps Foundation (CDLA-Permissive-2.0).')) ?></span>
   </div>
 </footer>
 <button class="ask-fab" type="button" aria-haspopup="dialog" aria-controls="ask" aria-label="<?= e(t('Ask AI')) ?>"><span class="orb" aria-hidden="true"></span><span><?= e(t('Ask AI')) ?></span></button>

@@ -51,7 +51,7 @@ return [
     'Admin' => 'ایڈمن',
     'Log out' => 'لاگ آؤٹ',
     'Log in' => 'لاگ اِن',
-    'Directory data partly © OpenStreetMap contributors (ODbL).' => 'ڈائریکٹری کا کچھ ڈیٹا © OpenStreetMap کے معاونین (ODbL)۔',
+    'Directory data partly © OpenStreetMap contributors (ODbL) and Overture Maps Foundation (CDLA-Permissive-2.0).' => 'ڈائریکٹری کا کچھ ڈیٹا © OpenStreetMap کے معاونین (ODbL) اور Overture Maps Foundation (CDLA-Permissive-2.0)۔',
 
     // Add business
     'Thank you! Your business was sent for review. We will publish it after checking.' => 'شکریہ! آپ کا کاروبار جائزے کے لیے بھیج دیا گیا ہے۔ جانچ کے بعد شائع کر دیا جائے گا۔',

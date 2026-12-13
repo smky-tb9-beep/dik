@@ -1,0 +1,8 @@
+[
+  {"id": "aaaaaaaa-0000-0000-0000-000000000001", "name": "Madina Medical Lab", "basic_category": "diagnostics_imaging_or_lab_service", "taxonomy": "laboratory_testing", "phones": ["+923331113355"], "address": "Ground Floor, Jinnah Medical Complex,\nopp. DHQ Hospital", "lat": 31.8301, "lng": 70.9012, "confidence": 0.98, "website": null},
+  {"id": "aaaaaaaa-0000-0000-0000-000000000002", "name": "  Shell  ", "basic_category": "gas_station", "taxonomy": "gas_station", "phones": ["+9280074355", "+923000000000"], "address": "Bannu Road", "lat": 31.85, "lng": 70.88, "confidence": 1.0, "website": "https://shell.com.pk"},
+  {"id": "aaaaaaaa-0000-0000-0000-000000000003", "name": "Rashid_Paroa", "basic_category": null, "taxonomy": null, "phones": null, "address": null, "lat": 31.8, "lng": 70.9, "confidence": 0.06, "website": null},
+  {"id": "aaaaaaaa-0000-0000-0000-000000000004", "name": "Indus River", "basic_category": "river", "taxonomy": "river", "phones": null, "address": null, "lat": 31.8, "lng": 70.95, "confidence": 0.9, "website": null},
+  {"id": "aaaaaaaa-0000-0000-0000-000000000005", "name": "", "basic_category": "restaurant", "taxonomy": "restaurant", "phones": null, "address": null, "lat": 31.8, "lng": 70.9, "confidence": 0.9, "website": null},
+  {"id": "aaaaaaaa-0000-0000-0000-000000000006", "name": "Mobile Zone", "basic_category": "electronics_store", "taxonomy": "mobile_phone_store", "phones": [], "address": "Circular Road", "lat": 31.83, "lng": 70.9, "confidence": 0.7, "website": null}
+]

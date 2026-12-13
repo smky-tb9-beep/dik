@@ -82,7 +82,7 @@ function listings_import_csv(string $path, int $maxRows = 2000): array
 
 /**
  * Admin edit of any listing. Validates and saves only the keys present; an empty phone clears it.
- * An OSM listing becomes 'admin'-sourced so a later OSM import (which skips non-OSM rows) keeps the edit.
+ * An OSM or Overture listing becomes 'admin'-sourced so a later import (which skips other sources) keeps the edit.
  */
 function listing_admin_update(int $id, array $data): void
 {
@@ -96,7 +96,7 @@ function listing_admin_update(int $id, array $data): void
     $c = listing_clean($data, $keys);
     if ($clearPhone) $c['phone'] = null;
     if (array_key_exists('phone', $c)) $c['phone_norm'] = normalize_phone($c['phone']);
-    if ($source === 'osm') $c['source'] = 'admin';
+    if ($source === 'osm' || $source === 'overture') $c['source'] = 'admin'; // imports skip non-imported rows, so the edit survives
     if (!$c) return;
     $set = implode(', ', array_map(function ($k) { return "$k = ?"; }, array_keys($c)));
     db()->prepare("UPDATE businesses SET $set WHERE id = ?")->execute(array_merge(array_values($c), [$id]));

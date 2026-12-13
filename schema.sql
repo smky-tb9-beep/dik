@@ -181,3 +181,7 @@ CREATE TABLE IF NOT EXISTS settings (
   k VARCHAR(64) NOT NULL PRIMARY KEY,
   v VARCHAR(255) NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Overture Maps places import (bin/import_overture.php). Re-runs update by overture_id.
+ALTER TABLE businesses MODIFY source ENUM('osm','owner','admin','overture') NOT NULL;
+ALTER TABLE businesses ADD COLUMN IF NOT EXISTS overture_id VARCHAR(40) NULL UNIQUE;
