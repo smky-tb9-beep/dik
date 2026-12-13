@@ -206,9 +206,11 @@ function assistant_answer(string $q, ?array $user): array
                 }
             }
             if ($r['total'] === 0) {
-                $understood = false;
+                // a known category we have no places for is still understood: the AI could only say "use the search"
+                $understood = $cat !== null;
                 $html .= $say($cat ? t('No {category} are listed yet.', ['category' => category_label($cat)]) : t('I could not find anything for “{q}”.', ['q' => $p['terms']]))
-                    . assistant_more('add.php', t('Know a place? Add it to the directory'));
+                    . assistant_more('add.php', t('Know a place? Add it to the directory'))
+                    . ($cat ? assistant_more('directory.php', t('Browse all categories')) : '');
                 break;
             }
             if ($html === '') $html .= $say(t($r['total'] === 1 ? 'I found {n} place:' : 'I found {n} places:', ['n' => $r['total']]));

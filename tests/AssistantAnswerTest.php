@@ -61,6 +61,16 @@ class AssistantAnswerTest extends TestCase
         $this->assertStringContainsString('O+', $a['html']);
     }
 
+    /** A known category with no listings is understood: our "none listed yet, add one" beats a vague AI answer. */
+    public function test_empty_category_is_understood(): void
+    {
+        $a = assistant_answer('grocery', null);
+        $this->assertSame('listings', $a['intent']);
+        $this->assertTrue($a['understood']);
+        $this->assertStringContainsString('add.php', $a['html']);
+        $this->assertStringContainsString('directory.php', $a['html']);
+    }
+
     public function test_no_results_for_free_text_is_not_understood(): void
     {
         $a = assistant_answer('zzqqxx', null);
