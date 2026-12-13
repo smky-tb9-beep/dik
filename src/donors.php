@@ -37,7 +37,7 @@ function donor_delete(int $userId): void
 /** Available donors; matching area first, then those who donated longest ago (or never). */
 function donors_search(?string $group, ?string $area): array
 {
-    $where = ['d.available = 1'];
+    $where = ['d.available = 1', 'd.hidden = 0'];
     $args = [];
     if ($group !== null && in_array($group, BLOOD_GROUPS, true)) {
         $where[] = 'd.blood_group = ?';
@@ -60,4 +60,16 @@ function donor_form_available(array $post, ?array $mine): bool
 {
     if ($post) return !empty($post['available']);
     return !$mine || !empty($mine['available']);
+}
+
+/** Admin: hide a fake or abusive donor entry (or restore it). The donor's own "available" setting is untouched. */
+function donor_set_hidden(int $donorId, bool $hidden): void
+{
+    db()->prepare('UPDATE donors SET hidden = ? WHERE id = ?')->execute([$hidden ? 1 : 0, $donorId]);
+}
+
+/** Admin: every donor, hidden ones included. */
+function donors_admin(): array
+{
+    return db()->query('SELECT d.*, u.name FROM donors d JOIN users u ON u.id = d.user_id ORDER BY u.name, d.id')->fetchAll();
 }

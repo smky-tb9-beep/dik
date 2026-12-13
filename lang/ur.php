@@ -122,6 +122,11 @@ return [
     // Business page
     'Not found' => 'نہیں ملا',
     'Not found.' => 'نہیں ملا۔',
+    'Donors add themselves. Hide an entry that looks fake or abusive; the donor cannot undo it.' => 'عطیہ دہندگان خود اندراج کرتے ہیں۔ جعلی یا نامناسب اندراج چھپا دیں؛ عطیہ دہندہ اسے واپس نہیں کر سکتا۔',
+    'Available' => 'دستیاب',
+    'Last donated' => 'آخری عطیہ',
+    'Yes' => 'ہاں',
+    'No' => 'نہیں',
     'Taken down.' => 'ہٹا دیا گیا۔',
     'Taken down' => 'ہٹا دیا گیا',
     'Expired' => 'میعاد ختم',
