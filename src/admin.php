@@ -161,7 +161,7 @@ function admin_tabs(string $current): string
 {
     $tabs = ['admin.php' => t('Review queue'), 'admin_manage.php' => t('Listings'), 'admin_posts.php' => t('Jobs & notices'),
         'admin_donors.php' => t('Donors'), 'admin_assistant.php' => t('Assistant'), 'admin_listings.php' => t('Add listings'),
-        'admin_mandi.php' => t('Mandi')];
+        'admin_mandi.php' => t('Mandi'), 'admin_prayer.php' => t('Prayer & calendar')];
     $html = '<nav class="admin-tabs" aria-label="' . e(t('Admin')) . '">';
     foreach ($tabs as $href => $label) {
         $html .= '<a href="' . $href . '"' . ($href === $current ? ' aria-current="page"' : '') . '>' . e($label) . '</a>';

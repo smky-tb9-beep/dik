@@ -406,3 +406,5 @@ html[dir=rtl] .ask-form button .icon{transform:scaleX(-1)}
 .cal-events li{display:flex;flex-wrap:wrap;align-items:baseline;gap:var(--s2)}
 .cal-countdown{font-weight:600;margin-block:var(--s5) var(--s1)}
 @media (max-width:480px){.cal td{height:52px;padding:2px 4px}.cal td .h{font-size:.6875rem}}
+.adj{width:4.5rem;min-width:4.5rem}
+.adj-time{display:block;white-space:nowrap;margin-block-start:2px}

@@ -2,7 +2,7 @@
 /** Admin navigation and access. HTTP checks run against local Apache (skipped when it is not running). */
 class AdminPagesTest extends TestCase
 {
-    const PAGES = ['admin.php', 'admin_manage.php', 'admin_posts.php', 'admin_donors.php', 'admin_assistant.php', 'admin_listings.php', 'admin_mandi.php'];
+    const PAGES = ['admin.php', 'admin_manage.php', 'admin_posts.php', 'admin_donors.php', 'admin_assistant.php', 'admin_listings.php', 'admin_mandi.php', 'admin_prayer.php'];
 
     public function test_admin_tabs_marks_current(): void
     {
