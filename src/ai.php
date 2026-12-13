@@ -20,19 +20,62 @@ function ai_parse(?array $json): ?string
     return ($text === '' || preg_match('/\p{Devanagari}/u', $text)) ? null : mb_substr($text, 0, 1200);
 }
 
-function ai_answer(string $q): ?string
+/**
+ * Saved answer if the same question was asked in the last AI_CACHE_DAYS, else asks Cloudflare while today's
+ * AI_DAILY_CAP lasts. $request is for tests; by default the live API, which needs AI_TOKEN.
+ */
+function ai_answer(string $q, ?callable $request = null): ?string
 {
-    if (AI_TOKEN === '' || AI_ACCOUNT === '') return null;
+    if ($request === null) {
+        if (AI_TOKEN === '' || AI_ACCOUNT === '') return null;
+        $request = 'ai_request';
+    }
+    $q = ai_scrub($q);
+    $hash = hash('sha256', assistant_normalize($q));
+    $db = db();
+    $db->exec('DELETE FROM ai_answers WHERE created_at < NOW() - INTERVAL ' . AI_CACHE_DAYS . ' DAY');
+    $saved = $db->prepare('SELECT answer FROM ai_answers WHERE q_hash = ?');
+    $saved->execute([$hash]);
+    if (($answer = $saved->fetchColumn()) !== false) {
+        ai_count('reused');
+        return $answer;
+    }
     $system = 'You help visitors of a city directory website for Dera Ismail Khan, Pakistan. '
         . 'Answer in the same language and script as the question (English, Urdu or Roman Urdu), in at most 4 short sentences. '
         . 'Never invent business names, phone numbers, addresses, prices, prayer times or people. '
         . 'If the question needs that kind of data or you are not sure, say so and suggest using the site search.';
     for ($try = 0; $try < 2; $try++) { // one retry: a bad answer (e.g. Hindi letters) is usually fine the second time
-        $json = ai_request($system, ai_scrub($q));
+        if (!ai_count('calls')) return null; // today's cap reached
+        $json = $request($system, $q);
         if ($json === null) return null; // HTTP failure: do not retry, the visitor is waiting
-        if (($text = ai_parse($json)) !== null) return $text;
+        if (($text = ai_parse($json)) !== null) {
+            $db->prepare('REPLACE INTO ai_answers (q_hash, answer) VALUES (?, ?)')->execute([$hash, $text]);
+            return $text;
+        }
     }
     return null;
+}
+
+/** Adds one to today's (UTC) 'calls' or 'reused'. For 'calls', false once AI_DAILY_CAP is reached (atomic). */
+function ai_count(string $col): bool
+{
+    $db = db();
+    $day = gmdate('Y-m-d');
+    $db->prepare('INSERT IGNORE INTO ai_usage (day) VALUES (?)')->execute([$day]);
+    $col = $col === 'calls' ? 'calls' : 'reused';
+    $cap = $col === 'calls' ? ' AND calls < ' . AI_DAILY_CAP : '';
+    $up = $db->prepare("UPDATE ai_usage SET $col = $col + 1 WHERE day = ?$cap");
+    $up->execute([$day]);
+    return $up->rowCount() === 1;
+}
+
+/** Today's (UTC) usage for the admin page. */
+function ai_usage_today(): array
+{
+    $s = db()->prepare('SELECT calls, reused FROM ai_usage WHERE day = ?');
+    $s->execute([gmdate('Y-m-d')]);
+    $r = $s->fetch() ?: ['calls' => 0, 'reused' => 0];
+    return ['calls' => (int)$r['calls'], 'reused' => (int)$r['reused']];
 }
 
 /** Raw Workers AI JSON, or null on an HTTP or network failure. */
@@ -42,7 +85,7 @@ function ai_request(string $system, string $q): ?array
     curl_setopt_array($ch, [
         CURLOPT_POST => true,
         CURLOPT_HTTPHEADER => ['Authorization: Bearer ' . AI_TOKEN, 'Content-Type: application/json'],
-        CURLOPT_POSTFIELDS => json_encode(['max_tokens' => 400, 'temperature' => 0.2, 'messages' => [
+        CURLOPT_POSTFIELDS => json_encode(['max_tokens' => 250, 'temperature' => 0.2, 'messages' => [
             ['role' => 'system', 'content' => $system],
             ['role' => 'user', 'content' => $q],
         ]], JSON_UNESCAPED_UNICODE),

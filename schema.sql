@@ -138,3 +138,18 @@ CREATE TABLE IF NOT EXISTS assistant_log (
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   INDEX (understood, created_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- AI fallback: saved answers keyed by a hash of the normalized question (no question text kept)
+CREATE TABLE IF NOT EXISTS ai_answers (
+  q_hash CHAR(64) PRIMARY KEY,
+  answer TEXT NOT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  INDEX (created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- AI fallback: requests sent to Cloudflare and saved answers reused, per UTC day (Cloudflare resets at 00:00 UTC)
+CREATE TABLE IF NOT EXISTS ai_usage (
+  day DATE PRIMARY KEY,
+  calls INT UNSIGNED NOT NULL DEFAULT 0,
+  reused INT UNSIGNED NOT NULL DEFAULT 0
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

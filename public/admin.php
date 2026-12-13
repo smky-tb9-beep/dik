@@ -88,8 +88,10 @@ layout_header(t('Admin'));
   <?php endforeach; ?>
 </table></div>
 <?php endif; ?>
-<?php $unanswered = assistant_unanswered(50); ?>
+<?php $unanswered = assistant_unanswered(50); $ai = ai_usage_today(); ?>
 <h2 class="section"><?= e(t('Questions the assistant could not answer')) ?></h2>
+<p><?= e(AI_TOKEN === '' ? t('AI answers are off (no Cloudflare token set).')
+    : t('AI today: {n} of {cap} requests used, {r} saved answers reused. Resets at 5 am Pakistan time.', ['n' => $ai['calls'], 'cap' => AI_DAILY_CAP, 'r' => $ai['reused']])) ?></p>
 <p class="muted"><?= e(t('Last 30 days. Add missing words to src/assistant_lexicon.php so it understands them next time.')) ?></p>
 <?php if (!$unanswered): ?><p class="muted"><?= e(t('Nothing waiting.')) ?></p><?php else: ?>
 <div class="table-wrap"><table class="queue">
