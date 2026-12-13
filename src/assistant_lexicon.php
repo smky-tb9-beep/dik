@@ -27,7 +27,7 @@ function assistant_lexicon(): array
             'transport' => ['petrol', 'petrol pump', 'pump', 'fuel', 'bus', 'adda', 'bus adda', 'پٹرول', 'پیٹرول', 'اڈہ'],
             'hotel' => ['hotel', 'guest house', 'ہوٹل', 'گیسٹ ہاؤس'],
         ],
-        'donors' => ['blood', 'khoon', 'khun', 'donor', 'donors', 'خون', 'ڈونر', 'عطیہ'],
+        'donors' => ['blood', 'khoon', 'khun', 'donor', 'donors', 'خون', 'ڈونر', 'عطیہ', 'بلڈ گروپ', 'بلڈ', 'ڈونیٹ'], // بلڈ: spoken English as Whisper writes it
         'mandi' => ['rate', 'rates', 'price', 'prices', 'qeemat', 'keemat', 'bhao', 'bhaao', 'nirkh', 'mandi', 'قیمت', 'ریٹ', 'بھاؤ', 'نرخ', 'منڈی'],
         'prayer' => ['namaz', 'namaaz', 'prayer', 'prayers', 'azan', 'azaan', 'fajr', 'zuhr', 'zohar', 'dhuhr', 'asr', 'maghrib', 'isha', 'نماز', 'اذان', 'فجر', 'ظہر', 'عصر', 'مغرب', 'عشاء', 'عشا'],
         'weather' => ['weather', 'mausam', 'temperature', 'garmi', 'sardi', 'barish', 'rain', 'موسم', 'بارش', 'گرمی', 'سردی'],
@@ -62,6 +62,6 @@ function assistant_lexicon(): array
             'dera', 'ismail', 'khan', 'di', 'dik', 'd', 'i', 'ڈیرہ', 'اسماعیل', 'خان', 'ڈی', 'آئی'],
         // Urdu blood group words: letter + sign
         'blood_letters' => ['اے بی' => 'AB', 'اے' => 'A', 'بی' => 'B', 'او' => 'O'],
-        'blood_signs' => ['پازیٹو' => '+', 'پوزیٹو' => '+', 'پازیٹیو' => '+', 'نیگیٹو' => '-', 'نیگیٹیو' => '-', 'نیگٹو' => '-'],
+        'blood_signs' => ['پازیٹو' => '+', 'پوزیٹو' => '+', 'پازیٹیو' => '+', 'پوزیٹیو' => '+', 'نیگیٹو' => '-', 'نیگیٹیو' => '-', 'نیگٹو' => '-'],
     ];
 }

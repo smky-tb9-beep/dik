@@ -122,6 +122,8 @@ return [
     // Business page
     'Not found' => 'نہیں ملا',
     'Not found.' => 'نہیں ملا۔',
+    'Sorry, I could not hear that. Please try again or type your question.' => 'معذرت، میں سن نہیں سکا۔ دوبارہ کوشش کریں یا اپنا سوال لکھیں۔',
+    'The recording is too long.' => 'ریکارڈنگ بہت لمبی ہے۔',
     'Please enter a valid answer.' => 'براہ کرم درست جواب لکھیں۔',
     'Saved and pinned. Everyone asking this question now gets your answer.' => 'محفوظ اور پن کر دیا گیا۔ اب یہ سوال پوچھنے والے ہر شخص کو آپ کا جواب ملے گا۔',
     'Deleted.' => 'حذف کر دیا گیا۔',

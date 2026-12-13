@@ -20,6 +20,9 @@ class AssistantParseTest extends PHPUnit\Framework\TestCase
             'hospital typo-ish' => ['haspatal saddar', ['intent' => 'listings', 'category' => 'hospital', 'terms' => 'saddar']],
             'petrol' => ['petrol pump', ['intent' => 'listings', 'category' => 'transport']],
             'bank atm' => ['ATM near me', ['intent' => 'listings', 'category' => 'bank', 'terms' => '']],
+            // exact Whisper output for spoken mixed Urdu/English
+            'voice blood' => ['ڈی آئی خان میں او پازیٹیو بلڈ چاہیے', ['intent' => 'donors', 'blood_group' => 'O+']],
+            'voice blood 2' => ['او پوزیٹیو بلڈ', ['intent' => 'donors', 'blood_group' => 'O+']],
             'school' => ['schools in dera', ['intent' => 'listings', 'category' => 'school', 'terms' => '']], // the city name never narrows a search
             'masjid' => ['masjid', ['intent' => 'listings', 'category' => 'mosque']],
             'barber' => ['hajjam ki dukan', ['intent' => 'listings', 'category' => 'beauty']],
