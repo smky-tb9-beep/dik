@@ -152,11 +152,15 @@ function layout_footer(): void
   <form class="ask-form">
     <label class="sr-only" for="ask-q"><?= e(t('Your question')) ?></label>
     <input id="ask-q" name="q" maxlength="300" autocomplete="off" dir="auto" placeholder="<?= e(t('Type your question…')) ?>">
+    <?php if (AI_TOKEN !== ''): ?><button type="button" class="mic" hidden aria-pressed="false" aria-label="<?= e(t('Speak your question')) ?>"
+      data-stop="<?= e(t('Stop recording')) ?>" data-listening="<?= e(t('Listening…')) ?>" data-blocked="<?= e(t('Microphone is blocked. Allow it in your browser settings, or type.')) ?>"
+      data-note="<?= e(t('Your voice is sent to Cloudflare to turn it into text. It is not saved.')) ?>" data-read="<?= e(t('Read aloud')) ?>" data-stop-read="<?= e(t('Stop reading')) ?>"><?= icon('mic') ?><?= icon('square', 'stop') ?><span class="secs" aria-hidden="true"></span></button><?php endif; ?>
     <button aria-label="<?= e(t('Send')) ?>"><?= icon('send-horizontal') ?></button>
   </form>
 </dialog>
 <script src="assistant.js" defer></script>
 <script src="orb.js" defer></script>
+<?php if (AI_TOKEN !== ''): ?><template id="speak-icon"><?= icon('volume-2') ?></template><script src="voice.js" defer></script><?php endif; ?>
 </body>
 </html>
 <?php

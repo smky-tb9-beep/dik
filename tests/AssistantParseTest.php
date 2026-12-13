@@ -22,6 +22,8 @@ class AssistantParseTest extends PHPUnit\Framework\TestCase
             'bank atm' => ['ATM near me', ['intent' => 'listings', 'category' => 'bank', 'terms' => '']],
             // exact Whisper output for spoken mixed Urdu/English
             'voice blood' => ['ڈی آئی خان میں او پازیٹیو بلڈ چاہیے', ['intent' => 'donors', 'blood_group' => 'O+']],
+            'voice nearest' => ['سب سے قریب فارمیسی کہاں ہے؟', ['intent' => 'listings', 'category' => 'pharmacy', 'terms' => '']],
+            'nearest en' => ['nearest pharmacy', ['intent' => 'listings', 'category' => 'pharmacy', 'terms' => '']],
             'voice blood 2' => ['او پوزیٹیو بلڈ', ['intent' => 'donors', 'blood_group' => 'O+']],
             'school' => ['schools in dera', ['intent' => 'listings', 'category' => 'school', 'terms' => '']], // the city name never narrows a search
             'masjid' => ['masjid', ['intent' => 'listings', 'category' => 'mosque']],

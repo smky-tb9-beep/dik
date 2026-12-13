@@ -1,5 +1,5 @@
 // The animated "AI" orb: a plain-WebGL port of OrbUI's Voice Orb shader. Each .orb gets a canvas; the CSS
-// gradient under it stays when WebGL is missing. data-state="thinking" speeds it up. Reduced motion: one still frame.
+// gradient under it stays when WebGL is missing. data-state="listening" / "thinking" speed it up. Reduced motion: one still frame.
 (function () {
   var FRAG = [
     'precision highp float;',
@@ -71,12 +71,14 @@
     if (!w) return; // hidden (e.g. the panel orb while the panel is closed)
     var gl = o.gl;
     if (o.canvas.width !== w) { o.canvas.width = o.canvas.height = w; gl.viewport(0, 0, w, w); }
-    var thinking = o.el.dataset.state === 'thinking';
+    var state = o.el.dataset.state;
+    var thinking = state === 'thinking';
+    var listening = state === 'listening';
     o.clock += dt;
-    o.speed += ((thinking ? 1.6 : 0.25) - o.speed) * Math.min(1, dt * 2.5); // ease, never jump
+    o.speed += ((thinking ? 1.6 : listening ? 0.6 : 0.25) - o.speed) * Math.min(1, dt * 2.5); // ease, never jump
     o.flow += o.speed * dt;
     var ms = o.clock * 1000;
-    var level = thinking ? 0.1 + 0.35 * Math.abs(Math.sin(ms / 140) * Math.sin(ms / 53 + 1)) : 0.08 * (0.5 + 0.5 * Math.sin(ms / 900));
+    var level = listening ? 0.1 + 0.35 * Math.abs(Math.sin(ms / 140) * Math.sin(ms / 53 + 1)) : thinking ? 0.1 + 0.35 * Math.abs(Math.sin(ms / 140) * Math.sin(ms / 53 + 1)) : 0.08 * (0.5 + 0.5 * Math.sin(ms / 900));
     gl.uniform1f(o.uFlow, o.flow);
     gl.uniform1f(o.uLevel, level);
     gl.uniform2f(o.uRes, w, w);

@@ -7,7 +7,7 @@
   var log = dlg.querySelector('.ask-log');
   var form = dlg.querySelector('.ask-form');
   var input = form.querySelector('input');
-  var send = form.querySelector('button');
+  var send = form.querySelector('button:not(.mic)');
   var token = (document.querySelector('meta[name="csrf"]') || {}).content || '';
   var busy = false;
   var orb = dlg.querySelector('.orb');
@@ -57,6 +57,7 @@
     if (chip) ask(chip.textContent);
   });
   dlg.addEventListener('close', function () { fab.focus(); });
+  dlg.addEventListener('ask:question', function (e) { ask(e.detail); }); // from voice.js
   // links like index.php#ask (open) or #ask=tomato%20price (open and ask)
   var m = location.hash.match(/^#ask(?:=(.*))?$/);
   if (m) { dlg.showModal(); if (m[1]) ask(decodeURIComponent(m[1])); else input.focus(); }

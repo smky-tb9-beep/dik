@@ -356,6 +356,16 @@ html[dir=rtl] .ask{margin:auto auto var(--s5) var(--s5)}
 .ask-form{display:flex;gap:var(--s2);padding:var(--s3);border-block-start:1px solid var(--line)}
 .ask-form input{flex:1}
 .ask-form button{width:48px;padding:0}
+.ask-form .mic{background:var(--surface);color:var(--brand);border-color:var(--line)}
+.ask-form .mic:hover{background:var(--brand-soft);color:var(--brand)}
+.ask-form .mic[hidden],.mic .stop,.mic.rec .icon:not(.stop){display:none}
+.ask-form .mic.rec{width:auto;padding-inline:var(--s3);background:var(--brand-soft);border-color:var(--brand)}
+.mic.rec .stop{display:block;width:1em;height:1em}
+.mic .secs{font-size:.8125rem;font-variant-numeric:tabular-nums}
+.msg .speak{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;min-height:44px;padding:0;margin-block-start:var(--s2);background:transparent;border:1px solid var(--line);color:var(--ink-2);border-radius:999px}
+.msg .speak:hover{background:var(--brand-soft);color:var(--brand);border-color:var(--brand-line)}
+.msg .speak[aria-pressed=true]{color:var(--brand);border-color:var(--brand)}
+.msg.note p{color:var(--ink-3);font-size:.8125rem}
 html[dir=rtl] .ask-form button .icon{transform:scaleX(-1)}
 @media (max-width:560px){
   .ask,html[dir=rtl] .ask{margin:0;width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;border-radius:0}

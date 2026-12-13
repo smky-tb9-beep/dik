@@ -59,7 +59,9 @@ function assistant_lexicon(): array
             'کا', 'کی', 'کے', 'کو', 'میں', 'ہے', 'ہیں', 'کہاں', 'کدھر', 'قریب', 'چاہیے', 'کیا', 'کب', 'کون', 'کیسا', 'اور', 'آج', 'ابھی',
             'کوئی', 'وقت', 'تک', 'بند', 'دکان', 'بتائیں', 'بتاؤ', 'پر',
             // the city itself: every place here is in it, so these never narrow a search
-            'dera', 'ismail', 'khan', 'di', 'dik', 'd', 'i', 'ڈیرہ', 'اسماعیل', 'خان', 'ڈی', 'آئی'],
+            'dera', 'ismail', 'khan', 'di', 'dik', 'd', 'i', 'ڈیرہ', 'اسماعیل', 'خان', 'ڈی', 'آئی',
+            // "nearest" words (spoken questions use them a lot)
+            'سب', 'سے', 'sab', 'se', 'nearest', 'closest'],
         // Urdu blood group words: letter + sign
         'blood_letters' => ['اے بی' => 'AB', 'اے' => 'A', 'بی' => 'B', 'او' => 'O'],
         'blood_signs' => ['پازیٹو' => '+', 'پوزیٹو' => '+', 'پازیٹیو' => '+', 'پوزیٹیو' => '+', 'نیگیٹو' => '-', 'نیگیٹیو' => '-', 'نیگٹو' => '-'],

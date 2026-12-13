@@ -27,4 +27,19 @@ class AssistantWidgetTest extends PHPUnit\Framework\TestCase
         $this->assertStringContainsString('textContent = q', $js);
         $this->assertStringNotContainsString('innerHTML = q', $js);
     }
+    public function test_voice_script_and_mic_only_with_ai(): void
+    {
+        $h = $this->page('index.php');
+        $hasScript = strpos($h, 'src="voice.js"') !== false;
+        $hasMic = strpos($h, 'class="mic"') !== false;
+        $this->assertSame($hasScript, $hasMic);
+        $this->assertTrue($hasMic, 'local Apache has an AI token (storage/secrets.php), so the mic should show');
+    }
+
+    public function test_voice_script_never_builds_html_from_transcript(): void
+    {
+        $js = file_get_contents(__DIR__ . '/../public/voice.js');
+        $this->assertStringNotContainsString('innerHTML', $js);
+        $this->assertStringContainsString('ask:question', $js);
+    }
 }

@@ -122,6 +122,13 @@ return [
     // Business page
     'Not found' => 'نہیں ملا',
     'Not found.' => 'نہیں ملا۔',
+    'Speak your question' => 'اپنا سوال بول کر پوچھیں',
+    'Stop recording' => 'ریکارڈنگ روکیں',
+    'Listening…' => 'سن رہا ہوں…',
+    'Microphone is blocked. Allow it in your browser settings, or type.' => 'مائیکروفون بند ہے۔ براؤزر کی سیٹنگز میں اجازت دیں، یا لکھ کر پوچھیں۔',
+    'Your voice is sent to Cloudflare to turn it into text. It is not saved.' => 'آپ کی آواز تحریر میں بدلنے کے لیے Cloudflare کو بھیجی جاتی ہے۔ اسے محفوظ نہیں کیا جاتا۔',
+    'Read aloud' => 'پڑھ کر سنائیں',
+    'Stop reading' => 'سنانا بند کریں',
     'Sorry, I could not hear that. Please try again or type your question.' => 'معذرت، میں سن نہیں سکا۔ دوبارہ کوشش کریں یا اپنا سوال لکھیں۔',
     'The recording is too long.' => 'ریکارڈنگ بہت لمبی ہے۔',
     'Please enter a valid answer.' => 'براہ کرم درست جواب لکھیں۔',
