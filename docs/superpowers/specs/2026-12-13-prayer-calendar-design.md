@@ -32,7 +32,7 @@ timetable never turned up, so the Jafaria times are calculated and the admin can
     `$offset` defaults to the `hijri_offset` setting (−2 to 2) and is applied to the Gregorian date before
     converting.
   - `hijri_month_name(int $m): string` returns translation keys (English names; Urdu in the lexicon file).
-  - `hijri_format(array $h): string` gives "12 Jumada al-Akhirah 1448", and in Urdu "۱۲ جمادی الثانی ۱۴۴۸".
+  - `hijri_format(array $h): string` gives "3 Rajab 1448", and in Urdu "3 رجب 1448" (Western digits, like `fmt_date()`).
   - `ISLAMIC_DAYS` is keyed `"m-d"`:
     1-1 Islamic New Year · 1-9 9 Muharram · 1-10 Ashura · 2-20 Chehlum · 3-12 Eid Milad-un-Nabi ·
     7-27 Shab-e-Miraj · 8-15 Shab-e-Barat · 9-1 Ramadan begins · 9-21 Youm-e-Ali · 9-27 Shab-e-Qadr ·
@@ -96,7 +96,7 @@ timetable never turned up, so the Jafaria times are calculated and the admin can
 ## Testing
 - **PHPUnit:**
   - `hijri_from_date` against at least 6 known pairs taken from a published Pakistani Islamic calendar
-    (including 1 Ramadan and 1 Shawwal of recent years), noting any that are off by one day with offset 0.
+    (1445–1446 AH: 1 Muharram, Ashura, 1 Ramadan, 1 Shawwal, 10 Dhul Hijjah). With offset 0 the tabular calendar matches 6 of 8, and the two 1 Ramadan dates are a day early, which is what the admin setting is for.
   - Offset moving across a Hijri month and year boundary.
   - `hijri_next` when today is the day, tomorrow, and next Hijri year.
   - `prayer_today` per fiqh with a fake fetch: the right URL per fiqh; adjustments applied, wrapping past
