@@ -15,6 +15,8 @@ class AiTest extends TestCase
         $this->assertNull(ai_parse(['success' => false, 'errors' => [['message' => 'bad token']]]));
         $this->assertNull(ai_parse(null));
         $this->assertNull(ai_parse(['result' => ['response' => '   ']]));
+        $this->assertNull(ai_parse(['result' => ['response' => 'فارم भरنا ہوگا']])); // Hindi letters rejected
+        $this->assertSame('NADRA جائیں', ai_parse(['result' => ['response' => 'NADRA جائیں']])); // Latin names are fine
     }
 
     public function test_off_without_token(): void

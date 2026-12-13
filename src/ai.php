@@ -16,7 +16,8 @@ function ai_parse(?array $json): ?string
     $text = $r['response'] ?? $r['choices'][0]['message']['content'] ?? null;
     if (!is_string($text)) return null;
     $text = trim(preg_replace('/<think>.*?<\/think>/s', '', $text)); // reasoning models may prefix their thoughts
-    return $text === '' ? null : mb_substr($text, 0, 1200);
+    // The model sometimes slips Hindi letters into Urdu; never valid here, so treat it as no answer
+    return ($text === '' || preg_match('/\p{Devanagari}/u', $text)) ? null : mb_substr($text, 0, 1200);
 }
 
 function ai_answer(string $q): ?string
@@ -26,13 +27,24 @@ function ai_answer(string $q): ?string
         . 'Answer in the same language and script as the question (English, Urdu or Roman Urdu), in at most 4 short sentences. '
         . 'Never invent business names, phone numbers, addresses, prices, prayer times or people. '
         . 'If the question needs that kind of data or you are not sure, say so and suggest using the site search.';
+    for ($try = 0; $try < 2; $try++) { // one retry: a bad answer (e.g. Hindi letters) is usually fine the second time
+        $json = ai_request($system, ai_scrub($q));
+        if ($json === null) return null; // HTTP failure: do not retry, the visitor is waiting
+        if (($text = ai_parse($json)) !== null) return $text;
+    }
+    return null;
+}
+
+/** Raw Workers AI JSON, or null on an HTTP or network failure. */
+function ai_request(string $system, string $q): ?array
+{
     $ch = curl_init('https://api.cloudflare.com/client/v4/accounts/' . rawurlencode(AI_ACCOUNT) . '/ai/run/' . AI_MODEL);
     curl_setopt_array($ch, [
         CURLOPT_POST => true,
         CURLOPT_HTTPHEADER => ['Authorization: Bearer ' . AI_TOKEN, 'Content-Type: application/json'],
-        CURLOPT_POSTFIELDS => json_encode(['max_tokens' => 400, 'messages' => [
+        CURLOPT_POSTFIELDS => json_encode(['max_tokens' => 400, 'temperature' => 0.2, 'messages' => [
             ['role' => 'system', 'content' => $system],
-            ['role' => 'user', 'content' => ai_scrub($q)],
+            ['role' => 'user', 'content' => $q],
         ]], JSON_UNESCAPED_UNICODE),
         CURLOPT_RETURNTRANSFER => true,
         CURLOPT_CONNECTTIMEOUT => 5,
@@ -45,5 +57,6 @@ function ai_answer(string $q): ?string
         error_log("ai_answer: Workers AI HTTP $code");
         return null;
     }
-    return ai_parse(json_decode($body, true));
+    $json = json_decode($body, true);
+    return is_array($json) ? $json : null;
 }
