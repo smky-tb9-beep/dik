@@ -121,6 +121,7 @@ return [
 
     // Business page
     'Not found' => 'نہیں ملا',
+    'Not found.' => 'نہیں ملا۔',
     'Business not found' => 'کاروبار نہیں ملا',
     'Back to directory' => 'ڈائریکٹری پر واپس',
     'Area' => 'علاقہ',

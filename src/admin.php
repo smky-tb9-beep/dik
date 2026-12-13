@@ -79,3 +79,79 @@ function listings_import_csv(string $path, int $maxRows = 2000): array
     fclose($fh);
     return ['added' => $added, 'skipped' => $skipped];
 }
+
+/**
+ * Admin edit of any listing. Validates and saves only the keys present; an empty phone clears it.
+ * An OSM listing becomes 'admin'-sourced so a later OSM import (which skips non-OSM rows) keeps the edit.
+ */
+function listing_admin_update(int $id, array $data): void
+{
+    $q = db()->prepare('SELECT source FROM businesses WHERE id = ?');
+    $q->execute([$id]);
+    $source = $q->fetchColumn();
+    if ($source === false) throw new InvalidArgumentException(t('Not found.'));
+    $keys = array_values(array_intersect(['name', 'category', 'area', 'phone', 'address', 'hours', 'description', 'lat', 'lng'], array_keys($data)));
+    $clearPhone = in_array('phone', $keys, true) && trim((string)$data['phone']) === '';
+    if ($clearPhone) $keys = array_values(array_diff($keys, ['phone']));
+    $c = listing_clean($data, $keys);
+    if ($clearPhone) $c['phone'] = null;
+    if (array_key_exists('phone', $c)) $c['phone_norm'] = normalize_phone($c['phone']);
+    if ($source === 'osm') $c['source'] = 'admin';
+    if (!$c) return;
+    $set = implode(', ', array_map(function ($k) { return "$k = ?"; }, array_keys($c)));
+    db()->prepare("UPDATE businesses SET $set WHERE id = ?")->execute(array_merge(array_values($c), [$id]));
+}
+
+function listing_verify(int $id): void
+{
+    db()->prepare('UPDATE businesses SET verified_at = NOW() WHERE id = ?')->execute([$id]);
+}
+
+/** Admin listings table. $f: q, category, status (live|hidden|pending), source, no_phone, unverified. */
+function admin_listings(array $f, int $page = 1, int $perPage = 25): array
+{
+    $where = ['1=1'];
+    $args = [];
+    $qText = trim((string)($f['q'] ?? ''));
+    if ($qText !== '') {
+        $like = '%' . addcslashes($qText, '\\%_') . '%';
+        $or = 'name LIKE ? OR area LIKE ? OR address LIKE ?';
+        array_push($args, $like, $like, $like);
+        if (($norm = normalize_phone($qText)) !== null) {
+            $or .= ' OR phone_norm = ?';
+            $args[] = $norm;
+        }
+        $where[] = "($or)";
+    }
+    if (isset(CATEGORIES[$f['category'] ?? ''])) {
+        $where[] = 'category = ?';
+        $args[] = $f['category'];
+    }
+    $status = ['live' => 'approved', 'hidden' => 'rejected', 'pending' => 'pending'][$f['status'] ?? ''] ?? null;
+    if ($status) {
+        $where[] = 'status = ?';
+        $args[] = $status;
+    }
+    if (in_array($f['source'] ?? '', ['osm', 'owner', 'admin'], true)) {
+        $where[] = 'source = ?';
+        $args[] = $f['source'];
+    }
+    if (!empty($f['no_phone'])) $where[] = "(phone IS NULL OR phone = '')";
+    if (!empty($f['unverified'])) $where[] = 'verified_at IS NULL';
+    $sql = implode(' AND ', $where);
+    $count = db()->prepare("SELECT COUNT(*) FROM businesses WHERE $sql");
+    $count->execute($args);
+    $offset = (max(1, $page) - 1) * $perPage;
+    $items = db()->prepare("SELECT * FROM businesses WHERE $sql ORDER BY name, id LIMIT $perPage OFFSET $offset");
+    $items->execute($args);
+    return ['items' => $items->fetchAll(), 'total' => (int)$count->fetchColumn()];
+}
+
+/** Live listings needing work, plus pending visitor corrections. */
+function admin_quality_counts(): array
+{
+    $r = db()->query("SELECT SUM(phone IS NULL OR phone = '') AS no_phone, SUM(category = 'other') AS other,
+        SUM(verified_at IS NULL) AS unverified FROM businesses WHERE status = 'approved'")->fetch();
+    return ['no_phone' => (int)$r['no_phone'], 'other' => (int)$r['other'], 'unverified' => (int)$r['unverified'],
+        'corrections' => (int)db()->query("SELECT COUNT(*) FROM suggestions WHERE status = 'pending'")->fetchColumn()];
+}
