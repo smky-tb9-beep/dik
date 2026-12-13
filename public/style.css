@@ -141,11 +141,23 @@ html[lang=ur] .today .label{text-transform:none;letter-spacing:0}
 .today .value .icon{width:1.4em;height:1.4em;color:var(--amber)}
 .today .sub{font-size:.875rem;color:var(--ink-3)}
 .today a{text-decoration:none;font-weight:600}
-.prayers{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:var(--s1);max-width:440px}
-.prayers span{display:grid;text-align:center;padding:var(--s1) 2px;border-radius:var(--r-sm);font-size:.8125rem;color:var(--ink-3)}
-.prayers b{font-size:.9375rem;color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
-.prayers span.next{background:var(--brand-soft);color:var(--brand)}
-.prayers span.next b{color:var(--brand)}
+.prayer-scroll{overflow-x:auto}
+.prayer-table{border-collapse:separate;border-spacing:2px;width:100%;max-width:520px;font-size:.8125rem}
+.prayer-table caption{text-align:start;padding-block-end:var(--s1)}
+.prayer-table th{font-weight:500;color:var(--ink-3);text-align:center;padding:2px var(--s1);white-space:nowrap}
+.prayer-table th[scope=row]{text-align:start;color:var(--ink-2)}
+.prayer-table th small{display:block;font-size:.6875rem;color:var(--ink-3);font-weight:400}
+.prayer-table td{text-align:center;padding:2px var(--s1);border-radius:var(--r-sm);font-size:.9375rem;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums}
+.prayer-table td.next{background:var(--brand-soft);color:var(--brand)}
+.prayer-table td.sub{font-weight:400;text-align:start}
+.countdown{margin:0}
+@media (max-width:480px){
+  .today .prayer-cell{padding-inline:var(--s3)}
+  .prayer-table{border-spacing:1px}
+  .prayer-table th,.prayer-table td{padding:2px}
+  .prayer-table td{font-size:.8125rem}
+  .prayer-table th[scope=row]{font-size:.75rem}
+}
 @media (max-width:860px){
   .today{grid-template-columns:1fr 1fr}
   .today .prayer-cell{grid-column:1 / -1;order:3;border-inline-start:0!important;border-block-start:1px solid var(--line)}
@@ -273,7 +285,7 @@ html[lang=ur] h1,html[lang=ur] h2,html[lang=ur] h3{line-height:1.9;letter-spacin
 html[lang=ur] .hero h1{max-width:none}
 html[lang=ur] input,html[lang=ur] select,html[lang=ur] textarea,html[lang=ur] button,html[lang=ur] .btn{line-height:1.9}
 html[lang=ur] .tag{line-height:2}
-html[lang=ur] .brand .mark,html[lang=ur] .today .value,html[lang=ur] .prayers b,html[lang=ur] code,html[lang=ur] [dir=ltr]{font-family:var(--font)}
+html[lang=ur] .brand .mark,html[lang=ur] .today .value,html[lang=ur] .prayer-table td,html[lang=ur] code,html[lang=ur] [dir=ltr]{font-family:var(--font)}
 
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 html[lang=ur] .today .label,html[lang=ur] .hero .eyebrow{font-size:.875rem}

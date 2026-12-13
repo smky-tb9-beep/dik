@@ -11,6 +11,35 @@ class HomeHelpersTest extends TestCase
         $this->assertSame('Fajr', next_prayer($this->times, '21:00')); // after Isha -> tomorrow's Fajr
     }
 
+    public function test_soonest_across_fiqh(): void
+    {
+        $ahl = array_merge($this->times, ['Asr' => '14:55']);
+        $s = prayer_soonest(['hanafi' => $this->times, 'jafaria' => null, 'ahle_hadith' => $ahl], '14:00');
+        $this->assertSame(['fiqh' => 'ahle_hadith', 'prayer' => 'Asr', 'minutes' => 55], $s);
+    }
+
+    public function test_soonest_after_isha_is_fajr_tomorrow(): void
+    {
+        $jaf = array_merge($this->times, ['Fajr' => '05:50']);
+        $s = prayer_soonest(['hanafi' => $this->times, 'jafaria' => $jaf, 'ahle_hadith' => null], '23:00');
+        $this->assertSame(['fiqh' => 'hanafi', 'prayer' => 'Fajr', 'minutes' => 400], $s);
+    }
+
+    public function test_soonest_skips_missing_fiqh(): void
+    {
+        $this->assertSame('hanafi', prayer_soonest(['hanafi' => $this->times, 'jafaria' => null], '12:00')['fiqh']);
+        $this->assertNull(prayer_soonest(['hanafi' => null, 'jafaria' => null, 'ahle_hadith' => null], '12:00'));
+    }
+
+    public function test_countdown_text(): void
+    {
+        $this->assertSame('Next: Asr in 1 h 12 min (Hanafi)', prayer_countdown_text(['fiqh' => 'hanafi', 'prayer' => 'Asr', 'minutes' => 72]));
+        $this->assertSame('Next: Isha in 5 min (Jafaria)', prayer_countdown_text(['fiqh' => 'jafaria', 'prayer' => 'Isha', 'minutes' => 5]));
+        $d = prayer_countdown_data(['hanafi' => $this->times, 'jafaria' => null]);
+        $this->assertSame($this->times, $d['times']['hanafi']);
+        $this->assertArrayNotHasKey('jafaria', $d['times']);
+    }
+
     public function test_category_counts_only_approved(): void
     {
         $this->makeBusiness(['category' => 'pharmacy']);

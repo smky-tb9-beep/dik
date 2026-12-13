@@ -562,4 +562,7 @@ If you did not ask for this, you can ignore this email.' => 'السلام علی
     'Eid ul-Adha' => 'عید الاضحی',
     'Jafaria' => 'جعفریہ',
     'Ahl-e-Hadith' => 'اہل حدیث',
+    'calculated' => 'حسابی',
+    'Next: {prayer} in {h} h {m} min ({fiqh})' => 'اگلی نماز: {prayer}، {h} گھنٹے {m} منٹ میں ({fiqh})',
+    'Next: {prayer} in {m} min ({fiqh})' => 'اگلی نماز: {prayer}، {m} منٹ میں ({fiqh})',
 ];

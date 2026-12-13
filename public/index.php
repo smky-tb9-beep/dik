@@ -1,8 +1,9 @@
 <?php
 require __DIR__ . '/../src/app.php';
 $weather = weather_now();
-$prayer = prayer_today();
-$next = $prayer ? next_prayer($prayer, date('H:i')) : null;
+$prayers = prayer_all();
+$soonest = prayer_soonest($prayers, date('H:i'));
+$hijri = hijri_format(hijri_from_date(date('Y-m-d')));
 $mandi = mandi_latest();
 $counts = listing_category_counts();
 $total = array_sum($counts);
@@ -55,14 +56,25 @@ layout_header(t('Home'), 'none');
       <?php else: ?><span class="sub"><?= e(t('Not available right now')) ?></span><?php endif; ?>
     </div>
     <div class="prayer-cell">
-      <span class="label"><?= e(t('Prayer times today')) ?> · <?= e(t('Hanafi')) ?></span>
-      <?php if ($prayer): ?>
-        <div class="prayers">
-          <?php foreach (['Fajr', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'] as $p): ?>
-            <span class="<?= $p === $next ? 'next' : '' ?>"<?= $p === $next ? ' aria-current="true"' : '' ?>><?= e(t($p)) ?><b dir="ltr"><?= e($prayer[$p]) ?></b></span>
-          <?php endforeach; ?>
-        </div>
-      <?php else: ?><span class="sub"><?= e(t('Not available right now')) ?></span><?php endif; ?>
+      <div class="prayer-scroll">
+      <table class="prayer-table">
+        <caption class="label"><?= e(t('Prayer times today')) ?> · <?= e($hijri) ?></caption>
+        <thead><tr><td></td><?php foreach (PRAYERS as $p): ?><th scope="col"><?= e(t($p)) ?></th><?php endforeach; ?></tr></thead>
+        <tbody>
+        <?php foreach ($prayers as $fiqh => $times): $next = $times ? next_prayer($times, date('H:i')) : null; ?>
+          <tr data-fiqh="<?= e($fiqh) ?>">
+            <th scope="row"><?= e(fiqh_label($fiqh)) ?><?php if ($fiqh === 'jafaria'): ?> <small><?= e(t('calculated')) ?></small><?php endif; ?></th>
+            <?php if ($times): ?>
+              <?php foreach (PRAYERS as $p): ?><td dir="ltr" data-p="<?= e($p) ?>"<?= $p === $next ? ' class="next" aria-current="true"' : '' ?>><?= e($times[$p]) ?></td><?php endforeach; ?>
+            <?php else: ?><td colspan="5" class="sub"><?= e(t('Not available right now')) ?></td><?php endif; ?>
+          </tr>
+        <?php endforeach; ?>
+        </tbody>
+      </table>
+      </div>
+      <?php if ($soonest): ?>
+        <p class="countdown sub" data-times="<?= e(json_encode(prayer_countdown_data($prayers))) ?>"><?= e(prayer_countdown_text($soonest)) ?></p>
+      <?php endif; ?>
     </div>
     <div>
       <span class="label"><?= e(t('Mandi rates')) ?></span>
@@ -129,4 +141,5 @@ layout_header(t('Home'), 'none');
     </section>
   </div>
 </div>
+<script src="prayer.js" defer></script>
 <?php layout_footer();

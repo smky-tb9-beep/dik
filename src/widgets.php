@@ -118,6 +118,36 @@ function next_prayer(array $times, string $now): string
     return 'Fajr';
 }
 
+/** Soonest upcoming prayer across the fiqh that have times; minutes count across midnight. null if none have times. */
+function prayer_soonest(array $all, string $now): ?array
+{
+    $nowMin = (int)substr($now, 0, 2) * 60 + (int)substr($now, 3, 2);
+    $best = null;
+    foreach ($all as $fiqh => $times) {
+        if (!$times) continue;
+        $p = next_prayer($times, $now);
+        $min = ((int)substr($times[$p], 0, 2) * 60 + (int)substr($times[$p], 3, 2) - $nowMin + 1440) % 1440;
+        if ($best === null || $min < $best['minutes']) $best = ['fiqh' => $fiqh, 'prayer' => $p, 'minutes' => $min];
+    }
+    return $best;
+}
+
+function prayer_countdown_text(array $s): string
+{
+    $vars = ['prayer' => t($s['prayer']), 'fiqh' => fiqh_label($s['fiqh']), 'h' => intdiv($s['minutes'], 60), 'm' => $s['minutes'] % 60];
+    return $s['minutes'] >= 60 ? t('Next: {prayer} in {h} h {m} min ({fiqh})', $vars) : t('Next: {prayer} in {m} min ({fiqh})', $vars);
+}
+
+/** What public/prayer.js needs to keep the countdown and highlights current without a reload. */
+function prayer_countdown_data(array $all): array
+{
+    $d = ['times' => array_filter($all), 'labels' => [], 'names' => [],
+        'h' => t('Next: {prayer} in {h} h {m} min ({fiqh})'), 'm' => t('Next: {prayer} in {m} min ({fiqh})')];
+    foreach (array_keys($all) as $f) $d['labels'][$f] = fiqh_label($f);
+    foreach (PRAYERS as $p) $d['names'][$p] = t($p);
+    return $d;
+}
+
 function weather_icon(int $code): string
 {
     if ($code === 0) return 'sun';
