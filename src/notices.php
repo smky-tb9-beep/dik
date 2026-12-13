@@ -6,7 +6,8 @@ function expiry_ok(string $date, int $maxDays = 60): bool
     return $d && $d->format('Y-m-d') === $date && $date >= date('Y-m-d') && $date <= date('Y-m-d', strtotime("+$maxDays days"));
 }
 
-function notice_create(int $userId, string $title, string $body, string $expiresAt): int
+/** Validates a notice (create and admin edit share these rules). */
+function notice_clean(string $title, string $body, string $expiresAt): array
 {
     $title = trim($title);
     $body = trim($body);
@@ -15,8 +16,30 @@ function notice_create(int $userId, string $title, string $body, string $expires
     if (!expiry_ok($expiresAt)) {
         throw new InvalidArgumentException(t('Choose an end date between today and 60 days from now.'));
     }
-    db()->prepare('INSERT INTO notices (user_id, title, body, expires_at) VALUES (?,?,?,?)')->execute([$userId, $title, $body, $expiresAt]);
+    return ['title' => $title, 'body' => $body, 'expires_at' => $expiresAt];
+}
+
+function notice_create(int $userId, string $title, string $body, string $expiresAt): int
+{
+    $n = notice_clean($title, $body, $expiresAt);
+    db()->prepare('INSERT INTO notices (user_id, title, body, expires_at) VALUES (?,?,?,?)')->execute([$userId, $n['title'], $n['body'], $n['expires_at']]);
     return (int)db()->lastInsertId();
+}
+
+function notice_update(int $id, string $title, string $body, string $expiresAt): void
+{
+    $n = notice_clean($title, $body, $expiresAt);
+    $q = db()->prepare('SELECT 1 FROM notices WHERE id = ?');
+    $q->execute([$id]);
+    if (!$q->fetch()) throw new InvalidArgumentException(t('Not found.'));
+    db()->prepare('UPDATE notices SET title = ?, body = ?, expires_at = ? WHERE id = ?')->execute([$n['title'], $n['body'], $n['expires_at'], $id]);
+}
+
+/** Every job or notice for the admin, newest first. $table must be 'jobs' or 'notices'; anything else gives []. */
+function admin_posts(string $table): array
+{
+    if (!in_array($table, ['jobs', 'notices'], true)) return [];
+    return db()->query("SELECT p.*, u.name AS user_name FROM $table p JOIN users u ON u.id = p.user_id ORDER BY p.created_at DESC, p.id DESC")->fetchAll();
 }
 
 function notices_active(int $limit = 20): array

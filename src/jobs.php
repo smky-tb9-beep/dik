@@ -1,5 +1,6 @@
 <?php
-function job_create(int $userId, array $d): int
+/** Validates a job (create and admin edit share these rules). */
+function job_clean(array $d): array
 {
     $f = [];
     $rules = ['title' => [5, 150, t('Job title must be 5–150 characters.')], 'employer' => [2, 150, t('Please enter the employer or shop name.')],
@@ -10,11 +11,27 @@ function job_create(int $userId, array $d): int
         $len = mb_strlen($f[$k]);
         if ($len < $min || $len > $max) throw new InvalidArgumentException($msg);
     }
-    $exp = (string)($d['expires_at'] ?? '');
-    if (!expiry_ok($exp)) throw new InvalidArgumentException(t('Choose an end date between today and 60 days from now.'));
+    $f['expires_at'] = (string)($d['expires_at'] ?? '');
+    if (!expiry_ok($f['expires_at'])) throw new InvalidArgumentException(t('Choose an end date between today and 60 days from now.'));
+    return $f;
+}
+
+function job_create(int $userId, array $d): int
+{
+    $f = job_clean($d);
     db()->prepare('INSERT INTO jobs (user_id, title, employer, area, description, contact, expires_at) VALUES (?,?,?,?,?,?,?)')
-        ->execute([$userId, $f['title'], $f['employer'], $f['area'], $f['description'], $f['contact'], $exp]);
+        ->execute([$userId, $f['title'], $f['employer'], $f['area'], $f['description'], $f['contact'], $f['expires_at']]);
     return (int)db()->lastInsertId();
+}
+
+function job_update(int $id, array $d): void
+{
+    $f = job_clean($d);
+    $q = db()->prepare('SELECT 1 FROM jobs WHERE id = ?');
+    $q->execute([$id]);
+    if (!$q->fetch()) throw new InvalidArgumentException(t('Not found.'));
+    db()->prepare('UPDATE jobs SET title = ?, employer = ?, area = ?, description = ?, contact = ?, expires_at = ? WHERE id = ?')
+        ->execute([$f['title'], $f['employer'], $f['area'], $f['description'], $f['contact'], $f['expires_at'], $id]);
 }
 
 function jobs_active(int $limit = 50): array
