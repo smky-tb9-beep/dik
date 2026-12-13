@@ -36,6 +36,7 @@ layout_header($b['name'], 'narrow');
   </dl>
   <?php if ($b['description']): ?><p style="margin:var(--s5) 0 0"><?= nl2br(e($b['description'])) ?></p><?php endif; ?>
 </div>
+<p class="muted" style="margin-block-start:var(--s4)"><a href="suggest.php?id=<?= (int)$b['id'] ?>"><?= e(t('Wrong or missing information? Suggest a correction')) ?></a></p>
 <?php if ($b['owner_id'] === null): ?>
   <div class="cta" style="margin-top:var(--s5)">
     <h3><?= e(t('Is this your business?')) ?></h3>

@@ -11,25 +11,54 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             case 'claim': claim_decide($id, $approve); break;
             case 'notice': notice_set_status($id, $approve ? 'approved' : 'rejected'); break;
             case 'job': job_set_status($id, $approve ? 'approved' : 'rejected'); break;
+            case 'suggestion': $approve ? suggestion_apply($id) : suggestion_dismiss($id); break;
         }
-        flash($approve ? t('Approved.') : t('Rejected.'));
+        flash($_POST['type'] === 'suggestion' ? ($approve ? t('Applied.') : t('Dismissed.')) : ($approve ? t('Approved.') : t('Rejected.')));
     } catch (InvalidArgumentException $e) {
         flash($e->getMessage());
     }
     redirect('admin.php');
 }
 $q = admin_queue();
-$buttons = function (string $type, int $id): string {
+$corrections = suggestions_pending();
+$qc = admin_quality_counts();
+$buttons = function (string $type, int $id, ?string $yes = null, ?string $no = null): string {
     $f = '<form method="post" class="inline">' . csrf_field() . '<input type="hidden" name="type" value="' . $type . '">'
         . '<input type="hidden" name="id" value="' . $id . '">';
-    return $f . '<button name="decision" value="approve">' . e(t('Approve')) . '</button></form> '
-        . $f . '<button name="decision" value="reject" class="secondary">' . e(t('Reject')) . '</button></form>';
+    return $f . '<button name="decision" value="approve">' . e($yes ?? t('Approve')) . '</button></form> '
+        . $f . '<button name="decision" value="reject" class="secondary">' . e($no ?? t('Reject')) . '</button></form>';
 };
 layout_header(t('Admin'));
 echo admin_tabs('admin.php');
 ?>
 <h1><?= e(t('Review queue')) ?></h1>
+<ul class="quality" aria-label="<?= e(t('Data quality')) ?>">
+  <li><a href="admin_manage.php?no_phone=1&amp;status=live"><b><?= $qc['no_phone'] ?></b> <?= e(t('listings have no phone')) ?></a></li>
+  <li><a href="admin_manage.php?category=other&amp;status=live"><b><?= $qc['other'] ?></b> <?= e(t('in category Other')) ?></a></li>
+  <li><a href="admin_manage.php?unverified=1&amp;status=live"><b><?= $qc['unverified'] ?></b> <?= e(t('not verified')) ?></a></li>
+  <li><a href="#corrections"><b><?= $qc['corrections'] ?></b> <?= e(t('corrections waiting')) ?></a></li>
+</ul>
 <p><a href="admin_listings.php"><?= e(t('+ Add listings (one by one or from a spreadsheet)')) ?></a> · <a href="admin_mandi.php"><?= e(t('Enter mandi rates')) ?></a></p>
+
+<h2 id="corrections"><?= e(t('Corrections ({n})', ['n' => count($corrections)])) ?></h2>
+<?php if (!$corrections): ?><p class="muted"><?= e(t('Nothing waiting.')) ?></p><?php else: ?>
+<div class="table-wrap"><table class="queue">
+  <tr><th><?= e(t('Business')) ?></th><th><?= e(t('Now')) ?></th><th><?= e(t('Suggested')) ?></th><th></th></tr>
+  <?php foreach ($corrections as $s): $rows = [];
+    foreach (['phone' => t('Phone'), 'hours' => t('Opening hours'), 'address' => t('Address')] as $k => $label) {
+        if ($s[$k] !== null) $rows[] = [$label, $s['current_' . $k], $s[$k]];
+    }
+    if ($s['closed']) $rows[] = [t('Status'), t('Open'), t('Closed permanently')]; ?>
+  <tr>
+    <td dir="auto"><a href="business.php?id=<?= (int)$s['business_id'] ?>"><?= e($s['business_name']) ?></a><?php if ($s['current_status'] !== 'approved'): ?> <span class="tag"><?= e(t('Hidden')) ?></span><?php endif; ?>
+      <?php if ($s['note']): ?><br><small class="muted" dir="auto"><?= e($s['note']) ?></small><?php endif; ?></td>
+    <td><?php foreach ($rows as [$l, $now]): ?><div><small class="muted"><?= e($l) ?>:</small> <span dir="auto"><?= $now !== null && $now !== '' ? e($now) : '—' ?></span></div><?php endforeach; ?></td>
+    <td><?php foreach ($rows as [$l, , $new]): ?><div><small class="muted"><?= e($l) ?>:</small> <strong dir="auto"><?= e($new) ?></strong></div><?php endforeach; ?></td>
+    <td><?= $buttons('suggestion', (int)$s['id'], t('Apply'), t('Dismiss')) ?></td>
+  </tr>
+  <?php endforeach; ?>
+</table></div>
+<?php endif; ?>
 
 <h2><?= e(t('New businesses ({n})', ['n' => count($q['businesses'])])) ?></h2>
 <?php if (!$q['businesses']): ?><p class="muted"><?= e(t('Nothing waiting.')) ?></p><?php else: ?>
