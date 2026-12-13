@@ -104,8 +104,16 @@ function prayer_today(string $fiqh = 'hanafi', ?callable $fetch = null): ?array
 /** fiqh => times or null, in display order. */
 function prayer_all(?callable $fetch = null): array
 {
+    // once one lookup fails, skip the network for the rest of this request: one timeout, not three
+    $down = false;
+    $once = function (string $url) use (&$down, $fetch): ?string {
+        if ($down) return null;
+        $body = ($fetch ?? 'http_get')($url);
+        $down = $body === null;
+        return $body;
+    };
     $all = [];
-    foreach (array_keys(PRAYER_FIQH) as $f) $all[$f] = prayer_today($f, $fetch);
+    foreach (array_keys(PRAYER_FIQH) as $f) $all[$f] = prayer_today($f, $once);
     return $all;
 }
 

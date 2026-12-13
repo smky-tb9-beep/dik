@@ -36,7 +36,7 @@ function assistant_find(string $text, array $words): ?string
  * intent: listings | donors | mandi | prayer | calendar | weather | jobs | notices | unknown.
  * fiqh: hanafi | jafaria | ahle_hadith | null. days: Islamic day keys ("month-day") asked about.
  */
-function assistant_parse(string $q): array
+function assistant_parse(string $q, bool $calendar = true): array
 {
     $lex = assistant_lexicon();
     $text = assistant_normalize($q);
@@ -72,7 +72,7 @@ function assistant_parse(string $q): array
 
     // Islamic days before mandi items: "bakra eid" is Eid ul-Adha, not mutton. Longest phrase first, every match.
     $days = [];
-    while (true) {
+    while ($calendar) {
         $best = null;
         foreach ($lex['calendar_days'] as $keys => $syn) {
             $w = assistant_find($text, $syn);
@@ -83,7 +83,7 @@ function assistant_parse(string $q): array
         $text = assistant_remove($text, $best[1]);
     }
     $out['days'] = array_values(array_unique($days));
-    $calWord = $hit('calendar');
+    $calWord = $calendar && $hit('calendar');
     foreach ($lex['fiqh'] as $fiqh => $syn) {   // kept in the text: "shia masjid" is still a search
         if (assistant_find($text, $syn) !== null) { $out['fiqh'] = $fiqh; break; }
     }
@@ -145,6 +145,8 @@ function assistant_parse(string $q): array
     elseif (($days || $calWord) && $out['category'] === null && $out['terms'] === '') $out['intent'] = 'calendar';
     elseif ($out['category'] !== null || $out['terms'] !== '') $out['intent'] = 'listings';
     $out['item'] = $item;
+    // not a calendar question after all: parse again keeping those words, so "chand medical store" still searches "chand"
+    if ($calendar && $out['intent'] !== 'calendar' && ($days || $calWord)) return assistant_parse($q, false);
     return $out;
 }
 

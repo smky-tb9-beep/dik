@@ -74,6 +74,14 @@ class PrayerFiqhTest extends TestCase
         $this->assertCount(3, array_unique($this->urls));
     }
 
+    public function test_api_down_costs_one_call_per_request(): void
+    {
+        $calls = 0;
+        $all = prayer_all(function () use (&$calls) { $calls++; return null; });
+        $this->assertSame(['hanafi' => null, 'jafaria' => null, 'ahle_hadith' => null], $all);
+        $this->assertSame(1, $calls);
+    }
+
     public function test_fiqh_labels_have_urdu(): void
     {
         $ur = require __DIR__ . '/../lang/ur.php';
