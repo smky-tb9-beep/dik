@@ -146,8 +146,8 @@ function layout_footer(): void
     <div class="ask-welcome"><span class="orb orb-lg" aria-hidden="true"></span>
       <p class="ask-hello"><?= e(t('Hi! How can I help?')) ?></p>
       <p class="muted"><?= e(t('Ask about shops, doctors, blood donors, mandi rates, jobs, prayer times or Islamic dates, in Urdu or English.')) ?></p>
-      <div class="ask-chips">
-        <?php foreach ([t('Pharmacy in Saddar'), t('O+ blood'), t('Tomato price'), t('Next prayer')] as $chip): ?><button type="button" class="chip"><?= e($chip) ?></button><?php endforeach; ?>
+      <div class="ask-tiles">
+        <?php foreach (['pill' => category_label('pharmacy'), 'droplet' => t('Blood donors'), 'wheat' => t('Mandi rates'), 'moon-star' => t('Prayer times')] as $ic => $label): ?><button type="button" class="chip tile"><?= icon($ic) ?><span><?= e($label) ?></span></button><?php endforeach; ?>
       </div>
     </div>
   </div>

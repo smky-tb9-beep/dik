@@ -107,6 +107,7 @@ class AssistantAnswerTest extends TestCase
         $this->primePrayerCache();
         $html = assistant_answer('namaz ka waqt', null)['html'];
         foreach (['Hanafi', 'Jafaria', 'Ahl-e-Hadith'] as $f) $this->assertStringContainsString($f, $html);
+        $this->assertSame(1, substr_count($html, '<table')); // one table, a column per fiqh
     }
 
     public function test_prayer_answer_one_fiqh(): void

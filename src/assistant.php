@@ -107,7 +107,7 @@ function assistant_parse(string $q, bool $calendar = true): array
     foreach ($lex['categories'] as $cat => $syn) {
         foreach ($syn as $w) {
             $cands = [$w];
-            if (!preg_match('/\p{Arabic}/u', $w)) $cands[] = $w . 's';   // simple English/Roman plural
+            if (!preg_match('/\p{Arabic}/u', $w)) array_push($cands, $w . 's', preg_replace('/y$/', 'ies', $w)); // English/Roman plurals: shops, pharmacies
             foreach ($cands as $c) {
                 if (assistant_has($text, $c) && ($best === null || mb_strlen($c) > mb_strlen($best[1]))) $best = [$cat, $c];
             }
@@ -150,14 +150,14 @@ function assistant_parse(string $q, bool $calendar = true): array
     return $out;
 }
 
-/** One listing row inside an answer bubble. */
-function assistant_card(array $b): string
+/** One listing row inside an answer bubble. The category is left out when it is the one asked for. */
+function assistant_card(array $b, ?string $asked = null): string
 {
     $tel = $b['phone'] ? preg_replace('/[^\d+]/', '', $b['phone']) : null;
     return '<li class="row">'
         . '<span class="ic ' . category_class($b['category']) . '">' . category_icon($b['category']) . '</span>'
         . '<span class="main"><a href="business.php?id=' . (int)$b['id'] . '">' . e($b['name']) . '</a>'
-        . '<span class="meta"><span>' . e(category_label($b['category'])) . '</span>'
+        . '<span class="meta">' . ($b['category'] !== $asked ? '<span>' . e(category_label($b['category'])) . '</span>' : '')
         . (($b['area'] || $b['address']) ? '<span>' . e($b['area'] ?: $b['address']) . '</span>' : '') . '</span></span>'
         . ($tel ? '<span class="end"><a class="btn secondary sm" href="tel:' . e($tel) . '" aria-label="' . e(t('Call {name}', ['name' => $b['name']])) . '">' . icon('phone') . '</a></span>' : '')
         . '</li>';
@@ -214,7 +214,7 @@ function assistant_answer(string $q, ?array $user): array
                 break;
             }
             if ($html === '') $html .= $say(t($r['total'] === 1 ? 'I found {n} place:' : 'I found {n} places:', ['n' => $r['total']]));
-            $html .= '<ul class="list">' . implode('', array_map('assistant_card', $r['items'])) . '</ul>';
+            $html .= '<ul class="list">' . implode('', array_map(function ($b) use ($query) { return assistant_card($b, $query['category'] ?? null); }, $r['items'])) . '</ul>';
             $html .= assistant_more('directory.php?' . http_build_query($query), $r['total'] > 5 ? t('See all {n}', ['n' => $r['total']]) : t('Open in directory'));
             if ($p['alt_category']) {
                 $html .= assistant_more('directory.php?category=' . $p['alt_category'], t('Looking for {category} instead?', ['category' => category_label($p['alt_category'])]));
@@ -267,15 +267,21 @@ function assistant_answer(string $q, ?array $user): array
                 $html .= $say(t('Prayer times are not available right now.'));
                 break;
             }
-            foreach ($all as $fiqh => $times) {
-                if (!$times) continue;
-                $next = next_prayer($times, date('H:i'));
-                $html .= $say(t('Next prayer: {name} at {time} ({fiqh}).', ['name' => t($next), 'time' => $times[$next], 'fiqh' => fiqh_label($fiqh)])) . '<ul class="a-rates">';
-                foreach (PRAYERS as $n) {
-                    $html .= '<li' . ($n === $next ? ' class="next"' : '') . '><span>' . e(t($n)) . '</span><b dir="ltr">' . e($times[$n]) . '</b></li>';
-                }
-                $html .= '</ul>';
+            // one table, a column per fiqh: 6 rows instead of a list per fiqh
+            $all = array_filter($all);
+            $next = [];
+            foreach ($all as $fiqh => $times) $next[$fiqh] = next_prayer($times, date('H:i'));
+            $first = array_key_first($all);
+            $html .= $say(t('Next prayer: {name} at {time} ({fiqh}).', ['name' => t($next[$first]), 'time' => $all[$first][$next[$first]], 'fiqh' => fiqh_label($first)]))
+                . '<table class="a-table"><thead><tr><td></td>';
+            foreach ($all as $fiqh => $times) $html .= '<th scope="col">' . e(fiqh_label($fiqh)) . '</th>';
+            $html .= '</tr></thead><tbody>';
+            foreach (PRAYERS as $n) {
+                $html .= '<tr><th scope="row">' . e(t($n)) . '</th>';
+                foreach ($all as $fiqh => $times) $html .= '<td dir="ltr"' . ($n === $next[$fiqh] ? ' class="next"' : '') . '>' . e($times[$n]) . '</td>';
+                $html .= '</tr>';
             }
+            $html .= '</tbody></table>';
             if ($p['fiqh'] === 'jafaria' || !$p['fiqh']) $html .= $say(t('Jafaria times are calculated; check your local imambargah.'));
             break;
 

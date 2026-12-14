@@ -411,6 +411,7 @@ If you did not ask for this, you can ignore this email.' => 'السلام علی
 
     // Mandi
     'Mandi rates' => 'منڈی کے نرخ',
+    'Prayer times' => 'نماز کے اوقات',
     'Prices must be positive numbers.' => 'قیمتیں مثبت اعداد میں ہونی چاہئیں۔',
     'Please choose a valid date.' => 'براہ کرم درست تاریخ منتخب کریں۔',
     'Lowest price cannot be more than highest price.' => 'کم سے کم قیمت زیادہ سے زیادہ قیمت سے بڑھ نہیں سکتی۔',

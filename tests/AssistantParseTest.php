@@ -69,6 +69,7 @@ class AssistantParseTest extends PHPUnit\Framework\TestCase
             'muharram hotel kept' => ['muharram hotel', ['intent' => 'listings', 'category' => 'hotel', 'terms' => 'muharram']],
             'shia masjid' => ['shia masjid', ['intent' => 'listings', 'category' => 'mosque']],
             'chicken rate still mandi' => ['chicken rate', ['intent' => 'mandi', 'item' => 'Chicken']],
+            'ies plural' => ['Pharmacies', ['intent' => 'listings', 'category' => 'pharmacy', 'terms' => '']],
             'mausam' => ['mausam kaisa hai', ['intent' => 'weather']],
             'urdu weather' => ['آج موسم', ['intent' => 'weather']],
             'our city weather' => ['dera ismail khan weather', ['intent' => 'weather']],
