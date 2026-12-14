@@ -139,7 +139,7 @@ function assistant_parse(string $q, bool $calendar = true): array
     // food words mean mandi only alone or with a price word: "chicken restaurant" is a restaurant search
     elseif (($item !== null || $priceWord) && ($cat === null || ($item !== null && $priceWord))) $out['intent'] = 'mandi';
     elseif ($prayer) $out['intent'] = 'prayer';
-    elseif ($weather) $out['intent'] = 'weather';
+    elseif ($weather) $out['intent'] = $out['terms'] === '' ? 'weather' : 'unknown'; // "weather in UK": we only know ours
     elseif ($jobs) $out['intent'] = 'jobs';
     elseif ($notices) $out['intent'] = 'notices';
     elseif (($days || $calWord) && $out['category'] === null && $out['terms'] === '') $out['intent'] = 'calendar';
