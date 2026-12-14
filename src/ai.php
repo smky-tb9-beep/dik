@@ -1,6 +1,6 @@
 <?php
 // Optional AI fallback (Cloudflare Workers AI REST) for questions the built-in assistant cannot answer.
-// Off unless AI_TOKEN is set. Only the question is sent, with phones and emails removed.
+// Off unless AI_TOKEN is set. Sent: the question (phones and emails removed) and matching public listings.
 
 /** Removes email addresses and phone-like digit runs before the question leaves the server. */
 function ai_scrub(string $q): string
@@ -39,20 +39,70 @@ function ai_answer(string $q, ?callable $request = null): ?string
         return $answer;
     }
     if ($request === null) return null;
+    $places = ai_context($q);
     $system = 'You help visitors of a city directory website for Dera Ismail Khan, Pakistan. '
         . 'Answer in the same language and script as the question (English, Urdu or Roman Urdu), in at most 4 short sentences. '
         . 'Never invent business names, phone numbers, addresses, prices, prayer times, Islamic dates or people. '
         . 'If the question needs that kind of data or you are not sure, say so and suggest using the site search.';
+    if ($places) {
+        $system .= "\nPlaces from our directory that may match (name | category | area | address | phone). "
+            . 'Mention only those that fit the question, with their details copied exactly; ignore the rest:';
+        foreach ($places as $b) {
+            $system .= "\n- " . implode(' | ', [$b['name'], category_label($b['category']), $b['area'] ?: '-', $b['address'] ?: '-', $b['phone'] ?: '-']);
+        }
+    }
     for ($try = 0; $try < 2; $try++) { // one retry: a bad answer (e.g. Hindi letters) is usually fine the second time
         if (!ai_count('calls')) return null; // today's cap reached
         $json = $request($system, $q);
         if ($json === null) return null; // HTTP failure: do not retry, the visitor is waiting
-        if (($text = ai_parse($json)) !== null) {
+        if (($text = ai_parse($json)) !== null && ai_phones_ok($text, $places)) {
             $db->prepare('REPLACE INTO ai_answers (q_hash, question, answer) VALUES (?, ?, ?)')->execute([$hash, mb_substr($q, 0, 300), $text]);
             return $text;
         }
     }
     return null;
+}
+
+/**
+ * Retrieval for the model: up to 5 approved listings sharing the most whole words (3+ letters, not stop words)
+ * with the question, in name, area, address or category.
+ * shortcut: LIKE prefilter + word scoring in PHP; move to FULLTEXT or embeddings if the logs show misses or it gets slow.
+ */
+function ai_context(string $q): array
+{
+    $stop = assistant_lexicon()['stop'];
+    $words = array_values(array_unique(array_filter(explode(' ', assistant_normalize($q)), function ($w) use ($stop) {
+        return mb_strlen($w) >= 3 && !in_array($w, $stop, true);
+    })));
+    if (!$words) return [];
+    $or = [];
+    $args = [];
+    foreach (array_slice($words, 0, 8) as $w) {
+        $or[] = '(name LIKE ? OR area LIKE ? OR address LIKE ? OR category LIKE ?)';
+        array_push($args, ...array_fill(0, 4, '%' . addcslashes($w, '\\%_') . '%'));
+    }
+    $rows = db()->prepare("SELECT id, name, category, area, address, phone FROM businesses WHERE status = 'approved' AND ("
+        . implode(' OR ', $or) . ') LIMIT 200');
+    $rows->execute($args);
+    $scored = [];
+    foreach ($rows->fetchAll() as $b) {
+        $text = assistant_normalize(implode(' ', [$b['name'], $b['area'], $b['address'], $b['category'], category_label($b['category'])]));
+        $score = count(array_filter($words, function ($w) use ($text) { return assistant_has($text, $w); }));
+        if ($score > 0) $scored[] = [$score, $b];
+    }
+    usort($scored, function ($a, $b) { return $b[0] <=> $a[0]; });
+    return array_column(array_slice($scored, 0, 5), 1);
+}
+
+/** Every phone-like number in $text must be one of the given listings' phones (compared by last 10 digits). */
+function ai_phones_ok(string $text, array $places): bool
+{
+    $known = array_map(function ($b) { return substr(preg_replace('/\D/', '', (string)$b['phone']), -10); }, $places);
+    preg_match_all('/\+?\d[\d\s\-]{6,}\d/u', $text, $m);
+    foreach ($m[0] as $n) {
+        if (!in_array(substr(preg_replace('/\D/', '', $n), -10), $known, true)) return false;
+    }
+    return true;
 }
 
 /** Adds one to today's (UTC) 'calls' or 'reused'. For 'calls', false once AI_DAILY_CAP is reached (atomic). */

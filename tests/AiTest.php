@@ -58,6 +58,28 @@ class AiTest extends TestCase
         $this->assertSame('x', ai_answer('anything new', $this->fakeAi('x', $calls)));
     }
 
+    public function test_matching_listings_are_given_to_the_model_unrelated_ones_are_not(): void
+    {
+        $this->makeBusiness(['name' => 'Kashmir Tyre Works', 'category' => 'mechanic', 'area' => 'Circular Road', 'phone' => '0300-1234567']);
+        $this->makeBusiness(['name' => 'Showroom Bakery', 'category' => 'bakery', 'area' => 'Saddar']);
+        $this->makeBusiness(['name' => 'Tyre Hidden', 'category' => 'mechanic', 'status' => 'pending']);
+        $system = '';
+        ai_answer('who fixes a tyre puncture', function ($s) use (&$system) { $system = $s; return ['result' => ['response' => 'ok']]; });
+        $this->assertStringContainsString('Kashmir Tyre Works', $system);
+        $this->assertStringContainsString('0300-1234567', $system);
+        $this->assertStringNotContainsString('Showroom', $system); // "who" is not a word of "Showroom"
+        $this->assertStringNotContainsString('Tyre Hidden', $system); // not approved
+    }
+
+    public function test_phone_numbers_in_the_answer_must_come_from_the_given_listings(): void
+    {
+        $this->makeBusiness(['name' => 'Kashmir Tyre Works', 'category' => 'mechanic', 'phone' => '0300-1234567']);
+        $calls = 0;
+        $this->assertNull(ai_answer('tyre puncture', $this->fakeAi('Call 0333 9999999.', $calls))); // made up
+        $this->assertSame(2, $calls);
+        $this->assertSame('Kashmir Tyre Works: +92 300 1234567', ai_answer('tyre repair', $this->fakeAi('Kashmir Tyre Works: +92 300 1234567', $calls)));
+    }
+
     public function test_rejected_answer_retried_once_and_both_calls_counted(): void
     {
         $calls = 0;
