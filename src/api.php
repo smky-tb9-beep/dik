@@ -322,7 +322,7 @@ function api_ask_structured(string $q, ?array $user, ?float $lat = null, ?float 
         $followups = assistant_followups($aiText !== null ? 'ai' : $a['intent'], $a['category'] ?? null, ai_detect_lang($q), $q, $cards);
     }
 
-    $localPlain = trim(preg_replace('/\s+/u', ' ', strip_tags(preg_replace('/<(li|p|br|hr)[^>]*>/i', "\n", (string)$a['html']))));
+    $localPlain = api_plain_text((string)$a['html']);
     $text = $aiText !== null
         ? (!$a['understood'] ? $aiText : trim($localPlain . "\n\n" . $aiText))
         : $localPlain;
@@ -335,6 +335,18 @@ function api_ask_structured(string $q, ?array $user, ?float $lat = null, ?float 
         'cards' => $cards,
         'followups' => array_values($followups),
     ];
+}
+
+/**
+ * Pure: assistant HTML -> text for the app's bubble (also read aloud), one line per paragraph or row. Listing rows are
+ * left out because the app shows them as cards, and so are paragraphs that are only a website link.
+ */
+function api_plain_text(string $html): string
+{
+    $html = preg_replace(['~<li [^>]*data-biz-id=.*?</li>~s', '~<p class="a-more"><a [^>]*>[^<]*</a></p>~'], '', $html);
+    $html = preg_replace(['~<(li|p|br|hr)\b[^>]*>~i', '~</(strong|span|a|b)>~i'], ["\n", ' '], $html);
+    $lines = array_map(function ($l) { return trim(preg_replace('/\s+/u', ' ', $l)); }, explode("\n", strip_tags($html)));
+    return html_entity_decode(implode("\n", array_filter($lines, 'strlen')), ENT_QUOTES, 'UTF-8');
 }
 
 function api_haversine_km(float $lat1, float $lng1, float $lat2, float $lng2): float

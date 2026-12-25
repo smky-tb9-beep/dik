@@ -142,4 +142,15 @@ final class ApiTest extends TestCase
             $this->assertSame($n, substr_count(file_get_contents(__DIR__ . "/../public/api/v1/$f.php"), 'api_rate_limit('), $f);
         }
     }
+
+    public function test_app_text_leaves_listings_to_the_cards(): void
+    {
+        $this->makeBusiness(['name' => "Al-Shifa & Sons Pharmacy", 'category' => 'pharmacy', 'area' => 'Saddar']);
+        $res = api_ask_structured('pharmacy', null);
+        $this->assertSame('I found 1 place:', $res['text']);
+        $this->assertCount(1, $res['cards']);
+        donor_save($this->makeUser('d@x.com'), ['blood_group' => 'O+', 'area' => 'City', 'phone' => '03001234567', 'available' => 1]);
+        $this->assertSame("Available O+ donors:\nO+ User \u{00B7} City\nLog in to see phone numbers.", api_ask_structured('O+ blood donor', null)['text']);
+        $this->assertSame("Tom & Jerry's", api_plain_text('<p>Tom &amp; Jerry&#039;s</p>'));
+    }
 }
