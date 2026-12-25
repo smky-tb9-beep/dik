@@ -56,7 +56,13 @@ function listing_search(?string $q, ?string $category, int $page = 1, int $perPa
     $where = ["status = 'approved'"];
     $args = [];
     $q = trim((string)$q);
-    if ($q !== '') {
+    // "heart doctor", "dil ka doctor", "dentist": by specialty, or nearly every doctor listing would match on "doctor"
+    $p = $q !== '' ? assistant_parse($q) : null;
+    $specialty = $p !== null && $p['intent'] === 'listings' ? $p['specialty'] : null;
+    if ($specialty !== null) {
+        $ids = specialty_ids($specialty, $p['terms']);
+        $where[] = $ids ? 'id IN (' . implode(',', $ids) . ')' : '0';
+    } elseif ($q !== '') {
         $words = preg_split('/\s+/u', $q, -1, PREG_SPLIT_NO_EMPTY);
         foreach (array_slice($words, 0, 6) as $w) {
             $variants = listing_word_variants($w);

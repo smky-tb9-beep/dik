@@ -673,5 +673,9 @@ If you did not ask for this, you can ignore this email.' => 'السلام علی
     'Enter your password to confirm' => 'تصدیق کے لیے اپنا پاس ورڈ لکھیں',
     'Delete my account for good' => 'میرا اکاؤنٹ ہمیشہ کے لیے حذف کریں',
     'to delete your account.' => 'تاکہ آپ اپنا اکاؤنٹ حذف کر سکیں۔',
+    'For a doctor, write the specialty: heart, skin, child…' => 'ڈاکٹر کے لیے شعبہ لکھیں: دل، جلد، بچے…',
+    'None found in {area}. These are elsewhere in D.I. Khan:' => '{area} میں کوئی نہیں ملا۔ ڈی آئی خان میں دوسری جگہ یہ ہیں:',
+    '{specialty}: none listed yet.' => '{specialty}: ابھی کوئی درج نہیں۔',
+    'You can ask at one of these hospitals:' => 'آپ ان ہسپتالوں میں سے کسی میں پوچھ سکتے ہیں:',
     'Last rated' => 'آخری رائے',
 ];

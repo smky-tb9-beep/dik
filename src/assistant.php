@@ -32,7 +32,7 @@ function assistant_find(string $text, array $words): ?string
 }
 
 /**
- * Pure: question -> ['intent', 'category', 'blood_group', 'item', 'terms'].
+ * Pure: question -> ['intent', 'category', 'specialty', 'blood_group', 'item', 'terms'].
  * intent: listings | donors | mandi | prayer | calendar | weather | jobs | notices | unknown.
  * fiqh: hanafi | jafaria | ahle_hadith | null. days: Islamic day keys ("month-day") asked about.
  */
@@ -40,7 +40,9 @@ function assistant_parse(string $q, bool $calendar = true): array
 {
     $lex = assistant_lexicon();
     $text = assistant_normalize($q);
-    $out = ['intent' => 'unknown', 'category' => null, 'alt_category' => null, 'blood_group' => null, 'item' => null, 'terms' => '', 'fiqh' => null, 'days' => [], 'also_calendar' => false];
+    $out = ['intent' => 'unknown', 'category' => null, 'specialty' => null, 'alt_category' => null, 'blood_group' => null, 'item' => null, 'terms' => '', 'fiqh' => null, 'days' => [], 'also_calendar' => false];
+
+    $specialty = specialty_find($text); // before mandi items: "sugar ka doctor" is not about sugar
 
     // Blood group candidate: "o+", "b-ve", "ab +", "a positive", or Urdu "او پازیٹو". Accepted further down
     // only with a donor word or when no business category was asked for ("a+ grade school" is a school).
@@ -128,6 +130,8 @@ function assistant_parse(string $q, bool $calendar = true): array
             }
         }
     }
+    // "cardiologist", "skin specialist": a doctor without the word doctor
+    if (!$best && $specialty !== null && specialty_is_title($text)) $best = ['doctor', ''];
     // Fuzzy typo fallback for English/Roman Urdu categories (e.g. "hospitl", "farmecy", "doctr", "resturant")
     if (!$best) {
         foreach (explode(' ', $text) as $tok) {
@@ -146,7 +150,11 @@ function assistant_parse(string $q, bool $calendar = true): array
     }
     if ($best) {
         $out['category'] = $best[0];
-        $text = assistant_remove($text, $best[1]);
+        if ($best[1] !== '') $text = assistant_remove($text, $best[1]);
+        if ($specialty !== null && in_array($best[0], ['doctor', 'hospital'], true)) {
+            $out['specialty'] = $specialty;
+            $text = specialty_strip($text, $specialty);
+        }
         foreach ($lex['categories'] as $cat => $syn) {   // "pharmacy and doctor": offer the second one, don't search for it
             if ($cat === $best[0]) continue;
             $w = assistant_find($text, $syn);
@@ -517,9 +525,30 @@ function assistant_answer(string $q, ?array $user, bool $allowMulti = true, ?flo
             $wantsOpen = (bool)preg_match('/(?<![\p{L}\p{N}])(?:open\s+now|open\s+right\s+now|khula|khuli|کھلا|کھلی)(?![\p{L}\p{N}])/iu', $normQ);
             $hasGps = $lat !== null && $lng !== null && abs($lat) <= 90 && abs($lng) <= 180;
             $useGps = $hasGps && $p['terms'] === '' && $cat !== null;
-            $r = $useGps
-                ? listing_search(null, $cat, 1, $wantsOpen ? 20 : 5, $lat, $lng)
-                : listing_search($p['terms'], $cat, 1, $wantsOpen ? 20 : 5);
+            $spec = $p['specialty'];
+            if ($spec !== null) {
+                $useGps = $hasGps;
+                $per = $wantsOpen ? 20 : 5;
+                $r = listing_search($q, null, 1, $per, $useGps ? $lat : null, $useGps ? $lng : null);
+                if ($r['total'] === 0 && $p['terms'] !== '') { // none in that area: all in the city
+                    $r = listing_search(specialty_label($spec), null, 1, $per, $useGps ? $lat : null, $useGps ? $lng : null);
+                    $area = assistant_detect_area($q, lang());
+                    if ($r['total'] > 0 && $area !== null) $html .= $say(t('None found in {area}. These are elsewhere in D.I. Khan:', ['area' => $area]));
+                }
+                if ($r['total'] === 0) {
+                    $html .= $say(t('{specialty}: none listed yet.', ['specialty' => specialty_label($spec)]));
+                    if ($hospitals = specialty_fallback_hospitals()) {
+                        $html .= $say(t('You can ask at one of these hospitals:'))
+                            . '<ul class="list">' . implode('', array_map(function ($b) { return assistant_card($b, 'hospital'); }, assistant_attach_distances($hospitals, $p['terms'], $lat, $lng))) . '</ul>';
+                    }
+                    $html .= assistant_more('add.php', t('Know a place? Add it to the directory'));
+                    break;
+                }
+            } else {
+                $r = $useGps
+                    ? listing_search(null, $cat, 1, $wantsOpen ? 20 : 5, $lat, $lng)
+                    : listing_search($p['terms'], $cat, 1, $wantsOpen ? 20 : 5);
+            }
             if ($wantsOpen && $r['items']) {
                 $openItems = array_values(array_filter($r['items'], function ($x) { return assistant_is_open_now($x['hours'] ?? null) === true; }));
                 if ($openItems) {
@@ -529,7 +558,7 @@ function assistant_answer(string $q, ?array $user, bool $allowMulti = true, ?flo
                     $r['items'] = array_slice($r['items'], 0, 5);
                 }
             }
-            $query = array_filter(['q' => $p['terms'], 'category' => $cat] + ($useGps ? ['lat' => $lat, 'lng' => $lng] : []));
+            $query = array_filter(($spec !== null ? ['q' => specialty_label($spec)] : ['q' => $p['terms'], 'category' => $cat]) + ($useGps ? ['lat' => $lat, 'lng' => $lng] : []));
             // Procedural questions (e.g. "how to apply for domicile at dc office") with no exact listing match should go to the AI
             // rather than dumping unrelated places from a generic category fallback.
             $isProcedural = (bool)preg_match('/(?<![\p{L}\p{N}])(?:how\s+to|apply|renew|renewal|procedure|process|tarika|tareeqa|kaise|banwana|banwane|کیسے|طریقہ)(?![\p{L}\p{N}])/iu', assistant_normalize($q));
@@ -589,7 +618,8 @@ function assistant_answer(string $q, ?array $user, bool $allowMulti = true, ?flo
                 break;
             }
             if ($html === '') $html .= $say(t($r['total'] === 1 ? 'I found {n} place:' : 'I found {n} places:', ['n' => $r['total']]));
-            $r['items'] = assistant_attach_distances($r['items'], $q, $lat, $lng);
+            // a specialty word is no place: "cancer hospital" must not be measured from the cancer hospital
+            $r['items'] = assistant_attach_distances($r['items'], $spec !== null ? $p['terms'] : $q, $lat, $lng);
             $html .= '<ul class="list">' . implode('', array_map(function ($b) use ($query) { return assistant_card($b, $query['category'] ?? null); }, $r['items'])) . '</ul>';
             $html .= assistant_more('directory.php?' . http_build_query($query), $r['total'] > 5 ? t('See all {n}', ['n' => $r['total']]) : t('Open in directory'));
             if ($p['alt_category']) {

@@ -69,7 +69,7 @@ function assistant_lexicon(): array
         ],
         // words that carry no meaning for search
         'stop' => ['pe', 'in', 'at', 'near', 'me', 'my', 'nearby', 'the', 'a', 'an', 'is', 'are', 'of', 'for', 'to', 'and', 'or', 'where', 'what',
-            'when', 'which', 'any', 'some', 'need', 'want', 'find', 'show', 'please', 'plz', 'today', 'now', 'open', 'best', 'good', 'shop',
+            'acha', 'achha', 'achay', 'achi', 'mujhe', 'اچھا', 'اچھے', 'اچھی', 'when', 'which', 'any', 'some', 'need', 'want', 'find', 'show', 'please', 'plz', 'today', 'now', 'open', 'best', 'good', 'shop',
             'tell', 'give', 'also', 'available', 'avalble', 'availble', 'much', 'cost', 'list', 'about', 'can', 'you', 'your',
             'store', 'dukan', 'ka', 'ki', 'ke', 'ko', 'hai', 'hain', 'kahan', 'kidhar', 'kya', 'kab', 'kaun', 'kon', 'kaisa', 'kaise', 'mein',
             'main', 'aaj', 'abhi', 'chahiye', 'chaiye', 'koi', 'waqt', 'time', 'timing', 'tak', 'band', 'batao', 'bataen', 'hy', 'he',

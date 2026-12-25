@@ -29,7 +29,7 @@ layout_header(t('My businesses'), 'narrow');
       <label><?= e(t('Phone')) ?> <input type="tel" dir="ltr" name="phone" required maxlength="30" value="<?= e($b['phone']) ?>"></label>
       <label><?= e(t('Address')) ?> <input name="address" maxlength="255" value="<?= e($b['address']) ?>"></label>
       <label><?= e(t('Opening hours')) ?> <input name="hours" maxlength="255" value="<?= e($b['hours']) ?>"></label>
-      <label><?= e(t('Description')) ?> <textarea name="description" maxlength="2000" rows="3"><?= e($b['description']) ?></textarea></label>
+      <label><?= e(t('Description')) ?> <textarea name="description" placeholder="<?= e(t('For a doctor, write the specialty: heart, skin, child…')) ?>" maxlength="2000" rows="3"><?= e($b['description']) ?></textarea></label>
       <button><?= e(t('Save')) ?></button>
     </form>
   </section>

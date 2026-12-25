@@ -41,7 +41,7 @@ layout_header(t('Add your business'), 'narrow');
   <label><?= e(t('Phone')) ?> <input type="tel" dir="ltr" name="phone" required maxlength="30" value="<?= $v('phone') ?>" placeholder="03XX-XXXXXXX"></label>
   <label><?= e(t('Address')) ?> <input name="address" maxlength="255" value="<?= $v('address') ?>"></label>
   <label><?= e(t('Opening hours')) ?> <input name="hours" maxlength="255" value="<?= $v('hours') ?>" placeholder="<?= e(t('Mon–Sat 9am–9pm')) ?>"></label>
-  <label><?= e(t('Short description')) ?> <textarea name="description" maxlength="2000" rows="3"><?= $v('description') ?></textarea></label>
+  <label><?= e(t('Short description')) ?> <textarea name="description" placeholder="<?= e(t('For a doctor, write the specialty: heart, skin, child…')) ?>" maxlength="2000" rows="3"><?= $v('description') ?></textarea></label>
   <fieldset>
     <legend><?= e(t('Location (optional)')) ?></legend>
     <input name="lat" id="lat" dir="ltr" placeholder="<?= e(t('Latitude')) ?>" value="<?= $v('lat') ?>" aria-label="<?= e(t('Latitude')) ?>">

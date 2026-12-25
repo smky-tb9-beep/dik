@@ -58,7 +58,7 @@ if ($editId) {
   <label><?= e(t('Phone')) ?> <input type="tel" dir="ltr" name="phone" maxlength="30" value="<?= $v('phone') ?>"></label>
   <label><?= e(t('Address')) ?> <input name="address" maxlength="255" value="<?= $v('address') ?>"></label>
   <label><?= e(t('Opening hours')) ?> <input name="hours" maxlength="255" value="<?= $v('hours') ?>"></label>
-  <label><?= e(t('Description')) ?> <textarea name="description" maxlength="2000" rows="3"><?= $v('description') ?></textarea></label>
+  <label><?= e(t('Description')) ?> <textarea name="description" placeholder="<?= e(t('For a doctor, write the specialty: heart, skin, child…')) ?>" maxlength="2000" rows="3"><?= $v('description') ?></textarea></label>
   <label><?= e(t('Latitude')) ?> <input dir="ltr" name="lat" inputmode="decimal" value="<?= $v('lat') ?>"></label>
   <label><?= e(t('Longitude')) ?> <input dir="ltr" name="lng" inputmode="decimal" value="<?= $v('lng') ?>"></label>
   <button><?= e(t('Save')) ?></button>

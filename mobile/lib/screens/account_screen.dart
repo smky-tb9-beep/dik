@@ -381,6 +381,7 @@ class _AccountScreenState extends State<AccountScreen> {
     final phoneCtrl = TextEditingController();
     final addressCtrl = TextEditingController();
     final hoursCtrl = TextEditingController();
+    final descCtrl = TextEditingController();
     String selectedCat = widget.categories.isNotEmpty
         ? widget.categories.first['slug'].toString()
         : 'grocery';
@@ -456,6 +457,16 @@ class _AccountScreenState extends State<AccountScreen> {
                   controller: hoursCtrl,
                   decoration: InputDecoration(labelText: ur ? 'اوقات (اختیاری)' : 'Hours (optional)'),
                 ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: descCtrl,
+                  decoration: InputDecoration(
+                    labelText: ur ? 'تفصیل (اختیاری)' : 'Description (optional)',
+                    hintText: ur
+                        ? 'ڈاکٹر کے لیے شعبہ لکھیں: دل، جلد، بچے…'
+                        : 'For a doctor, write the specialty: heart, skin, child…',
+                  ),
+                ),
                 const SizedBox(height: 12),
                 Row(
                   children: [
@@ -521,6 +532,7 @@ class _AccountScreenState extends State<AccountScreen> {
                               phone: phoneCtrl.text.trim(),
                               address: addressCtrl.text.trim(),
                               hours: hoursCtrl.text.trim(),
+                              description: descCtrl.text.trim(),
                               proofImagePath: photo!.path,
                             );
                             if (ctx.mounted) Navigator.pop(ctx);
