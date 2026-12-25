@@ -18,6 +18,7 @@ if (!assistant_rate_ok(session_id(), $_SERVER['REMOTE_ADDR'] ?? '')) {
 }
 $lat = isset($_POST['lat']) && is_numeric($_POST['lat']) ? (float)$_POST['lat'] : null;
 $lng = isset($_POST['lng']) && is_numeric($_POST['lng']) ? (float)$_POST['lng'] : null;
+[$lat, $lng, $farKm] = visitor_location($lat, $lng);
 $a = assistant_answer($q, current_user(), true, $lat, $lng);
 $history = is_array($_SESSION['ask_history'] ?? null) ? $_SESSION['ask_history'] : [];
 $unanswered = $a['unanswered'] ?? [];
@@ -45,6 +46,9 @@ if (!$a['understood']) {
     if ($ai !== null) {
         $a['html'] .= '<hr class="a-sep">' . $renderAi($ai);
     }
+}
+if ($a['intent'] !== 'out_of_scope' && ($note = near_note($q, $lat, $farKm, $a['understood'] && strpos($a['html'], 'data-biz-id') !== false)) !== null) {
+    $a['html'] = '<p dir="auto">' . e($note) . '</p>' . $a['html'];
 }
 assistant_log($q, $a['intent'], $a['understood'], $ai !== null); // AI answers still count as unanswered, so the admin keeps teaching the lexicon
 // Append contextual one-tap follow-up chips when not already showing fallback example chips

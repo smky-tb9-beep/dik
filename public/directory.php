@@ -6,7 +6,8 @@ $cat = $cat !== null && category_exists($cat) ? $cat : null;
 $page = max(1, (int)($_GET['page'] ?? 1));
 $lat = isset($_GET['lat']) && is_numeric($_GET['lat']) ? (float)$_GET['lat'] : null;
 $lng = isset($_GET['lng']) && is_numeric($_GET['lng']) ? (float)$_GET['lng'] : null;
-$near = $lat !== null && $lng !== null && abs($lat) <= 90 && abs($lng) <= 180;
+[$lat, $lng, $farKm] = visitor_location($lat, $lng);
+$near = $lat !== null;
 $r = listing_search($q, $cat, $page, 20, $near ? $lat : null, $near ? $lng : null);
 $pages = (int)ceil($r['total'] / 20);
 $counts = listing_category_counts();
@@ -17,6 +18,7 @@ layout_header($cat ? category_label($cat) : t('Directory'));
 <div class="page-head" data-live="head">
   <h1><?= e($cat ? category_label($cat) : t('Directory')) ?></h1>
   <p role="status"><?= e(t($r['total'] === 1 ? '{n} result' : '{n} results', ['n' => $r['total']])) ?><?= $q !== '' ? ' · ' . e(t('for “{q}”', ['q' => $q])) : '' ?><?= $near ? ' · ' . e(t('Sorted by distance')) : '' ?></p>
+  <?php if ($farKm !== null): ?><p><?= e(far_note($farKm)) ?></p><?php endif; ?>
 </div>
 <form class="search" method="get" role="search" data-live-search>
   <?php if ($cat): ?><input type="hidden" name="category" value="<?= e($cat) ?>"><?php endif; ?>

@@ -9,7 +9,7 @@
   var busy = false, orb = dlg.querySelector('.orb'), speaking = null, cachedCoords = null;
 
   function getCoordsIfNeeded(q, cb) {
-    if (!/\b(near me|nearby|nearest|closest|qareeb|qarib|kareeb)\b|قریب|نزدیک/i.test(q) || !navigator.geolocation) return cb(null);
+    if (!/\b(near\w{0,3} me|around me|nearby|nearest|closest|qareeb|qarib|kareeb|nazdeek|mere paas)\b|قریب|نزدیک|میرے پاس/i.test(q) || !navigator.geolocation) return cb(null);
     if (cachedCoords) return cb(cachedCoords);
     var done = false, timer = setTimeout(function () { if (!done) { done = true; cb(null); } }, 2500);
     navigator.geolocation.getCurrentPosition(

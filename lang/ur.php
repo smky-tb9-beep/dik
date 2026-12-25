@@ -59,6 +59,8 @@ return [
     'Get the Android app' => 'اینڈرائیڈ ایپ حاصل کریں',
     'Directory, prayer times and Ask DIS on your phone. If Android asks, allow installs from your browser.' => 'ڈائریکٹری، نماز کے اوقات اور DIS سے سوال، سب آپ کے فون پر۔ اگر اینڈرائیڈ پوچھے تو اپنے براؤزر سے انسٹال کی اجازت دیں۔',
     'We do not have ratings yet, so these are not in order of quality.' => 'ہمارے پاس ابھی ریٹنگ موجود نہیں، اس لیے یہ فہرست معیار کے لحاظ سے نہیں ہے۔',
+    'You are about {n} km from D.I. Khan. We only cover D.I. Khan, so these places are there, not near you.' => 'آپ ڈی آئی خان سے تقریباً {n} کلومیٹر دور ہیں۔ ہم صرف ڈی آئی خان کی معلومات دیتے ہیں، اس لیے یہ جگہیں وہاں کی ہیں، آپ کے قریب کی نہیں۔',
+    'I do not have your location, so distances are from the city centre. Turn on location to see the nearest first.' => 'مجھے آپ کی لوکیشن معلوم نہیں، اس لیے فاصلے شہر کے مرکز سے ہیں۔ قریب ترین جگہیں پہلے دیکھنے کے لیے لوکیشن آن کریں۔',
     'Download app' => 'ایپ ڈاؤن لوڈ کریں',
     'Our team checks every new business before it is published.' => 'ہماری ٹیم ہر نیا کاروبار شائع کرنے سے پہلے جانچتی ہے۔',
     'Business name' => 'کاروبار کا نام',

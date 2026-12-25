@@ -279,6 +279,7 @@ function api_bootstrap_data(bool $includeRemote = true): array
 /** Structured Ask DIS reply for mobile clients (plain text + native cards + follow-up chips). */
 function api_ask_structured(string $q, ?array $user, ?float $lat = null, ?float $lng = null, array $history = []): array
 {
+    [$lat, $lng, $farKm] = visitor_location($lat, $lng);
     $a = assistant_answer($q, $user, true, $lat, $lng);
     $unanswered = $a['unanswered'] ?? [];
     $aiText = null;
@@ -326,6 +327,9 @@ function api_ask_structured(string $q, ?array $user, ?float $lat = null, ?float 
     $text = $aiText !== null
         ? (!$a['understood'] ? $aiText : trim($localPlain . "\n\n" . $aiText))
         : $localPlain;
+    if ($a['intent'] !== 'out_of_scope' && ($note = near_note($q, $lat, $farKm, $a['understood'] && $cards)) !== null) {
+        $text = trim($note . "\n\n" . $text);
+    }
 
     return [
         'text' => $text,
