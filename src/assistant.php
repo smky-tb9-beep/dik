@@ -618,6 +618,9 @@ function assistant_answer(string $q, ?array $user, bool $allowMulti = true, ?flo
                 break;
             }
             if ($html === '') $html .= $say(t($r['total'] === 1 ? 'I found {n} place:' : 'I found {n} places:', ['n' => $r['total']]));
+            if (preg_match('/(?<![\p{L}])(?:rated|ratings?|reviews?|ریٹڈ|ریٹنگ)(?![\p{L}])/u', $normQ)) {
+                $html .= $say(t('We do not have ratings yet, so these are not in order of quality.'));
+            }
             // a specialty word is no place: "cancer hospital" must not be measured from the cancer hospital
             $r['items'] = assistant_attach_distances($r['items'], $spec !== null ? $p['terms'] : $q, $lat, $lng);
             $html .= '<ul class="list">' . implode('', array_map(function ($b) use ($query) { return assistant_card($b, $query['category'] ?? null); }, $r['items'])) . '</ul>';

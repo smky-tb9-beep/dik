@@ -71,6 +71,13 @@ class AiTest extends TestCase
         $this->assertStringNotContainsString('Tyre Hidden', $system); // not approved
     }
 
+    public function test_urdu_question_gets_places_of_the_category_it_names(): void
+    {
+        $this->makeBusiness(['name' => 'City Hospital', 'category' => 'hospital']);
+        $this->makeBusiness(['name' => 'Best Shoes', 'category' => 'clothing']);
+        $this->assertSame(['City Hospital'], array_column(ai_context('والدہ کو ہسپتال لے جانا ہے رہنمائی فرمائیں'), 'name'));
+    }
+
     public function test_phone_numbers_in_the_answer_must_come_from_the_given_listings(): void
     {
         $this->makeBusiness(['name' => 'Kashmir Tyre Works', 'category' => 'mechanic', 'phone' => '0300-1234567']);

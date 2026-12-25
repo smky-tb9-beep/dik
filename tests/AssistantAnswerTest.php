@@ -17,6 +17,30 @@ class AssistantAnswerTest extends TestCase
         $this->assertStringContainsString('directory.php?', $a['html']);
     }
 
+    /** Reported 2026-12-25: long everyday questions skipped the listings and the AI said it was "not allowed" to help. */
+    public function test_long_everyday_questions_still_list_places(): void
+    {
+        $this->makeBusiness(['name' => 'City Hospital', 'category' => 'hospital', 'area' => 'Saddar']);
+        $this->makeBusiness(['name' => 'City School', 'category' => 'school', 'area' => 'Saddar']);
+        foreach ([
+            'مجھے یہ بتاؤ کہ میرے قریب ابھی ہسپتال کون سا موجود ہے جو کہ بہت اچھے ریٹڈ ہوتے ہیں۔' => 'City Hospital',
+            'mujhe batao mere qareeb abhi konsa hospital mojood hai jo bohat ache rated hote hain' => 'City Hospital',
+            'tell me which highly rated hospital is available near me right now' => 'City Hospital',
+            'بچوں کے لیے اچھا سکول بتا دیں' => 'City School',
+        ] as $q => $name) {
+            $a = assistant_answer($q, null);
+            $this->assertTrue($a['understood'], $q);
+            $this->assertStringContainsString($name, $a['html'], $q);
+        }
+    }
+
+    public function test_rating_questions_say_we_have_no_ratings(): void
+    {
+        $this->makeBusiness(['name' => 'City Hospital', 'category' => 'hospital']);
+        $this->assertStringContainsString('do not have ratings', assistant_answer('top rated hospital', null)['html']);
+        $this->assertStringNotContainsString('do not have ratings', assistant_answer('hospital', null)['html']);
+    }
+
     public function test_area_with_no_match_falls_back_to_whole_category(): void
     {
         $this->makeBusiness(['name' => 'City Pharmacy', 'category' => 'pharmacy', 'area' => 'Saddar']);

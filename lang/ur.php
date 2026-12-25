@@ -58,6 +58,7 @@ return [
     'Add your business' => 'اپنا کاروبار شامل کریں',
     'Get the Android app' => 'اینڈرائیڈ ایپ حاصل کریں',
     'Directory, prayer times and Ask DIS on your phone. If Android asks, allow installs from your browser.' => 'ڈائریکٹری، نماز کے اوقات اور DIS سے سوال، سب آپ کے فون پر۔ اگر اینڈرائیڈ پوچھے تو اپنے براؤزر سے انسٹال کی اجازت دیں۔',
+    'We do not have ratings yet, so these are not in order of quality.' => 'ہمارے پاس ابھی ریٹنگ موجود نہیں، اس لیے یہ فہرست معیار کے لحاظ سے نہیں ہے۔',
     'Download app' => 'ایپ ڈاؤن لوڈ کریں',
     'Our team checks every new business before it is published.' => 'ہماری ٹیم ہر نیا کاروبار شائع کرنے سے پہلے جانچتی ہے۔',
     'Business name' => 'کاروبار کا نام',

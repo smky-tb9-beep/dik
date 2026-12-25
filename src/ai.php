@@ -455,6 +455,10 @@ function ai_context(string $q, array $history = []): array
             $scored[] = [$score, $matchedWords, $b];
         }
     }
+    if (!$scored) { // names are mostly in English, so an Urdu question matches no text: use the category it names
+        $cat = assistant_parse($q)['category'];
+        return $cat !== null ? listing_search(null, $cat, 1, 3)['items'] : [];
+    }
     usort($scored, function ($a, $b) { return ($b[0] <=> $a[0]) ?: ($b[1] <=> $a[1]); });
     return array_column(array_slice($scored, 0, 3), 2);
 }

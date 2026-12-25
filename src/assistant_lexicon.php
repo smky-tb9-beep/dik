@@ -79,7 +79,12 @@ function assistant_lexicon(): array
             // the city itself: every place here is in it, so these never narrow a search
             'dera', 'ismail', 'khan', 'di', 'dik', 'd', 'i', 'ڈیرہ', 'اسماعیل', 'خان', 'ڈی', 'آئی',
             // "nearest" words (spoken questions use them a lot)
-            'سب', 'سے', 'sab', 'se', 'nearest', 'closest', 'next', 'اگلی', 'اگلا'],
+            'سب', 'سے', 'sab', 'se', 'nearest', 'closest', 'next', 'اگلی', 'اگلا',
+            // filler in long spoken questions; left in, they were searched as if they were a place name
+            'rated', 'rating', 'ratings', 'highly', 'highest', 'right', 'suggest', 'recommend', 'mere', 'meri', 'mera', 'qareeb', 'qarib', 'kareeb', 'konsa', 'konsi', 'kaunsa', 'kaunsi', 'jo', 'bohat', 'bohot', 'bahut',
+            'mojood', 'maujood', 'hota', 'hoti', 'hote', 'sa', 'liye', 'sath', 'saath', 'jahan', 'khula', 'khuli', 'khule', 'bata', 'dein', 'acchi', 'ache',
+            'موجود', 'جو', 'بہت', 'ریٹڈ', 'ریٹنگ', 'ہوتا', 'ہوتی', 'ہوتے', 'بہترین', 'لیے', 'لئے', 'بتا', 'دیں', 'کھلا', 'کھلی', 'کھلے', 'ہوا', 'ہوئی', 'ہوئے', 'ساتھ', 'جہاں',
+            'قریبی', 'نزدیک', 'نزدیکی', 'چاہئے'],
         // Urdu blood group words: letter + sign
         'blood_letters' => ['اے بی' => 'AB', 'اے' => 'A', 'بی' => 'B', 'او' => 'O'],
         'blood_signs' => ['پازیٹو' => '+', 'پوزیٹو' => '+', 'پازیٹیو' => '+', 'پوزیٹیو' => '+', 'نیگیٹو' => '-', 'نیگیٹیو' => '-', 'نیگٹو' => '-'],
