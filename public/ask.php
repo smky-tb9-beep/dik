@@ -47,12 +47,12 @@ if (!$a['understood']) {
         $a['html'] .= '<hr class="a-sep">' . $renderAi($ai);
     }
 }
-if ($a['intent'] !== 'out_of_scope' && ($note = near_note($q, $lat, $farKm, $a['understood'] && strpos($a['html'], 'data-biz-id') !== false)) !== null) {
+if (!in_array($a['intent'], ['out_of_scope', 'urgent'], true) && ($note = near_note($q, $lat, $farKm, $a['understood'] && strpos($a['html'], 'data-biz-id') !== false)) !== null) {
     $a['html'] = '<p dir="auto">' . e($note) . '</p>' . $a['html'];
 }
 assistant_log($q, $a['intent'], $a['understood'], $ai !== null); // AI answers still count as unanswered, so the admin keeps teaching the lexicon
 // Append contextual one-tap follow-up chips when not already showing fallback example chips
-if ($a['intent'] !== 'out_of_scope' && strpos($a['html'], 'a-examples') === false) {
+if (!in_array($a['intent'], ['out_of_scope', 'urgent'], true) && strpos($a['html'], 'a-examples') === false) {
     $chips = assistant_followups($ai !== null ? 'ai' : $a['intent'], $a['category'] ?? null, ai_detect_lang($q), $q, $aiCards);
     if ($chips) {
         $a['html'] .= '<div class="a-examples a-followups">' . implode('', array_map(function ($x) {

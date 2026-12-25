@@ -39,7 +39,7 @@ function assistant_find(string $text, array $words): ?string
 function assistant_parse(string $q, bool $calendar = true): array
 {
     $lex = assistant_lexicon();
-    $text = assistant_normalize($q);
+    $text = assistant_alias(assistant_normalize($q));
     $out = ['intent' => 'unknown', 'category' => null, 'specialty' => null, 'alt_category' => null, 'blood_group' => null, 'item' => null, 'terms' => '', 'fiqh' => null, 'days' => [], 'also_calendar' => false];
 
     $specialty = specialty_find($text); // before mandi items: "sugar ka doctor" is not about sugar
@@ -337,7 +337,7 @@ function assistant_is_open_now(?string $hours, ?int $nowTs = null): ?bool
         return $hr * 60 + $min;
     };
     $start = $toMin((int)$m[1], (int)($m[2] ?: 0), $m[3] !== '' ? strtolower($m[3]) : null);
-    $end = $toMin((int)$m[4], (int)($m[5] ?: 0), $m[6] !== '' ? strtolower($m[6]) : null);
+    $end = $toMin((int)$m[4], (int)($m[5] ?: 0), ($m[6] ?? '') !== '' ? strtolower($m[6]) : null);
     $ts = $nowTs ?? time();
     $cur = (int)date('G', $ts) * 60 + (int)date('i', $ts);
     if ($end >= $start) return $cur >= $start && $cur <= $end;
@@ -471,6 +471,13 @@ function assistant_followups(string $intent, ?string $category = null, string $l
  */
 function assistant_answer(string $q, ?array $user, bool $allowMulti = true, ?float $lat = null, ?float $lng = null): array
 {
+    if ($allowMulti && ($urgent = urgent_kind($q)) !== null) {
+        $html = urgent_html($urgent, ai_detect_lang($q));
+        if ($urgent === 'medical' && $lat !== null && $lng !== null) { // only with a real location: a far hospital wastes time
+            $html .= '<ul class="list">' . implode('', array_map(function ($b) { return assistant_card($b, 'hospital'); }, listing_search(null, 'hospital', 1, 3, $lat, $lng)['items'])) . '</ul>';
+        }
+        return ['intent' => 'urgent', 'category' => null, 'understood' => true, 'html' => $html];
+    }
     if ($allowMulti && function_exists('ai_scope_refusal') && ($refusal = ai_scope_refusal($q)) !== null) {
         return ['intent' => 'out_of_scope', 'category' => null, 'understood' => true, 'html' => '<p dir="auto">' . e($refusal) . '</p>'];
     }
@@ -484,6 +491,14 @@ function assistant_answer(string $q, ?array $user, bool $allowMulti = true, ?flo
     }
     if ($allowMulti) {
         $clauses = assistant_split_clauses($q);
+        // "pharmacy, bank and passport": leave it to the multi-part answer below
+        $others = count($clauses) < 2 ? [] : array_filter($clauses, function ($c) {
+            $cp = assistant_parse($c);
+            return faq_answer($c) === null && ($cp['category'] !== null || in_array($cp['intent'], ['donors', 'mandi', 'prayer', 'weather', 'jobs'], true));
+        });
+        if (!$others && ($faq = faq_answer($q)) !== null) {
+            return ['intent' => 'faq', 'category' => null, 'understood' => true, 'html' => '<p dir="auto">' . nl2br(e($faq)) . '</p>'];
+        }
         if (count($clauses) >= 2) {
             $parts = [];
             $seenIntents = [];
@@ -618,8 +633,8 @@ function assistant_answer(string $q, ?array $user, bool $allowMulti = true, ?flo
                 break;
             }
             if ($html === '') $html .= $say(t($r['total'] === 1 ? 'I found {n} place:' : 'I found {n} places:', ['n' => $r['total']]));
-            if (preg_match('/(?<![\p{L}])(?:rated|ratings?|reviews?|ریٹڈ|ریٹنگ)(?![\p{L}])/u', $normQ)) {
-                $html .= $say(t('We do not have ratings yet, so these are not in order of quality.'));
+            if (preg_match('/(?<![\p{L}])(?:rated|ratings?|reviews?|cheap|cheapest|sast[aie]|rupees|rs|ریٹڈ|ریٹنگ|سست[ایے]|روپے)(?![\p{L}])/u', $normQ)) {
+                $html .= $say(t('We do not have ratings or prices yet, so these are in no special order.'));
             }
             // a specialty word is no place: "cancer hospital" must not be measured from the cancer hospital
             $r['items'] = assistant_attach_distances($r['items'], $spec !== null ? $p['terms'] : $q, $lat, $lng);

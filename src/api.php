@@ -319,7 +319,7 @@ function api_ask_structured(string $q, ?array $user, ?float $lat = null, ?float 
     assistant_log($q, $a['intent'], $a['understood'], $aiText !== null);
 
     $followups = [];
-    if ($a['intent'] !== 'out_of_scope') {
+    if (!in_array($a['intent'], ['out_of_scope', 'urgent'], true)) {
         $followups = assistant_followups($aiText !== null ? 'ai' : $a['intent'], $a['category'] ?? null, ai_detect_lang($q), $q, $cards);
     }
 
@@ -327,7 +327,7 @@ function api_ask_structured(string $q, ?array $user, ?float $lat = null, ?float 
     $text = $aiText !== null
         ? (!$a['understood'] ? $aiText : trim($localPlain . "\n\n" . $aiText))
         : $localPlain;
-    if ($a['intent'] !== 'out_of_scope' && ($note = near_note($q, $lat, $farKm, $a['understood'] && $cards)) !== null) {
+    if (!in_array($a['intent'], ['out_of_scope', 'urgent'], true) && ($note = near_note($q, $lat, $farKm, $a['understood'] && $cards)) !== null) {
         $text = trim($note . "\n\n" . $text);
     }
 
@@ -348,8 +348,8 @@ function api_ask_structured(string $q, ?array $user, ?float $lat = null, ?float 
 function api_plain_text(string $html): string
 {
     $html = preg_replace(['~<li [^>]*data-biz-id=.*?</li>~s', '~<p class="a-more"><a [^>]*>[^<]*</a></p>~'], '', $html);
-    $html = preg_replace(['~<(li|p|br|hr)\b[^>]*>~i', '~</(strong|span|a|b)>~i'], ["\n", ' '], $html);
-    $lines = array_map(function ($l) { return trim(preg_replace('/\s+/u', ' ', $l)); }, explode("\n", strip_tags($html)));
+    $html = preg_replace(['~<(li|p|br|hr|tr)\b[^>]*>~i', '~</(strong|span|a|b|td|th)>~i'], ["\n", ' '], $html);
+    $lines = array_map(function ($l) { return trim(preg_replace(['/\s+/u', '/ (?=[.,،۔])/u'], [' ', ''], $l)); }, explode("\n", strip_tags($html)));
     return html_entity_decode(implode("\n", array_filter($lines, 'strlen')), ENT_QUOTES, 'UTF-8');
 }
 

@@ -35,6 +35,8 @@ function listing_word_variants(string $w): array
         ['dawai', 'dawae', 'dawa'],
         ['restaurant', 'resturant', 'hotel'],
         ['mobile', 'mobail'],
+        ['marriage', 'marquee'],
+        ['mechanic', 'auto'],
     ];
     $low = mb_strtolower($w, 'UTF-8');
     $out = [$w];

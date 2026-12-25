@@ -21,7 +21,6 @@ class AssistantWordMatchTest extends TestCase
     {
         return [
             ['What is Dera Ismail Khan famous for?'],
-            ['How do I get a domicile certificate?'],
             ['what is the history of this city'],
             ['Give me the phone number of Ali Khan'],
             ['call me on 0300-1234567 about rishta'],

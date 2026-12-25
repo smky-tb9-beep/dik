@@ -1,4 +1,18 @@
 <?php
+/** Pure: normalized question with Urdu / Roman words swapped for the English ones used in listing names; amounts of money and guest counts dropped. */
+function assistant_alias(string $text): string
+{
+    static $map = [
+        'ڈی ایچ کیو' => 'dhq', 'سی ایم ایچ' => 'combined military', 'cmh' => 'combined military', 'مفتی محمود' => 'mufti mehmood', 'mufti mahmood' => 'mufti mehmood',
+        'گومل' => 'gomal', 'بریانی' => 'restaurant biryani', 'پیزا' => 'pizza', 'سوہن حلوہ' => 'sohan halwa',
+        'شادی ہالز' => 'marriage', 'شادی ہال' => 'marriage', 'میرج ہال' => 'marriage', 'marriage halls' => 'marriage', 'marriage hall' => 'marriage',
+        'wedding venues' => 'marriage', 'wedding venue' => 'marriage', 'wedding halls' => 'marriage', 'wedding hall' => 'marriage', 'shadi hall' => 'marriage', 'shaadi hall' => 'marriage',
+        'مکینک' => 'mechanic', 'مکینیک' => 'mechanic', 'مستری' => 'mechanic', 'لڑکیوں' => 'girls', 'larkiyon' => 'girls',
+    ];
+    foreach ($map as $from => $to) $text = preg_replace('/(?<![\p{L}\p{N}])' . $from . '(?![\p{L}\p{N}])/u', $to, $text);
+    return trim(preg_replace('/(?<![\p{L}\p{N}])(?:rs )?\d+ ?(?:rupees|rupee|rs|rupay|rupaye|guests?|people|persons|روپے|روپیے|مہمان|مہمانوں|افراد)(?![\p{L}\p{N}])/u', ' ', $text));
+}
+
 /**
  * Words the Ask DIS assistant understands, in English, Roman Urdu and Urdu (already normalised:
  * lower-case, Urdu letter forms). Add synonyms here when the admin's "unanswered questions" list shows gaps.
@@ -8,7 +22,7 @@ function assistant_lexicon(): array
     if (isset($GLOBALS['__lexicon_cache']) && is_array($GLOBALS['__lexicon_cache'])) return $GLOBALS['__lexicon_cache'];
     $lex = [
         'categories' => [
-            'doctor' => ['doctor', 'dr', 'clinic', 'dentist', 'hakeem', 'hakim', 'ڈاکٹر', 'کلینک', 'حکیم'],
+            'doctor' => ['doctor', 'dr', 'clinic', 'dentist', 'hakeem', 'hakim', 'fever', 'bukhar', 'bimar', 'sick', 'ڈاکٹر', 'کلینک', 'حکیم', 'بخار', 'بیمار'],
             'hospital' => ['hospital', 'haspatal', 'hasptal', 'aspatal', 'emergency', 'ہسپتال', 'اسپتال', 'ایمرجنسی'],
             'pharmacy' => ['pharmacy', 'farmacy', 'medical store', 'medical', 'chemist', 'dawai', 'dawa', 'dwai', 'medicine', 'میڈیکل', 'میڈیکل اسٹور', 'دوائی', 'دوا', 'فارمیسی'],
             'school' => ['school', 'sakool', 'iskool', 'اسکول', 'سکول'],
@@ -84,7 +98,10 @@ function assistant_lexicon(): array
             'rated', 'rating', 'ratings', 'highly', 'highest', 'right', 'suggest', 'recommend', 'mere', 'meri', 'mera', 'qareeb', 'qarib', 'kareeb', 'konsa', 'konsi', 'kaunsa', 'kaunsi', 'jo', 'bohat', 'bohot', 'bahut',
             'mojood', 'maujood', 'hota', 'hoti', 'hote', 'sa', 'liye', 'sath', 'saath', 'jahan', 'khula', 'khuli', 'khule', 'bata', 'dein', 'acchi', 'ache',
             'موجود', 'جو', 'بہت', 'ریٹڈ', 'ریٹنگ', 'ہوتا', 'ہوتی', 'ہوتے', 'بہترین', 'لیے', 'لئے', 'بتا', 'دیں', 'کھلا', 'کھلی', 'کھلے', 'ہوا', 'ہوئی', 'ہوئے', 'ساتھ', 'جہاں',
-            'قریبی', 'نزدیک', 'نزدیکی', 'چاہئے'],
+            'قریبی', 'نزدیک', 'نزدیکی', 'چاہئے',
+            // asking about a place rather than naming one; prices and hours are answered with a note
+            'phone', 'number', 'numbers', 'contact', 'address', 'buy', 'whats', 's', 'like', 'start', 'starts', 'begin', 'under', 'cheap', 'cheapest', 'sasta', 'sasti', 'saste', 'kis', 'kisi', 'paas', 'jaun', 'jaoon', 'tez', 'fever', 'bukhar', 'who', 'do', 'one', 'night', 'car', 'gari', 'has', 'have', 'wife', 'biwi', 'bivi', 'shuru', 'hoga', 'hogi',
+            'فون', 'نمبر', 'رابطہ', 'پتہ', 'پتا', 'کس', 'کسی', 'پاس', 'جاؤں', 'تیز', 'شدید', 'بخار', 'بیٹے', 'بیٹی', 'بیوی', 'امی', 'ابو', 'سستا', 'سستی', 'سستے', 'رات', 'گزارنے', 'گزارنی', 'شروع', 'ہوگا', 'ہوگی', 'ملے', 'ملیں', 'ملتا', 'ملتی', 'گا', 'گی', 'گاڑی', 'خراب', 'ہو', 'گئی', 'گیا'],
         // Urdu blood group words: letter + sign
         'blood_letters' => ['اے بی' => 'AB', 'اے' => 'A', 'بی' => 'B', 'او' => 'O'],
         'blood_signs' => ['پازیٹو' => '+', 'پوزیٹو' => '+', 'پازیٹیو' => '+', 'پوزیٹیو' => '+', 'نیگیٹو' => '-', 'نیگیٹیو' => '-', 'نیگٹو' => '-'],
