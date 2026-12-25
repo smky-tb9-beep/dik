@@ -245,5 +245,5 @@ CREATE TABLE IF NOT EXISTS device_push_tokens (
   FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- AI answers saved before the 2026-12-25 accuracy fixes may be wrong; they are only a 7-day cache. Pinned answers stay.
-DELETE FROM ai_answers WHERE pinned = 0 AND created_at < '2026-12-26 12:00:00';
+-- AI answers saved before the 2026-12-26 accuracy fixes may be wrong; they are only a 7-day cache. Pinned answers stay.
+DELETE FROM ai_answers WHERE pinned = 0 AND created_at < '2026-12-27 12:00:00';

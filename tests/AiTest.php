@@ -137,8 +137,8 @@ class AiTest extends TestCase
     public function test_roman_urdu_variant_and_plural_cache_reuse(): void
     {
         $calls = 0;
-        ai_answer('saddar hospital timings', $this->fakeAi('Open 24 hours.', $calls));
-        $this->assertSame('Open 24 hours.', ai_answer('sadar haspatal timing', $this->fakeAi('fresh', $calls)));
+        ai_answer('saddar hospital timings', $this->fakeAi('Open late.', $calls));
+        $this->assertSame('Open late.', ai_answer('sadar haspatal timing', $this->fakeAi('fresh', $calls)));
         $this->assertSame(1, $calls);
         $this->assertSame(1, ai_usage_today()['reused']);
     }

@@ -36,7 +36,10 @@ function listing_word_variants(string $w): array
         ['restaurant', 'resturant', 'hotel'],
         ['mobile', 'mobail'],
         ['marriage', 'marquee'],
+        ['dewan', 'deewan', 'diwan'],
         ['mechanic', 'auto'],
+        ['lawyer', 'advocate', 'law chamber', 'bar association', 'لاء ایسوسی'],
+        ['ladies', 'women'],
     ];
     $low = mb_strtolower($w, 'UTF-8');
     $out = [$w];
@@ -53,7 +56,7 @@ function listing_word_variants(string $w): array
     return array_values(array_unique($out));
 }
 
-function listing_search(?string $q, ?string $category, int $page = 1, int $perPage = 20, ?float $lat = null, ?float $lng = null): array
+function listing_search(?string $q, ?string $category, int $page = 1, int $perPage = 20, ?float $lat = null, ?float $lng = null, array $kind = [null, null]): array
 {
     $where = ["status = 'approved'"];
     $args = [];
@@ -80,6 +83,11 @@ function listing_search(?string $q, ?string $category, int $page = 1, int $perPa
     if ($category !== null && category_exists($category)) {
         $where[] = 'category = ?';
         $args[] = $category;
+    }
+    foreach (['REGEXP', 'NOT REGEXP'] as $i => $op) { // $kind: see assistant_kind()
+        if ($kind[$i] === null) continue;
+        $where[] = "name $op ?";
+        $args[] = $kind[$i];
     }
     $sqlWhere = implode(' AND ', $where);
     $count = db()->prepare("SELECT COUNT(*) FROM businesses WHERE $sqlWhere");

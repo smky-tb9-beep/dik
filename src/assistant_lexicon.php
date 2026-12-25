@@ -7,10 +7,38 @@ function assistant_alias(string $text): string
         'گومل' => 'gomal', 'بریانی' => 'restaurant biryani', 'پیزا' => 'pizza', 'سوہن حلوہ' => 'sohan halwa',
         'شادی ہالز' => 'marriage', 'شادی ہال' => 'marriage', 'میرج ہال' => 'marriage', 'marriage halls' => 'marriage', 'marriage hall' => 'marriage',
         'wedding venues' => 'marriage', 'wedding venue' => 'marriage', 'wedding halls' => 'marriage', 'wedding hall' => 'marriage', 'shadi hall' => 'marriage', 'shaadi hall' => 'marriage',
+        'blood test' => 'lab', 'lab test' => 'lab', 'khoon ka test' => 'lab', 'خون کا ٹیسٹ' => 'lab', 'خون ٹیسٹ' => 'lab', 'بلڈ ٹیسٹ' => 'lab', 'medical laboratory' => 'lab', 'medical lab' => 'lab', 'laboratory' => 'lab', 'لیبارٹری' => 'lab', 'solar panels' => 'solar', 'solar panel' => 'solar', 'سولر' => 'solar', 'advocate lawyer' => 'lawyer', 'lawyers' => 'lawyer', 'wakeel' => 'lawyer', 'وکیل' => 'lawyer',
+        'fm radio station' => 'fm', 'radio station' => 'fm', 'fm radio' => 'fm', 'کرائے پر' => 'rent', 'کرایہ پر' => 'rent', 'kiraye par' => 'rent',
         'مکینک' => 'mechanic', 'مکینیک' => 'mechanic', 'مستری' => 'mechanic', 'لڑکیوں' => 'girls', 'larkiyon' => 'girls',
     ];
     foreach ($map as $from => $to) $text = preg_replace('/(?<![\p{L}\p{N}])' . $from . '(?![\p{L}\p{N}])/u', $to, $text);
     return trim(preg_replace('/(?<![\p{L}\p{N}])(?:rs )?\d+ ?(?:rupees|rupee|rs|rupay|rupaye|guests?|people|persons|روپے|روپیے|مہمان|مہمانوں|افراد)(?![\p{L}\p{N}])/u', ' ', $text));
+}
+
+/**
+ * Pure: [name pattern to keep, name pattern to drop] for a category, so "fever" does not list labs and "petrol" no bus stands.
+ * Nothing is dropped when the question itself asks for it ("medical lab"). Works in both PHP and MariaDB regex.
+ * shortcut: covers names that were imported under the wrong category; not needed once the admin has moved those listings.
+ */
+function assistant_kind(string $q, ?string $cat): array
+{
+    $norm = assistant_normalize($q);
+    if ($cat === 'transport') {
+        if (preg_match('/petrol|fuel|diesel|پٹرول|پیٹرول|ڈیزل/u', $norm)) return ['petrol|pso|state oil|shell|filling', null];
+        if (preg_match('/\\b(?:bus|buses|adda)\\b|بس|اڈہ|اڈے/u', $norm)) return ['bus|adda|daewoo', null];
+        return [null, null];
+    }
+    if ($cat === 'college' && preg_match('/universit|یونیورسٹی/u', $norm)) return ['university', null];
+    $drop = [
+        'doctor' => 'labs?\\b|excellab|diagnostic|x ray|ct scan|radiology|blood|\\brbc|institute|marriage',
+        'hotel' => '\\bfm|hostel|khanqah|خانقاہ',
+        'restaurant' => 'fabric|super market|guest house',
+        'clothing' => 'jewel|optical|craft',
+        'government' => 'photo|composing|enterprises|colony',
+        'college' => 'hearing|society|inside|ruiner',
+    ][$cat] ?? null;
+    if ($cat === 'doctor' && preg_match('/fever|bukhar|bimar|sick|بخار|بیمار/u', $norm)) $drop .= '|dental|physio|fertility'; // a sick person needs a general doctor
+    return [null, $drop !== null && !preg_match("/$drop/iu", $norm) ? $drop : null];
 }
 
 /**
@@ -23,10 +51,10 @@ function assistant_lexicon(): array
     $lex = [
         'categories' => [
             'doctor' => ['doctor', 'dr', 'clinic', 'dentist', 'hakeem', 'hakim', 'fever', 'bukhar', 'bimar', 'sick', 'ڈاکٹر', 'کلینک', 'حکیم', 'بخار', 'بیمار'],
-            'hospital' => ['hospital', 'haspatal', 'hasptal', 'aspatal', 'emergency', 'ہسپتال', 'اسپتال', 'ایمرجنسی'],
+            'hospital' => ['hospital', 'government hospital', 'govt hospital', 'sarkari hospital', 'سرکاری ہسپتال', 'haspatal', 'hasptal', 'aspatal', 'emergency', 'ہسپتال', 'اسپتال', 'ایمرجنسی'],
             'pharmacy' => ['pharmacy', 'farmacy', 'medical store', 'medical', 'chemist', 'dawai', 'dawa', 'dwai', 'medicine', 'میڈیکل', 'میڈیکل اسٹور', 'دوائی', 'دوا', 'فارمیسی'],
-            'school' => ['school', 'sakool', 'iskool', 'اسکول', 'سکول'],
-            'college' => ['college', 'university', 'uni', 'kalij', 'medical college', 'کالج', 'یونیورسٹی', 'میڈیکل کالج'],
+            'school' => ['school', 'government school', 'govt school', 'sarkari school', 'سرکاری اسکول', 'سرکاری سکول', 'sakool', 'iskool', 'اسکول', 'سکول'],
+            'college' => ['college', 'government college', 'govt college', 'سرکاری کالج', 'university', 'uni', 'kalij', 'medical college', 'کالج', 'یونیورسٹی', 'میڈیکل کالج'],
             'bank' => ['bank', 'atm', 'بینک', 'بنک'],
             'restaurant' => ['restaurant', 'cafe', 'food', 'khana', 'dhaba', 'fast food', 'ریسٹورنٹ', 'کھانا', 'ڈھابہ'],
             'grocery' => ['grocery', 'kiryana', 'karyana', 'general store', 'supermarket', 'mart', 'کریانہ', 'جنرل اسٹور'],
@@ -37,7 +65,7 @@ function assistant_lexicon(): array
             'beauty' => ['salon', 'parlour', 'parlor', 'barber', 'hajjam', 'حجام', 'پارلر', 'سیلون'],
             'mosque' => ['mosque', 'masjid', 'مسجد'],
             'government' => ['government', 'office', 'sarkari', 'daftar', 'police', 'thana', 'سرکاری', 'دفتر', 'پولیس', 'تھانہ'],
-            'transport' => ['petrol', 'petrol pump', 'pump', 'fuel', 'bus', 'adda', 'bus adda', 'پٹرول', 'پیٹرول', 'اڈہ'],
+            'transport' => ['petrol', 'petrol pump', 'pump', 'fuel', 'bus', 'adda', 'bus adda', 'bus stand', 'bus station', 'پٹرول', 'پیٹرول', 'پٹرول پمپ', 'پیٹرول پمپ', 'اڈہ', 'بس', 'بسیں', 'بس اڈہ', 'بس اڈا'],
             'hotel' => ['hotel', 'guest house', 'ہوٹل', 'گیسٹ ہاؤس'],
         ],
         'donors' => ['blood', 'khoon', 'khun', 'donor', 'donors', 'خون', 'ڈونر', 'عطیہ', 'بلڈ گروپ', 'بلڈ', 'ڈونیٹ'], // بلڈ: spoken English as Whisper writes it
@@ -100,8 +128,8 @@ function assistant_lexicon(): array
             'موجود', 'جو', 'بہت', 'ریٹڈ', 'ریٹنگ', 'ہوتا', 'ہوتی', 'ہوتے', 'بہترین', 'لیے', 'لئے', 'بتا', 'دیں', 'کھلا', 'کھلی', 'کھلے', 'ہوا', 'ہوئی', 'ہوئے', 'ساتھ', 'جہاں',
             'قریبی', 'نزدیک', 'نزدیکی', 'چاہئے',
             // asking about a place rather than naming one; prices and hours are answered with a note
-            'phone', 'number', 'numbers', 'contact', 'address', 'buy', 'whats', 's', 'like', 'start', 'starts', 'begin', 'under', 'cheap', 'cheapest', 'sasta', 'sasti', 'saste', 'kis', 'kisi', 'paas', 'jaun', 'jaoon', 'tez', 'fever', 'bukhar', 'who', 'do', 'one', 'night', 'car', 'gari', 'has', 'have', 'wife', 'biwi', 'bivi', 'shuru', 'hoga', 'hogi',
-            'فون', 'نمبر', 'رابطہ', 'پتہ', 'پتا', 'کس', 'کسی', 'پاس', 'جاؤں', 'تیز', 'شدید', 'بخار', 'بیٹے', 'بیٹی', 'بیوی', 'امی', 'ابو', 'سستا', 'سستی', 'سستے', 'رات', 'گزارنے', 'گزارنی', 'شروع', 'ہوگا', 'ہوگی', 'ملے', 'ملیں', 'ملتا', 'ملتی', 'گا', 'گی', 'گاڑی', 'خراب', 'ہو', 'گئی', 'گیا'],
+            'phone', 'number', 'numbers', 'contact', 'address', 'buy', 'whats', 's', 'like', 'start', 'starts', 'begin', 'under', 'cheap', 'cheapest', 'sasta', 'sasti', 'saste', 'kis', 'kisi', 'paas', 'jaun', 'jaoon', 'tez', 'fever', 'bukhar', 'who', 'do', 'one', 'night', 'car', 'gari', 'has', 'have', 'with', 'top', 'from', 'does', 'close', 'closes', 'closing', 'on', 'sunday', 'should', 'take', 'karwaun', 'karwana', 'dard', 'pain', 'takleef', 'kar', 'raha', 'rahi', 'wife', 'biwi', 'bivi', 'shuru', 'hoga', 'hogi',
+            'فون', 'نمبر', 'رابطہ', 'پتہ', 'پتا', 'کس', 'کسی', 'پاس', 'جاؤں', 'تیز', 'شدید', 'بخار', 'بیٹے', 'بیٹی', 'بیوی', 'امی', 'ابو', 'سستا', 'سستی', 'سستے', 'رات', 'گزارنے', 'گزارنی', 'شروع', 'ہوگا', 'ہوگی', 'ملے', 'ملیں', 'ملتا', 'ملتی', 'گا', 'گی', 'گاڑی', 'درد', 'تکلیف', 'کر', 'رہا', 'رہی', 'کروانا', 'کروانی', 'اتوار', 'خراب', 'ہو', 'گئی', 'گیا'],
         // Urdu blood group words: letter + sign
         'blood_letters' => ['اے بی' => 'AB', 'اے' => 'A', 'بی' => 'B', 'او' => 'O'],
         'blood_signs' => ['پازیٹو' => '+', 'پوزیٹو' => '+', 'پازیٹیو' => '+', 'پوزیٹیو' => '+', 'نیگیٹو' => '-', 'نیگیٹیو' => '-', 'نیگٹو' => '-'],

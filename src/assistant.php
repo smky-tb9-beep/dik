@@ -36,6 +36,8 @@ function assistant_find(string $text, array $words): ?string
  * intent: listings | donors | mandi | prayer | calendar | weather | jobs | notices | unknown.
  * fiqh: hanafi | jafaria | ahle_hadith | null. days: Islamic day keys ("month-day") asked about.
  */
+const FORECAST_WORDS = 'tomorrow|forecast|week|tonight|kal|parson|کل|پرسوں|ہفتے';
+
 function assistant_parse(string $q, bool $calendar = true): array
 {
     $lex = assistant_lexicon();
@@ -131,7 +133,7 @@ function assistant_parse(string $q, bool $calendar = true): array
         }
     }
     // "cardiologist", "skin specialist": a doctor without the word doctor
-    if (!$best && $specialty !== null && specialty_is_title($text)) $best = ['doctor', ''];
+    if (!$best && $specialty !== null && (specialty_is_title($text) || assistant_find($text, ['dard', 'pain', 'takleef', 'درد', 'تکلیف']) !== null)) $best = ['doctor', ''];
     // Fuzzy typo fallback for English/Roman Urdu categories (e.g. "hospitl", "farmecy", "doctr", "resturant")
     if (!$best) {
         foreach (explode(' ', $text) as $tok) {
@@ -178,7 +180,7 @@ function assistant_parse(string $q, bool $calendar = true): array
     // food words mean mandi only alone or with a price word: "chicken restaurant" is a restaurant search
     elseif (($item !== null || $priceWord) && ($cat === null || ($item !== null && $priceWord))) $out['intent'] = 'mandi';
     elseif ($prayer) { $out['intent'] = 'prayer'; $out['also_calendar'] = (bool)($days || $calWord); }
-    elseif ($weather) $out['intent'] = $out['terms'] === '' ? 'weather' : 'unknown'; // "weather in UK": we only know ours
+    elseif ($weather) $out['intent'] = trim(preg_replace('/(?<!\p{L})(?:' . FORECAST_WORDS . '|it|will|be|going|hogi|hoga|kaisa|kaisi|رہے|کیسی|گا|گی)(?!\p{L})/u', '', $out['terms'])) === '' ? 'weather' : 'unknown'; // "weather in UK": we only know ours
     elseif ($jobs) $out['intent'] = 'jobs';
     elseif ($notices) $out['intent'] = 'notices';
     elseif (($days || $calWord) && $out['category'] === null && $out['terms'] === '') $out['intent'] = 'calendar';
@@ -541,6 +543,12 @@ function assistant_answer(string $q, ?array $user, bool $allowMulti = true, ?flo
             $hasGps = $lat !== null && $lng !== null && abs($lat) <= 90 && abs($lng) <= 180;
             $useGps = $hasGps && $p['terms'] === '' && $cat !== null;
             $spec = $p['specialty'];
+            $kind = assistant_kind($q, $cat);
+            $trip = '/(?<!\p{L})(?:fares?|tickets?|kiraya|route|lahore|karachi|islamabad|rawalpindi|pindi|peshawar|multan|quetta|faisalabad|bannu|کرایہ|ٹکٹ|لاہور|کراچی|اسلام آباد|راولپنڈی|پشاور|ملتان|کوئٹہ|فیصل آباد|بنوں)(?!\p{L}| road| روڈ| adda| اڈہ)/u';
+            if ($cat === 'transport' && $p['terms'] !== '' && preg_match($trip, $p['terms'])) { // "bus to Lahore": a destination, not a place here
+                $p['terms'] = trim(preg_replace('/\s+/u', ' ', preg_replace($trip, ' ', $p['terms'])));
+                $html .= $say(t('We do not have bus routes, times or fares. Please ask at one of these:'));
+            }
             if ($spec !== null) {
                 $useGps = $hasGps;
                 $per = $wantsOpen ? 20 : 5;
@@ -561,8 +569,13 @@ function assistant_answer(string $q, ?array $user, bool $allowMulti = true, ?flo
                 }
             } else {
                 $r = $useGps
-                    ? listing_search(null, $cat, 1, $wantsOpen ? 20 : 5, $lat, $lng)
-                    : listing_search($p['terms'], $cat, 1, $wantsOpen ? 20 : 5);
+                    ? listing_search(null, $cat, 1, $wantsOpen ? 20 : 5, $lat, $lng, $kind)
+                    : listing_search($p['terms'], $cat, 1, $wantsOpen ? 20 : 5, null, null, $kind);
+                if ($r['total'] === 0 && $cat === null && strpos($p['terms'], 'marriage ') === 0) { // "marriage hall in Saddar": none there, show the rest
+                    $r = listing_search('marriage', null, 1, 5);
+                    $area = assistant_detect_area($q, lang());
+                    if ($r['total'] > 0 && $area !== null) $html .= $say(t('None found in {area}. These are elsewhere in D.I. Khan:', ['area' => $area]));
+                }
             }
             if ($wantsOpen && $r['items']) {
                 $openItems = array_values(array_filter($r['items'], function ($x) { return assistant_is_open_now($x['hours'] ?? null) === true; }));
@@ -571,6 +584,7 @@ function assistant_answer(string $q, ?array $user, bool $allowMulti = true, ?flo
                     $html .= $say(t('Open right now ({n}):', ['n' => $r['total']]));
                 } else {
                     $r['items'] = array_slice($r['items'], 0, 5);
+                    $html .= $say(t('We could not confirm any of these as open now. Please call before you go.'));
                 }
             }
             $query = array_filter(($spec !== null ? ['q' => specialty_label($spec)] : ['q' => $p['terms'], 'category' => $cat]) + ($useGps ? ['lat' => $lat, 'lng' => $lng] : []));
@@ -595,7 +609,7 @@ function assistant_answer(string $q, ?array $user, bool $allowMulti = true, ?flo
             if ($r['total'] === 0 && $p['terms'] !== '' && $cat !== null) {
                 foreach (explode(' ', $p['terms']) as $word) {
                     if (mb_strlen($word) < 3) continue; // "i" or "di" matches almost every name
-                    $try = listing_search($word, $cat, 1, 5);
+                    $try = listing_search($word, $cat, 1, 5, null, null, $kind);
                     if ($try['total'] > 0) {
                         $r = $try;
                         $query = array_filter(['q' => $word, 'category' => $cat]);
@@ -606,7 +620,7 @@ function assistant_answer(string $q, ?array $user, bool $allowMulti = true, ?flo
             if ($r['total'] === 0 && $cat !== null && $p['terms'] !== '') {
                 $geo = assistant_resolve_place($p['terms']);
                 if ($geo !== null) {
-                    $near = listing_search(null, $cat, 1, 5, $geo['lat'], $geo['lng']);
+                    $near = listing_search(null, $cat, 1, 5, $geo['lat'], $geo['lng'], $kind);
                     $withDist = array_values(array_filter($near['items'], function ($x) { return isset($x['distance_km']) && $x['distance_km'] !== null; }));
                     if ($withDist) {
                         $within5 = array_values(array_filter($withDist, function ($x) { return (float)$x['distance_km'] <= 5.0; }));
@@ -617,7 +631,7 @@ function assistant_answer(string $q, ?array $user, bool $allowMulti = true, ?flo
                 }
             }
             if ($r['total'] === 0 && $cat !== null && $p['terms'] !== '') {
-                $all = listing_search(null, $cat, 1, 5);
+                $all = listing_search(null, $cat, 1, 5, null, null, $kind);
                 if ($all['total'] > 0) {
                     $html .= $say(t('No {category} found for “{q}”. Here are all of them:', ['category' => category_label($cat), 'q' => $p['terms']]));
                     $r = $all;
@@ -633,13 +647,16 @@ function assistant_answer(string $q, ?array $user, bool $allowMulti = true, ?flo
                 break;
             }
             if ($html === '') $html .= $say(t($r['total'] === 1 ? 'I found {n} place:' : 'I found {n} places:', ['n' => $r['total']]));
-            if (preg_match('/(?<![\p{L}])(?:rated|ratings?|reviews?|cheap|cheapest|sast[aie]|rupees|rs|ریٹڈ|ریٹنگ|سست[ایے]|روپے)(?![\p{L}])/u', $normQ)) {
+            if (preg_match('/(?<![\p{L}])(?:best|top|rated|ratings?|reviews?|prices?|qeemat|keemat|fees?|بہترین|قیمت|فیس|cheap|cheapest|sast[aie]|rupees|rs|ریٹڈ|ریٹنگ|سست[ایے]|روپے)(?![\p{L}])/u', $normQ)) {
                 $html .= $say(t('We do not have ratings or prices yet, so these are in no special order.'));
+            }
+            if (!$wantsOpen && preg_match('/(?<!\p{L})(?:clos(?:e|es|ing)|what time|timings?|sunday|اتوار|ٹائمنگ|اوقات)(?!\p{L})/u', $normQ) && !array_filter(array_column($r['items'], 'hours'))) {
+                $html .= $say(t('We do not have their opening hours yet. Please call before you go.'));
             }
             // a specialty word is no place: "cancer hospital" must not be measured from the cancer hospital
             $r['items'] = assistant_attach_distances($r['items'], $spec !== null ? $p['terms'] : $q, $lat, $lng);
             $html .= '<ul class="list">' . implode('', array_map(function ($b) use ($query) { return assistant_card($b, $query['category'] ?? null); }, $r['items'])) . '</ul>';
-            $html .= assistant_more('directory.php?' . http_build_query($query), $r['total'] > 5 ? t('See all {n}', ['n' => $r['total']]) : t('Open in directory'));
+            $html .= assistant_more('directory.php?' . http_build_query($query), $r['total'] > 5 && $kind === [null, null] ? t('See all {n}', ['n' => $r['total']]) : t('Open in directory'));
             if ($p['alt_category']) {
                 $html .= assistant_more('directory.php?category=' . $p['alt_category'], t('Looking for {category} instead?', ['category' => category_label($p['alt_category'])]));
             }
@@ -696,6 +713,10 @@ function assistant_answer(string $q, ?array $user, bool $allowMulti = true, ?flo
             $next = [];
             foreach ($all as $fiqh => $times) $next[$fiqh] = next_prayer($times, date('H:i'));
             $first = array_key_first($all);
+            foreach (['Fajr' => 'fajr|فجر', 'Dhuhr' => 'zuhr|zohar|dhuhr|ظہر', 'Asr' => 'asr|عصر', 'Maghrib' => 'maghrib|مغرب', 'Isha' => 'isha|عشاء?'] as $n => $re) {
+                if (!preg_match('/(?<!\p{L})(?:' . $re . ')(?!\p{L})/u', assistant_normalize($q))) continue;
+                $html .= $say(t('{name} today: {times}.', ['name' => t($n), 'times' => implode(lang() === 'ur' ? '، ' : ', ', array_map(function ($f, $x) use ($n) { return $x[$n] . ' (' . fiqh_label($f) . ')'; }, array_keys($all), $all))]));
+            }
             $html .= $say(t('Next prayer: {name} at {time} ({fiqh}).', ['name' => t($next[$first]), 'time' => $all[$first][$next[$first]], 'fiqh' => fiqh_label($first)]))
                 . '<table class="a-table"><thead><tr><td></td>';
             foreach ($all as $fiqh => $times) $html .= '<th scope="col">' . e(fiqh_label($fiqh)) . '</th>';
@@ -738,6 +759,7 @@ function assistant_answer(string $q, ?array $user, bool $allowMulti = true, ?flo
             $w = weather_now();
             $html .= $w ? $say(t('It is {temp}°C in D.I. Khan now, {label}.', ['temp' => number_format($w['temp'], 0), 'label' => t($w['label'])]))
                 : $say(t('Weather is not available right now.'));
+            if (preg_match('/(?<!\p{L})(?:' . FORECAST_WORDS . ')(?!\p{L})/u', assistant_normalize($q))) $html .= $say(t('We only have the weather right now, not a forecast.'));
             break;
 
         case 'jobs':
