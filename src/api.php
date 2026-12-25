@@ -280,7 +280,7 @@ function api_bootstrap_data(bool $includeRemote = true): array
 function api_ask_structured(string $q, ?array $user, ?float $lat = null, ?float $lng = null, array $history = []): array
 {
     [$lat, $lng, $farKm] = visitor_location($lat, $lng);
-    $a = assistant_answer($q, $user, true, $lat, $lng);
+    $a = followup_answer($q, $user, $lat, $lng, $history) ?? assistant_answer($q, $user, true, $lat, $lng);
     $unanswered = $a['unanswered'] ?? [];
     $aiText = null;
     $cards = [];

@@ -104,7 +104,7 @@ function assistant_parse(string $q, bool $calendar = true): array
     // Fuzzy fallback for minor English/Roman Urdu typos in mandi items when asking about rates (e.g. "pottatoes rate")
     if ($item === null && $priceWord) {
         foreach (explode(' ', $text) as $tok) {
-            if (!preg_match('/^[a-z]{5,}$/', $tok)) continue;
+            if (!preg_match('/^[a-z]{5,}$/', $tok) || in_array($tok, $lex['stop'], true)) continue;
             foreach ($lex['items'] as $name => $syn) {
                 foreach ($syn as $w) {
                     if (preg_match('/^[a-z]{5,}$/', $w) && levenshtein($tok, $w) <= 2) {
@@ -471,6 +471,17 @@ function assistant_followups(string $intent, ?string $category = null, string $l
  * html is built only from escaped values; $user decides whether donor phones are shown.
  * Optional $lat/$lng enable live GPS "near me" distance sorting.
  */
+/** True when $q contains the full name of a listing: "Quetta Chai Cafe" is a cafe here, not a question about Quetta. */
+function assistant_names_listing(string $q): bool
+{
+    $norm = assistant_normalize($q);
+    foreach (db()->query("SELECT name FROM businesses WHERE status = 'approved'")->fetchAll(PDO::FETCH_COLUMN) as $name) {
+        $name = assistant_normalize($name);
+        if (strpos($name, ' ') !== false && assistant_has($norm, $name)) return true;
+    }
+    return false;
+}
+
 function assistant_answer(string $q, ?array $user, bool $allowMulti = true, ?float $lat = null, ?float $lng = null): array
 {
     if ($allowMulti && ($urgent = urgent_kind($q)) !== null) {
@@ -480,7 +491,7 @@ function assistant_answer(string $q, ?array $user, bool $allowMulti = true, ?flo
         }
         return ['intent' => 'urgent', 'category' => null, 'understood' => true, 'html' => $html];
     }
-    if ($allowMulti && function_exists('ai_scope_refusal') && ($refusal = ai_scope_refusal($q)) !== null) {
+    if ($allowMulti && function_exists('ai_scope_refusal') && ($refusal = ai_scope_refusal($q)) !== null && !assistant_names_listing($q)) {
         return ['intent' => 'out_of_scope', 'category' => null, 'understood' => true, 'html' => '<p dir="auto">' . e($refusal) . '</p>'];
     }
     if ($allowMulti) {
@@ -617,7 +628,8 @@ function assistant_answer(string $q, ?array $user, bool $allowMulti = true, ?flo
                     }
                 }
             }
-            if ($r['total'] === 0 && $cat !== null && $p['terms'] !== '') {
+            $named = (bool)preg_match('/(?<!\p{L})(?:phone|number|address|contact|timings?|نمبر|فون|پتہ)(?!\p{L})/u', $normQ); // asks about one place, not an area
+            if ($r['total'] === 0 && $cat !== null && $p['terms'] !== '' && !$named) {
                 $geo = assistant_resolve_place($p['terms']);
                 if ($geo !== null) {
                     $near = listing_search(null, $cat, 1, 5, $geo['lat'], $geo['lng'], $kind);
@@ -647,7 +659,7 @@ function assistant_answer(string $q, ?array $user, bool $allowMulti = true, ?flo
                 break;
             }
             if ($html === '') $html .= $say(t($r['total'] === 1 ? 'I found {n} place:' : 'I found {n} places:', ['n' => $r['total']]));
-            if (preg_match('/(?<![\p{L}])(?:best|top|rated|ratings?|reviews?|prices?|qeemat|keemat|fees?|بہترین|قیمت|فیس|cheap|cheapest|sast[aie]|rupees|rs|ریٹڈ|ریٹنگ|سست[ایے]|روپے)(?![\p{L}])/u', $normQ)) {
+            if (preg_match('/(?<![\p{L}])(?:best|top|rent|kiraya|کرایہ|rated|ratings?|reviews?|prices?|qeemat|keemat|fees?|بہترین|قیمت|فیس|cheap|cheapest|sast[aie]|rupees|rs|ریٹڈ|ریٹنگ|سست[ایے]|روپے)(?![\p{L}])/u', $normQ)) {
                 $html .= $say(t('We do not have ratings or prices yet, so these are in no special order.'));
             }
             if (!$wantsOpen && preg_match('/(?<!\p{L})(?:clos(?:e|es|ing)|what time|timings?|sunday|اتوار|ٹائمنگ|اوقات)(?!\p{L})/u', $normQ) && !array_filter(array_column($r['items'], 'hours'))) {
@@ -682,6 +694,10 @@ function assistant_answer(string $q, ?array $user, bool $allowMulti = true, ?flo
             break;
 
         case 'mandi':
+            if ($p['item'] === null && preg_match('/(?<!\p{L})(?:petrol|diesel|cng|gold|sona|silver|chandi|dollar|tickets?|head|room|پٹرول|پیٹرول|ڈیزل|سونا|سونے|چاندی|ڈالر|ٹکٹ|کمرہ)(?!\p{L})/u', assistant_normalize($q))) {
+                $html .= $say(t('We do not have this price. We only list mandi rates.')) . assistant_more('mandi.php', t('See all rates'));
+                break;
+            }
             $latest = mandi_latest();
             if (!$latest) {
                 $html .= $say(t('Mandi rates have not been added yet.'));

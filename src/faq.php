@@ -1,7 +1,13 @@
 <?php
 /** Topic => [pattern, second pattern that must also match or '', question in ai_faq_pack() per language]. */
 const FAQ_TOPICS = [
-    'emergency' => ['(?:emergency|urgent|helpline|rescue) (?:phone |contact )?(?:numbers?|contacts?)|numbers? for emergency|ایمرجنسی (?:کا |کے )?نمبر\p{L}*|ریسکیو (?:کا )?نمبر', '',
+    'gas' => ['gas|sngpl|گیس', 'complain\w*|shikayat|bill|helpline|number|pressure|nahi|شکایت|بل|نمبر|ہیلپ لائن|پریشر|نہیں',
+        ['en' => 'How do I complain about gas?', 'ur' => 'گیس کی شکایت کہاں کروں؟', 'roman_ur' => 'gas ki shikayat kahan karein']],
+    'birth' => ['birth certificate|janam (?:parchi|certificate)|برتھ سرٹیفکیٹ|پیدائش(?:ی)? (?:کا )?سرٹیفکیٹ', '',
+        ['en' => 'How to get a birth certificate in DI Khan?', 'ur' => 'پیدائش کا سرٹیفکیٹ کیسے بنوائیں؟', 'roman_ur' => 'birth certificate kaise banwayen']],
+    'marriage' => ['marriage (?:certificate|registration)|nikah ?nama|نکاح ?نامہ|شادی کا سرٹیفکیٹ|میرج سرٹیفکیٹ', '',
+        ['en' => 'How do I get a marriage certificate?', 'ur' => 'نکاح نامہ یا میرج سرٹیفکیٹ کیسے بنوائیں؟', 'roman_ur' => 'marriage certificate kaise banwayen']],
+    'emergency' => ['(?:emergency|urgent|rescue) (?:phone |contact )?(?:numbers?|contacts?)|numbers? for emergency|ایمرجنسی (?:کا |کے )?نمبر\p{L}*|ریسکیو (?:کا )?نمبر', '',
         ['en' => 'Emergency numbers in DI Khan', 'ur' => 'ایمرجنسی نمبرز', 'roman_ur' => 'emergency numbers kya hain']],
     'pesco' => ['bijli|electricity|pesco|wapda|load ?shedding|transformer|light (?:nahi|nahin|nhi|chali|gayi|gai)|ٹرانسفارمر|بجلی|پیسکو|واپڈا|لوڈ ?شیڈنگ', 'complain\w*|shikayat|bill|wrong|fault|helpline|numbers?|شکایت|بل|نمبر|ہیلپ لائن|kharab|jal|ghante|خراب|جل',
         ['en' => 'How to complain about PESCO electricity bill or load shedding in DI Khan?', 'ur' => 'بجلی کی شکایت کہاں درج کروائیں؟', 'roman_ur' => 'bijli ki shikayat kahan karein']],
@@ -37,6 +43,13 @@ const FAQ_NO_ADDRESS = [
     'roman_ur' => 'Is daftar ka durust pata abhi hamare paas nahi hai.',
 ];
 
+/** Added when someone asks what a document costs or how long it takes. */
+const FAQ_NO_FEE = [
+    'en' => 'We do not have the current fee or how long it takes. Please ask the office.',
+    'ur' => 'موجودہ فیس یا لگنے والا وقت ہمارے پاس نہیں ہے۔ دفتر سے پوچھ لیں۔',
+    'roman_ur' => 'Maujooda fees ya lagne wala waqt hamare paas nahi hai. Daftar se pooch lein.',
+];
+
 /** The admin-approved answer for a well-known topic however it is worded, or null. An edited pinned answer wins over the pack. */
 function faq_answer(string $q): ?string
 {
@@ -51,6 +64,7 @@ function faq_answer(string $q): ?string
         $saved = $st->fetchColumn();
         $answer = $saved !== false ? $saved : (array_column(ai_faq_pack(), 1, 0)[$key] ?? null);
         $where = in_array($topic, ['passport', 'cnic', 'license', 'domicile'], true) && $has('where|address|location|kahan|kidhar|کہاں|کدھر|پتہ');
+        if ($answer !== null && in_array($topic, ['passport', 'cnic', 'lost_cnic', 'license', 'domicile', 'birth', 'marriage'], true) && $has('fees?|cost|how much|how long|how many days|kitne din|فیس|کتنے دن')) return $answer . "\n" . FAQ_NO_FEE[$lang];
         return $answer !== null && $where ? $answer . "\n" . FAQ_NO_ADDRESS[$lang] : $answer;
     }
     return null;

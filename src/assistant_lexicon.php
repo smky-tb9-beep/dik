@@ -4,7 +4,7 @@ function assistant_alias(string $text): string
 {
     static $map = [
         'ڈی ایچ کیو' => 'dhq', 'سی ایم ایچ' => 'combined military', 'cmh' => 'combined military', 'مفتی محمود' => 'mufti mehmood', 'mufti mahmood' => 'mufti mehmood',
-        'گومل' => 'gomal', 'بریانی' => 'restaurant biryani', 'پیزا' => 'pizza', 'سوہن حلوہ' => 'sohan halwa',
+        'گومل' => 'gomal', 'روز ہوٹل' => 'rose hotel', 'بریانی' => 'restaurant biryani', 'پیزا' => 'pizza', 'سوہن حلوہ' => 'sohan halwa',
         'شادی ہالز' => 'marriage', 'شادی ہال' => 'marriage', 'میرج ہال' => 'marriage', 'marriage halls' => 'marriage', 'marriage hall' => 'marriage',
         'wedding venues' => 'marriage', 'wedding venue' => 'marriage', 'wedding halls' => 'marriage', 'wedding hall' => 'marriage', 'shadi hall' => 'marriage', 'shaadi hall' => 'marriage',
         'blood test' => 'lab', 'lab test' => 'lab', 'khoon ka test' => 'lab', 'خون کا ٹیسٹ' => 'lab', 'خون ٹیسٹ' => 'lab', 'بلڈ ٹیسٹ' => 'lab', 'medical laboratory' => 'lab', 'medical lab' => 'lab', 'laboratory' => 'lab', 'لیبارٹری' => 'lab', 'solar panels' => 'solar', 'solar panel' => 'solar', 'سولر' => 'solar', 'advocate lawyer' => 'lawyer', 'lawyers' => 'lawyer', 'wakeel' => 'lawyer', 'وکیل' => 'lawyer',
@@ -25,10 +25,14 @@ function assistant_kind(string $q, ?string $cat): array
     $norm = assistant_normalize($q);
     if ($cat === 'transport') {
         if (preg_match('/petrol|fuel|diesel|پٹرول|پیٹرول|ڈیزل/u', $norm)) return ['petrol|pso|state oil|shell|filling', null];
-        if (preg_match('/\\b(?:bus|buses|adda)\\b|بس|اڈہ|اڈے/u', $norm)) return ['bus|adda|daewoo', null];
+        if (preg_match('/\\b(?:bus|buses|adda)\\b|بس|اڈہ|اڈے/u', $norm)) return ['bus|adda|daewoo|deawoo', null];
         return [null, null];
     }
     if ($cat === 'college' && preg_match('/universit|یونیورسٹی/u', $norm)) return ['university', null];
+    if (preg_match('/(?<!\p{L})(?:government|govt|sarkari|سرکاری)(?!\p{L})/u', $norm)) {
+        $public = ['hospital' => 'dhq|mufti mehmood', 'school' => 'government|govt|ghss?\\b|gps\\b|gms\\b|boys', 'college' => 'government|govt|ggdc|degree|gomal'][$cat] ?? null;
+        if ($public !== null) return [$public, null];
+    }
     $drop = [
         'doctor' => 'labs?\\b|excellab|diagnostic|x ray|ct scan|radiology|blood|\\brbc|institute|marriage',
         'hotel' => '\\bfm|hostel|khanqah|خانقاہ',
@@ -37,7 +41,7 @@ function assistant_kind(string $q, ?string $cat): array
         'government' => 'photo|composing|enterprises|colony',
         'college' => 'hearing|society|inside|ruiner',
     ][$cat] ?? null;
-    if ($cat === 'doctor' && preg_match('/fever|bukhar|bimar|sick|بخار|بیمار/u', $norm)) $drop .= '|dental|physio|fertility'; // a sick person needs a general doctor
+    if ($cat === 'doctor' && preg_match('/fever|bukhar|bimar|sick|بخار|بیمار/u', $norm)) $drop .= '|dental|physio|fertility|hearing|skin|\\beye'; // a sick person needs a general doctor
     return [null, $drop !== null && !preg_match("/$drop/iu", $norm) ? $drop : null];
 }
 
@@ -128,8 +132,8 @@ function assistant_lexicon(): array
             'موجود', 'جو', 'بہت', 'ریٹڈ', 'ریٹنگ', 'ہوتا', 'ہوتی', 'ہوتے', 'بہترین', 'لیے', 'لئے', 'بتا', 'دیں', 'کھلا', 'کھلی', 'کھلے', 'ہوا', 'ہوئی', 'ہوئے', 'ساتھ', 'جہاں',
             'قریبی', 'نزدیک', 'نزدیکی', 'چاہئے',
             // asking about a place rather than naming one; prices and hours are answered with a note
-            'phone', 'number', 'numbers', 'contact', 'address', 'buy', 'whats', 's', 'like', 'start', 'starts', 'begin', 'under', 'cheap', 'cheapest', 'sasta', 'sasti', 'saste', 'kis', 'kisi', 'paas', 'jaun', 'jaoon', 'tez', 'fever', 'bukhar', 'who', 'do', 'one', 'night', 'car', 'gari', 'has', 'have', 'with', 'top', 'from', 'does', 'close', 'closes', 'closing', 'on', 'sunday', 'should', 'take', 'karwaun', 'karwana', 'dard', 'pain', 'takleef', 'kar', 'raha', 'rahi', 'wife', 'biwi', 'bivi', 'shuru', 'hoga', 'hogi',
-            'فون', 'نمبر', 'رابطہ', 'پتہ', 'پتا', 'کس', 'کسی', 'پاس', 'جاؤں', 'تیز', 'شدید', 'بخار', 'بیٹے', 'بیٹی', 'بیوی', 'امی', 'ابو', 'سستا', 'سستی', 'سستے', 'رات', 'گزارنے', 'گزارنی', 'شروع', 'ہوگا', 'ہوگی', 'ملے', 'ملیں', 'ملتا', 'ملتی', 'گا', 'گی', 'گاڑی', 'درد', 'تکلیف', 'کر', 'رہا', 'رہی', 'کروانا', 'کروانی', 'اتوار', 'خراب', 'ہو', 'گئی', 'گیا'],
+            'phone', 'number', 'numbers', 'contact', 'address', 'buy', 'whats', 's', 'like', 'start', 'starts', 'begin', 'under', 'cheap', 'cheapest', 'sasta', 'sasti', 'saste', 'kis', 'kisi', 'paas', 'jaun', 'jaoon', 'tez', 'fever', 'bukhar', 'who', 'do', 'one', 'night', 'car', 'gari', 'has', 'have', 'with', 'top', 'aur', 'its', 'it', 'iska', 'unka', 'timing', 'timings', 'from', 'does', 'close', 'closes', 'closing', 'on', 'sunday', 'should', 'take', 'karwaun', 'karwana', 'dard', 'pain', 'takleef', 'kar', 'raha', 'rahi', 'wife', 'biwi', 'bivi', 'shuru', 'hoga', 'hogi',
+            'فون', 'نمبر', 'رابطہ', 'پتہ', 'پتا', 'کس', 'کسی', 'پاس', 'جاؤں', 'تیز', 'شدید', 'بخار', 'بیٹے', 'بیٹی', 'بیوی', 'امی', 'ابو', 'سستا', 'سستی', 'سستے', 'رات', 'گزارنے', 'گزارنی', 'شروع', 'ہوگا', 'ہوگی', 'ملے', 'ملیں', 'ملتا', 'ملتی', 'گا', 'گی', 'گاڑی', 'کرایہ', 'کتنا', 'کتنی', 'کتنے', 'درد', 'تکلیف', 'کر', 'رہا', 'رہی', 'کروانا', 'کروانی', 'اتوار', 'خراب', 'ہو', 'گئی', 'گیا'],
         // Urdu blood group words: letter + sign
         'blood_letters' => ['اے بی' => 'AB', 'اے' => 'A', 'بی' => 'B', 'او' => 'O'],
         'blood_signs' => ['پازیٹو' => '+', 'پوزیٹو' => '+', 'پازیٹیو' => '+', 'پوزیٹیو' => '+', 'نیگیٹو' => '-', 'نیگیٹیو' => '-', 'نیگٹو' => '-'],

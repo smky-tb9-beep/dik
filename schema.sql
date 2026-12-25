@@ -307,6 +307,11 @@ SELECT b.id, b.category, m.to_cat FROM businesses b JOIN (
   UNION ALL SELECT 144, 'Bakhtawar Pvc Palling Ceiling Hardware Store', 'other', 'hardware'
   UNION ALL SELECT 385, 'Al Madina Mega Mart', 'other', 'grocery'
   UNION ALL SELECT 382, 'Pak China Club and Guest House', 'restaurant', 'hotel'
+  UNION ALL SELECT 379, 'Gomal Inside', 'college', 'other'
+  UNION ALL SELECT 264, 'AFAQ DIKhan', 'college', 'other'
+  UNION ALL SELECT 55, 'Gulshan Bakery', 'other', 'restaurant'
+  UNION ALL SELECT 368, 'Deawoo Dera Ismail Khan', 'other', 'transport'
+  UNION ALL SELECT 89, 'Super Market and Food Way', 'restaurant', 'grocery'
 ) m ON m.id = b.id AND b.name = m.name COLLATE utf8mb4_unicode_ci AND b.category = m.from_cat COLLATE utf8mb4_unicode_ci;
 UPDATE businesses b JOIN listing_moves m ON m.business_id = b.id AND m.applied = 0
 SET b.category = m.new_category, b.updated_at = b.updated_at, m.applied = 1;

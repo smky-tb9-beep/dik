@@ -19,8 +19,8 @@ if (!assistant_rate_ok(session_id(), $_SERVER['REMOTE_ADDR'] ?? '')) {
 $lat = isset($_POST['lat']) && is_numeric($_POST['lat']) ? (float)$_POST['lat'] : null;
 $lng = isset($_POST['lng']) && is_numeric($_POST['lng']) ? (float)$_POST['lng'] : null;
 [$lat, $lng, $farKm] = visitor_location($lat, $lng);
-$a = assistant_answer($q, current_user(), true, $lat, $lng);
 $history = is_array($_SESSION['ask_history'] ?? null) ? $_SESSION['ask_history'] : [];
+$a = followup_answer($q, current_user(), $lat, $lng, $history) ?? assistant_answer($q, current_user(), true, $lat, $lng);
 $unanswered = $a['unanswered'] ?? [];
 $ai = null;
 $aiCards = [];
@@ -60,9 +60,9 @@ if (!in_array($a['intent'], ['out_of_scope', 'urgent'], true) && strpos($a['html
         }, $chips)) . '</div>';
     }
 }
-// Keep the last 2 turns (4 messages) in session so follow-up questions have lean conversational memory.
+// Keep the last 6 turns so "its number", "its address" still find what they are about; the AI gets only the last 2.
 $replyText = $ai ?? trim(preg_replace('/\s+/u', ' ', strip_tags($a['html'])));
 $history[] = ['role' => 'user', 'content' => mb_substr(ai_scrub($q), 0, 220)];
 $history[] = ['role' => 'assistant', 'content' => mb_substr($replyText, 0, 220)];
-$_SESSION['ask_history'] = array_slice($history, -4);
+$_SESSION['ask_history'] = array_slice($history, -12);
 $reply(200, $a['html']);
