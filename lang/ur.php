@@ -493,7 +493,9 @@ If you did not ask for this, you can ignore this email.' => 'السلام علی
     'Dera Phulan Da Sehra, Kachehri Chowk' => 'ڈیرہ پھلاں دا سہرا، کچہری چوک',
     'River Indus at D.I. Khan' => 'دریائے سندھ، ڈی آئی خان',
     'Date palms, Noll Bagh' => 'کھجور کے باغات، نول باغ',
-    'Photos:' => 'تصاویر:',
+    'Photo:' => 'تصویر:',
+    'Pause photos' => 'تصاویر روکیں',
+    'Play photos' => 'تصاویر چلائیں',
     'via Wikimedia Commons' => 'بذریعہ Wikimedia Commons',
     // Ask DIS assistant
     'Available blood donors:' => 'دستیاب عطیہ دہندگان:',

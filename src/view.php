@@ -66,7 +66,7 @@ function layout_header(string $title, string $layout = 'page'): void
 </head>
 <body>
 <a class="skip" href="#main"><?= e(t('Skip to content')) ?></a>
-<header class="site-header">
+<header class="site-header<?= $layout === 'none' ? ' at-top' : '' ?>">
   <div class="wrap bar">
     <a class="brand" href="index.php" aria-label="<?= e(t('D.I. Khan Directory')) ?>">
       <span class="mark" aria-hidden="true">DIK</span>

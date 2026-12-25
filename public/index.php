@@ -15,8 +15,15 @@ $quick = ['pharmacy', 'doctor', 'hospital', 'transport', 'bank', 'restaurant'];
 layout_header(t('Home'), 'none');
 ?>
 <section class="hero">
-  <div class="wrap hero-grid">
-  <div>
+  <div class="hero-bg">
+    <?php foreach (hero_photos() as $i => $ph): ?>
+    <figure<?= $i ? '' : ' class="on"' ?>><img src="<?= e($ph['src']) ?>" alt="" decoding="async" fetchpriority="<?= $i ? 'low' : 'high' ?>">
+      <figcaption><b><?= e(t($ph['place'])) ?></b><small><?= e(t('Photo:')) ?> <a href="<?= e($ph['source']) ?>" rel="noopener" target="_blank"><?= e($ph['author']) ?></a>, <a href="<?= e($ph['license_url']) ?>" rel="noopener license" target="_blank"><?= e($ph['license']) ?></a></small></figcaption></figure>
+    <?php endforeach; ?>
+    <button type="button" class="hero-pause" aria-label="<?= e(t('Pause photos')) ?>" data-play="<?= e(t('Play photos')) ?>" hidden><?= icon('pause', 'i-pause') ?><?= icon('play', 'i-play') ?></button>
+  </div>
+  <div class="wrap">
+  <div class="hero-main">
     <span class="eyebrow"><?= icon('map-pin') ?><?= e(t('Dera Ismail Khan · {n} places listed', ['n' => $total])) ?></span>
     <h1><?= e(t('Find any shop, doctor or service in D.I. Khan')) ?></h1>
     <p class="lead"><?= e(t('Phone numbers, addresses and opening hours for local businesses, plus jobs, blood donors and daily mandi rates.')) ?></p>
@@ -34,16 +41,6 @@ layout_header(t('Home'), 'none');
       <a class="chip-ai" href="#ask"><?= icon('sparkles') ?><?= e(t('Ask DIS AI')) ?></a>
       <?php foreach ($quick as $k): ?><a href="directory.php?category=<?= e($k) ?>"><?= category_icon($k) ?><?= e(category_label($k)) ?></a><?php endforeach; ?>
     </nav>
-  </div>
-  <div>
-    <div class="hero-photos">
-      <?php foreach (hero_photos() as $i => $ph): ?>
-      <figure><img src="<?= e($ph['src']) ?>" alt="<?= e(t($ph['place'])) ?>" width="1280" height="960" decoding="async"><figcaption><?= e(t($ph['place'])) ?></figcaption></figure>
-      <?php endforeach; ?>
-    </div>
-    <p class="hero-credit"><?= e(t('Photos:')) ?>
-      <?php foreach (hero_photos() as $i => $ph): ?><?= $i ? ' · ' : '' ?><a href="<?= e($ph['source']) ?>" rel="noopener" target="_blank"><?= e($ph['author']) ?></a>, <a href="<?= e($ph['license_url']) ?>" rel="noopener license" target="_blank"><?= e($ph['license']) ?></a><?php endforeach; ?>,
-      <?= e(t('via Wikimedia Commons')) ?></p>
   </div>
   </div>
 </section>
@@ -148,6 +145,7 @@ layout_header(t('Home'), 'none');
     </section>
   </div>
 </div>
+<script src="<?= e(asset('hero.js')) ?>" defer></script>
 <script src="<?= e(asset('prayer.js')) ?>" defer></script>
 <script src="<?= e(asset('search.js')) ?>" defer></script>
 <?php layout_footer();
