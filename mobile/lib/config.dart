@@ -8,6 +8,11 @@ class AppConfig {
     defaultValue: 'http://10.0.2.2/DIS/public/api/v1',
   );
 
+  /// Website page next to the API, e.g. https://domain/privacy.php
+  static Uri sitePage(String page, {required bool ur}) => Uri.parse(
+        '${apiBaseUrl.replaceFirst(RegExp(r'/api/v1/?$'), '')}/$page?lang=${ur ? 'ur' : 'en'}',
+      );
+
   static const int primaryGreenHex = 0xFF06392A;
   static const int backgroundHex = 0xFFFAFAF8;
 }

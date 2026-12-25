@@ -3,6 +3,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../services/api_client.dart';
 import '../theme/dis_theme.dart';
+import '../widgets/business_card.dart';
 
 class AccountScreen extends StatefulWidget {
   final DisApiClient api;
@@ -112,6 +113,31 @@ class _AccountScreenState extends State<AccountScreen> {
     });
   }
 
+  Future<void> _deleteAccount(bool ur) async {
+    final password = await showDialog<String>(
+      context: context,
+      builder: (_) => _DeleteAccountDialog(isUr: ur),
+    );
+    if (password == null || !mounted) return;
+    setState(() => _loading = true);
+    try {
+      await widget.api.deleteAccount(password);
+      await _persistToken(null);
+      if (!mounted) return;
+      setState(() {
+        _profile = null;
+        _loading = false;
+      });
+      _snack(ur
+          ? 'آپ کا اکاؤنٹ اور اس کا ڈیٹا حذف کر دیا گیا ہے۔'
+          : 'Your account and its data have been deleted.');
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _loading = false);
+      _snack(e.toString());
+    }
+  }
+
   void _snack(String msg) {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
@@ -216,6 +242,10 @@ class _AccountScreenState extends State<AccountScreen> {
                 ? (ur ? 'پہلے سے اکاؤنٹ ہے؟ لاگ ان کریں' : 'Already have an account? Sign in')
                 : (ur ? 'نیا اکاؤنٹ بنائیں' : 'Need an account? Register'),
           ),
+        ),
+        TextButton(
+          onPressed: () => DisLauncher.privacyPolicy(ur),
+          child: Text(ur ? 'رازداری کی پالیسی' : 'Privacy policy'),
         ),
       ],
     );
@@ -330,6 +360,16 @@ class _AccountScreenState extends State<AccountScreen> {
               ),
             ),
           ],
+          const SizedBox(height: 20),
+          TextButton(
+            onPressed: () => DisLauncher.privacyPolicy(ur),
+            child: Text(ur ? 'رازداری کی پالیسی' : 'Privacy policy'),
+          ),
+          TextButton(
+            style: TextButton.styleFrom(foregroundColor: DisColors.danger),
+            onPressed: () => _deleteAccount(ur),
+            child: Text(ur ? 'میرا اکاؤنٹ حذف کریں' : 'Delete my account'),
+          ),
         ],
       ),
     );
@@ -733,6 +773,63 @@ class _AccountScreenState extends State<AccountScreen> {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Explains what is removed and returns the typed password, or null when cancelled.
+class _DeleteAccountDialog extends StatefulWidget {
+  final bool isUr;
+  const _DeleteAccountDialog({required this.isUr});
+
+  @override
+  State<_DeleteAccountDialog> createState() => _DeleteAccountDialogState();
+}
+
+class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
+  final _pass = TextEditingController();
+
+  @override
+  void dispose() {
+    _pass.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ur = widget.isUr;
+    return AlertDialog(
+      scrollable: true,
+      title: Text(ur ? 'اکاؤنٹ حذف کریں؟' : 'Delete account?'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            ur
+                ? 'آپ کی تفصیلات، عطیہ دہندہ کا اندراج، ملازمتیں، اعلانات اور آپ کے شامل کیے ہوئے کاروبار ہمیشہ کے لیے حذف ہو جائیں گے۔'
+                : 'Your details, donor entry, jobs, notices and the businesses you added will be deleted for good.',
+          ),
+          const SizedBox(height: 14),
+          TextField(
+            controller: _pass,
+            obscureText: true,
+            decoration: InputDecoration(labelText: ur ? 'پاس ورڈ' : 'Password'),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(ur ? 'منسوخ کریں' : 'Cancel'),
+        ),
+        TextButton(
+          style: TextButton.styleFrom(foregroundColor: DisColors.danger),
+          onPressed: () {
+            if (_pass.text.isNotEmpty) Navigator.pop(context, _pass.text);
+          },
+          child: Text(ur ? 'حذف کریں' : 'Delete'),
+        ),
+      ],
     );
   }
 }

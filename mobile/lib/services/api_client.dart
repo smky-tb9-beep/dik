@@ -193,6 +193,12 @@ class DisApiClient {
     bearerToken = null;
   }
 
+  /// Throws [ApiException] when the password is wrong; the login is kept then.
+  Future<void> deleteAccount(String password) async {
+    await post('/auth.php', {'action': 'delete', 'password': password});
+    bearerToken = null;
+  }
+
   Future<void> forgotPassword(String email) async {
     await post('/auth.php', {'action': 'forgot', 'email': email});
   }

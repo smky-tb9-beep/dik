@@ -135,7 +135,7 @@ function layout_footer(): void
     </div>
   </div>
   <div class="wrap foot-base">
-    <span>© <?= date('Y') ?> <?= e(t('D.I. Khan Directory')) ?></span>
+    <span>© <?= date('Y') ?> <?= e(t('D.I. Khan Directory')) ?> · <a href="privacy.php"><?= e(t('Privacy policy')) ?></a></span>
     <span><?= e(t('Directory data partly © OpenStreetMap contributors (ODbL) and Overture Maps Foundation (CDLA-Permissive-2.0).')) ?></span>
   </div>
 </footer>

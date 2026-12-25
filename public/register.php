@@ -29,6 +29,7 @@ layout_header(t('Create account'), 'narrow');
   <label><?= e(t('Email')) ?> <input type="email" dir="ltr" name="email" required value="<?= e($_POST['email'] ?? '') ?>" autocomplete="email"></label>
   <label><?= e(t('Area / Mohalla')) ?> <input name="area" required maxlength="100" value="<?= e($_POST['area'] ?? '') ?>"></label>
   <label><?= e(t('Password (8+ characters)')) ?> <input type="password" name="password" required minlength="8" autocomplete="new-password"></label>
+  <p class="muted"><a href="privacy.php"><?= e(t('How we use your information')) ?></a></p>
   <button><?= e(t('Create account')) ?></button>
 </form>
 <p><?= e(t('Already have an account?')) ?> <a href="login.php"><?= e(t('Log in')) ?></a></p>

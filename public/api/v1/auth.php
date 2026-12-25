@@ -76,6 +76,13 @@ try {
             api_ok(['logged_out' => true]);
             break;
 
+        case 'delete':
+            $u = api_require_user();
+            api_rate_limit('login', $u, 10, 30);
+            user_delete($u['id'], (string)($body['password'] ?? ''));
+            api_ok(['deleted' => true]);
+            break;
+
         case 'forgot':
             api_rate_limit('forgot', null, 5, 10);
             $email = trim((string)($body['email'] ?? ''));

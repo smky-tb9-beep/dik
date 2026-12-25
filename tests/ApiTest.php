@@ -138,7 +138,7 @@ final class ApiTest extends TestCase
 
     public function test_every_open_write_endpoint_is_limited(): void
     {
-        foreach (['ask' => 2, 'voice' => 2, 'auth' => 3, 'listings' => 2, 'devices' => 1] as $f => $n) {
+        foreach (['ask' => 2, 'voice' => 2, 'auth' => 4, 'listings' => 2, 'devices' => 1] as $f => $n) {
             $this->assertSame($n, substr_count(file_get_contents(__DIR__ . "/../public/api/v1/$f.php"), 'api_rate_limit('), $f);
         }
     }

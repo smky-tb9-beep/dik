@@ -1,5 +1,5 @@
 // Minimal service worker: caches static shell assets and keeps key public pages readable on flaky mobile data.
-const CACHE = 'dis-v1';
+const CACHE = 'dis-v2'; // v2: drops donor pages (phone numbers) that v1 kept
 const SHELL = [
   './style.css',
   './assistant.js',
@@ -27,7 +27,7 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
   // Never cache admin, auth, or API endpoints
-  if (/\/(admin|login|logout|register|forgot|reset|my|add|claim|suggest|ask|listen|proof|search_suggest)/i.test(url.pathname)) return;
+  if (/\/(admin|account|donors|login|logout|register|forgot|reset|my|add|claim|suggest|ask|listen|proof|search_suggest)/i.test(url.pathname)) return;
 
   if (req.mode === 'navigate') {
     // Network-first for HTML pages so prayer times/mandi rates stay fresh, falling back to cache offline

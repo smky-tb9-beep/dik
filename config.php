@@ -14,6 +14,8 @@ define('MAIL_PORT', (int)(getenv('MAIL_PORT') ?: 587));
 define('MAIL_USER', getenv('MAIL_USER') ?: '');
 define('MAIL_PASS', getenv('MAIL_PASS') ?: '');
 define('MAIL_FROM', getenv('MAIL_FROM') ?: (MAIL_USER ?: 'no-reply@example.com')); // most SMTP hosts require From = the login
+// Shown on the privacy page for data questions. Leave empty to hide it; set it before launch.
+define('CONTACT_EMAIL', getenv('CONTACT_EMAIL') ?: '');
 defined('MAIL_LOG') || define('MAIL_LOG', __DIR__ . '/storage/mail.log');
 // Secret used to hash visitor IPs/sessions for rate limits. Set APP_SECRET on the real server.
 define('APP_SECRET', getenv('APP_SECRET') ?: 'dev-only-change-me');

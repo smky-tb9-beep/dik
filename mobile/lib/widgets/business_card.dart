@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../config.dart';
 import '../services/api_client.dart';
 import '../theme/dis_theme.dart';
 
@@ -9,6 +10,13 @@ class DisLauncher {
     final clean = phone.replaceAll(RegExp(r'[^0-9+]'), '');
     if (clean.isEmpty) return;
     await launchUrl(Uri(scheme: 'tel', path: clean));
+  }
+
+  static Future<void> privacyPolicy(bool ur) async {
+    await launchUrl(
+      AppConfig.sitePage('privacy.php', ur: ur),
+      mode: LaunchMode.externalApplication,
+    );
   }
 
   static Future<void> whatsapp(String phone) async {

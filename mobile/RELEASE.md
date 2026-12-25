@@ -38,3 +38,9 @@ storeFile=../dis-upload-key.jks
 2. Download `google-services.json` into `mobile/android/app/`.
 3. Download a Firebase Service Account JSON to `storage/fcm-service-account.json` on your PHP server and define `FCM_SERVICE_ACCOUNT` in `storage/secrets.php`.
 4. `src/push.php` (`push_broadcast_topic('mandi', ...)`) will automatically start delivering live FCM notifications.
+
+## 5. Google Play Data Forms
+- Set `CONTACT_EMAIL` on the server: it is shown on the privacy page.
+- Privacy policy URL: `https://<your-domain>/privacy.php`
+- Account deletion URL: `https://<your-domain>/account_delete.php`
+- Update `public/privacy.php` before turning on push notifications.

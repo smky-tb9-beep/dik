@@ -34,4 +34,5 @@ layout_header(t('My businesses'), 'narrow');
     </form>
   </section>
 <?php endforeach; ?>
+<p class="muted"><a href="account_delete.php"><?= e(t('Delete my account')) ?></a></p>
 <?php layout_footer();

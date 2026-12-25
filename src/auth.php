@@ -36,6 +36,48 @@ function user_logout(): void
     if (session_status() === PHP_SESSION_ACTIVE) session_regenerate_id(true);
 }
 
+/**
+ * Deletes the account and everything the person gave us, after checking their password: donor details, jobs, notices,
+ * claims, listings they submitted (with the proof photos), logins. Listings that came from open data or the admin and
+ * were only claimed go back to having no owner.
+ */
+function user_delete(int $userId, string $password): void
+{
+    $db = db();
+    $db->beginTransaction();
+    try {
+        $q = $db->prepare('SELECT password_hash, is_admin FROM users WHERE id = ? FOR UPDATE');
+        $q->execute([$userId]);
+        $u = $q->fetch();
+        if (!$u || !password_verify($password, $u['password_hash'])) throw new InvalidArgumentException(t('Wrong password.'));
+        if ($u['is_admin']) throw new InvalidArgumentException(t('Admin accounts cannot be deleted here.'));
+        $q = $db->prepare("SELECT proof_photo FROM businesses WHERE owner_id = ? AND source = 'owner' AND proof_photo IS NOT NULL");
+        $q->execute([$userId]);
+        $photos = $q->fetchAll(PDO::FETCH_COLUMN);
+        $mine = "SELECT id FROM businesses WHERE owner_id = ? AND source = 'owner'";
+        foreach ([
+            "DELETE FROM claims WHERE business_id IN ($mine)",
+            "DELETE FROM suggestions WHERE business_id IN ($mine)",
+            "DELETE FROM businesses WHERE owner_id = ? AND source = 'owner'",
+            'UPDATE businesses SET owner_id = NULL WHERE owner_id = ?',
+            'DELETE FROM claims WHERE user_id = ?',
+            'DELETE FROM donors WHERE user_id = ?',
+            'DELETE FROM jobs WHERE user_id = ?',
+            'DELETE FROM notices WHERE user_id = ?',
+            'DELETE FROM password_resets WHERE user_id = ?',
+            'DELETE FROM device_push_tokens WHERE user_id = ?',
+            'DELETE FROM users WHERE id = ?', // api_tokens go with it (ON DELETE CASCADE)
+        ] as $sql) $db->prepare($sql)->execute([$userId]);
+        $db->commit();
+    } catch (Throwable $e) {
+        $db->rollBack();
+        throw $e;
+    }
+    foreach ($photos as $p) {
+        if (proof_name_ok($p) && is_file(PROOF_DIR . "/$p") && !unlink(PROOF_DIR . "/$p")) error_log("user_delete: could not remove proof photo $p");
+    }
+}
+
 /** Short fingerprint of the password hash: changing the password ends every session opened with the old one. */
 function password_version(string $hash): string
 {

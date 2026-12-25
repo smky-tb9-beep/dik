@@ -235,11 +235,9 @@ class DisDrawer extends StatelessWidget {
                     ),
                   ),
                   const Spacer(),
-                  Text(
-                    'D.I. Khan',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
+                  TextButton(
+                    onPressed: () => DisLauncher.privacyPolicy(isUr),
+                    child: Text(isUr ? 'رازداری کی پالیسی' : 'Privacy policy'),
                   ),
                 ],
               ),

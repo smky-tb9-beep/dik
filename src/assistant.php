@@ -732,12 +732,12 @@ function assistant_rate_ok(string $sessionKey, string $ip): bool
     return rate_ok('ask', $sessionKey, $ip, 30, 100);
 }
 
-/** Keeps questions (no IP, no user) for 30 days so the admin can teach the assistant new words. */
+/** Keeps questions (no IP, no user, phones and emails removed) for 30 days so the admin can teach the assistant new words. */
 function assistant_log(string $q, string $intent, bool $understood, bool $ai = false): void
 {
     db()->exec('DELETE FROM assistant_log WHERE created_at < NOW() - INTERVAL 30 DAY');
     db()->prepare('INSERT INTO assistant_log (question, intent, understood, ai) VALUES (?,?,?,?)')
-        ->execute([mb_substr(trim($q), 0, 300), $intent, $understood ? 1 : 0, $ai ? 1 : 0]);
+        ->execute([mb_substr(ai_scrub($q), 0, 300), $intent, $understood ? 1 : 0, $ai ? 1 : 0]);
 }
 
 /** Questions the assistant could not answer in the last 30 days, most frequent first (case-insensitive). */
