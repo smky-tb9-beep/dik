@@ -2,3 +2,5 @@ vendor/
 storage/
 .superpowers/
 .phpunit.result.cache
+mobile/android/key.properties
+mobile/android/*.jks

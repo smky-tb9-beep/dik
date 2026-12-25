@@ -25,12 +25,13 @@ layout_header(t('Home'), 'none');
         <input type="search" name="q" placeholder="<?= e(t('Search doctors, shops, schools…')) ?>" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="hero-suggest" autocomplete="off"></label>
       <select name="category" aria-label="<?= e(t('Category')) ?>">
         <option value=""><?= e(t('All categories')) ?></option>
-        <?php foreach (CATEGORIES as $k => $label): ?><option value="<?= e($k) ?>"><?= e(category_label($k)) ?></option><?php endforeach; ?>
+        <?php foreach (categories_map() as $k => $label): ?><option value="<?= e($k) ?>"><?= e(category_label($k)) ?></option><?php endforeach; ?>
       </select>
       <button><?= e(t('Search')) ?></button>
       <ul id="hero-suggest" class="suggest" role="listbox" aria-label="<?= e(t('Suggestions')) ?>" hidden></ul>
     </form>
     <nav class="chips" aria-label="<?= e(t('Popular')) ?>">
+      <a class="chip-ai" href="#ask"><?= icon('sparkles') ?><?= e(t('Ask DIS AI')) ?></a>
       <?php foreach ($quick as $k): ?><a href="directory.php?category=<?= e($k) ?>"><?= category_icon($k) ?><?= e(category_label($k)) ?></a><?php endforeach; ?>
     </nav>
   </div>
@@ -94,7 +95,7 @@ layout_header(t('Home'), 'none');
       <a href="directory.php"><?= e(t('See all')) ?><?= icon(text_dir() === 'rtl' ? 'chevron-left' : 'chevron-right') ?></a>
     </div>
     <ul class="tiles">
-      <?php foreach (CATEGORIES as $k => $label): ?>
+      <?php foreach (categories_map() as $k => $label): ?>
       <li><a class="<?= category_class($k) ?>" href="directory.php?category=<?= e($k) ?>">
         <span class="ic <?= category_class($k) ?>"><?= category_icon($k) ?></span>
         <span class="t"><b><?= e(category_label($k)) ?></b><?php if (!empty($counts[$k])): ?><small><?= e(t($counts[$k] === 1 ? '{n} place' : '{n} places', ['n' => $counts[$k]])) ?></small><?php endif; ?></span>

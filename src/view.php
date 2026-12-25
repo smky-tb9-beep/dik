@@ -53,6 +53,8 @@ function layout_header(string $title, string $layout = 'page'): void
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title><?= e($title) ?> · <?= e(t('D.I. Khan Directory')) ?></title>
 <meta name="theme-color" content="#06392a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
 <meta name="csrf" content="<?= e(csrf_token()) ?>">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <?php if (lang() === 'ur'): ?>
@@ -60,6 +62,7 @@ function layout_header(string $title, string $layout = 'page'): void
 <?php endif; ?>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="<?= e(asset('style.css')) ?>">
+<script>(function(){try{var t=localStorage.getItem('dis-theme');if(t==='dark'||(!t&&matchMedia('(prefers-color-scheme:dark)').matches)){document.documentElement.dataset.theme='dark';}}catch(e){}})();</script>
 </head>
 <body>
 <a class="skip" href="#main"><?= e(t('Skip to content')) ?></a>
@@ -73,6 +76,7 @@ function layout_header(string $title, string $layout = 'page'): void
       <?php foreach ($sections as [$href, $label]): ?><?= nav_link($href, $label) ?><?php endforeach; ?>
     </nav>
     <div class="actions">
+      <button type="button" class="theme-toggle plain" aria-label="<?= e(t('Toggle dark mode')) ?>" title="<?= e(t('Toggle dark mode')) ?>"><?= icon('moon', 'i-moon') ?><?= icon('sun', 'i-sun') ?></button>
       <?= $langLink ?>
       <?php if ($user): ?>
         <a class="plain hide-sm" href="my.php"><?= icon('user') ?><?= e(t('My businesses')) ?></a>
@@ -136,10 +140,10 @@ function layout_footer(): void
   </div>
 </footer>
 <button class="ask-fab" type="button" aria-haspopup="dialog" aria-controls="ask" aria-label="<?= e(t('Ask AI')) ?>"><span class="orb" aria-hidden="true"></span><span><?= e(t('Ask AI')) ?></span></button>
-<dialog id="ask" class="ask" aria-labelledby="ask-title" data-steps="<?= e(json_encode([t('Reading your question…'), t('Searching D.I. Khan data…'), t('Still working…')])) ?>" data-error="<?= e(t('Something went wrong. Please try again.')) ?>">
+<dialog id="ask" class="ask" aria-labelledby="ask-title" data-steps="<?= e(json_encode([t('Reading your question…'), t('Searching D.I. Khan data…'), t('Still working…')])) ?>" data-error="<?= e(t('Something went wrong. Please try again.')) ?>" data-fb-up="<?= e(t('Helpful')) ?>" data-fb-down="<?= e(t('Not helpful')) ?>" data-fb-thanks="<?= e(t('Thanks for the feedback!')) ?>">
   <div class="ask-head">
     <span class="orb" aria-hidden="true"></span>
-    <div><h2 id="ask-title"><?= e(t('Ask DIS')) ?></h2><small><?= e(t('AI assistant for D.I. Khan')) ?></small></div>
+    <div><h2 id="ask-title"><?= e(t('Ask DIS')) ?></h2><small class="ask-status" data-state="idle" data-idle="<?= e(t('AI assistant for D.I. Khan')) ?>" data-thinking="<?= e(t('Thinking…')) ?>" data-listening="<?= e(t('Listening…')) ?>" data-speaking="<?= e(t('Replying…')) ?>"><?= e(t('AI assistant for D.I. Khan')) ?></small></div>
     <button type="button" class="ask-close secondary" aria-label="<?= e(t('Close')) ?>"><?= icon('x') ?></button>
   </div>
   <div class="ask-log" aria-live="polite">
@@ -155,15 +159,18 @@ function layout_footer(): void
     <label class="sr-only" for="ask-q"><?= e(t('Your question')) ?></label>
     <input id="ask-q" name="q" maxlength="300" autocomplete="off" list="ask-hints" dir="auto" placeholder="<?= e(t('Type your question…')) ?>">
     <datalist id="ask-hints"></datalist>
-    <?php if (AI_TOKEN !== ''): ?><button type="button" class="mic" hidden aria-pressed="false" aria-label="<?= e(t('Speak your question')) ?>"
+    <?php if (AI_TOKEN !== ''): ?><button type="button" class="mic-cancel" hidden aria-label="<?= e(t('Cancel recording')) ?>"><?= icon('x') ?></button><button type="button" class="mic" hidden aria-pressed="false" aria-label="<?= e(t('Speak your question')) ?>"
       data-stop="<?= e(t('Stop recording')) ?>" data-listening="<?= e(t('Listening…')) ?>" data-blocked="<?= e(t('Microphone is blocked. Allow it in your browser settings, or type.')) ?>"
-      data-note="<?= e(t('Your voice is sent to Cloudflare to turn it into text. It is not saved.')) ?>" data-read="<?= e(t('Read aloud')) ?>" data-stop-read="<?= e(t('Stop reading')) ?>"><?= icon('mic') ?><?= icon('square', 'stop') ?><span class="secs" aria-hidden="true"></span></button><?php endif; ?>
+      data-note="<?= e(t('Your voice is sent to Cloudflare to turn it into text. It is not saved.')) ?>" data-read="<?= e(t('Read aloud')) ?>" data-stop-read="<?= e(t('Stop reading')) ?>"<?= TTS_KEY !== '' ? ' data-tts="1"' : '' ?>><?= icon('mic') ?><?= icon('square', 'stop') ?><span class="secs" aria-hidden="true"></span></button><?php endif; ?>
     <button aria-label="<?= e(t('Send')) ?>"><?= icon('send-horizontal') ?></button>
   </form>
 </dialog>
 <script src="<?= e(asset('assistant.js')) ?>" defer></script>
 <script src="<?= e(asset('orb.js')) ?>" defer></script>
+<script src="<?= e(asset('feedback.js')) ?>" defer></script>
 <?php if (AI_TOKEN !== ''): ?><template id="speak-icon"><?= icon('volume-2') ?></template><script src="<?= e(asset('voice.js')) ?>" defer></script><?php endif; ?>
+<script>if('serviceWorker'in navigator){navigator.serviceWorker.register('sw.js').catch(function(){});}
+(function(){var b=document.querySelector('.theme-toggle');if(!b)return;b.addEventListener('click',function(){var d=document.documentElement;var dark=d.dataset.theme==='dark';if(dark){delete d.dataset.theme;try{localStorage.setItem('dis-theme','light');}catch(e){}}else{d.dataset.theme='dark';try{localStorage.setItem('dis-theme','dark');}catch(e){}}});})();</script>
 </body>
 </html>
 <?php
@@ -219,6 +226,10 @@ function category_class(string $category): string
 
 function category_icon(string $category, string $class = ''): string
 {
+    $all = function_exists('categories_all') ? categories_all() : [];
+    if (isset($all[$category]['icon'])) {
+        return icon($all[$category]['icon'], $class);
+    }
     $map = ['doctor' => 'stethoscope', 'hospital' => 'hospital', 'pharmacy' => 'pill', 'school' => 'school',
         'college' => 'graduation-cap', 'bank' => 'landmark', 'restaurant' => 'utensils', 'grocery' => 'shopping-basket',
         'clothing' => 'shirt', 'mobile' => 'smartphone', 'electronics' => 'tv', 'hardware' => 'wrench',

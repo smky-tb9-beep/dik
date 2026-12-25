@@ -16,10 +16,49 @@ if ($err = assistant_question_error($q)) $reply(422, '<p>' . e($err) . '</p>');
 if (!assistant_rate_ok(session_id(), $_SERVER['REMOTE_ADDR'] ?? '')) {
     $reply(429, '<p>' . e(t('You have asked a lot of questions. Please wait a while and try again.')) . '</p>');
 }
-$a = assistant_answer($q, current_user());
-$ai = $a['understood'] ? null : ai_answer($q);
-assistant_log($q, $a['intent'], $a['understood'], $ai !== null); // AI answers still count as unanswered, so the admin keeps teaching the lexicon
-if ($ai !== null) {
-    $a['html'] = '<p dir="auto">' . nl2br(e($ai)) . '</p><p class="muted" dir="auto">' . e(t('AI answer. It can be wrong, so please check before relying on it.')) . '</p>';
+$lat = isset($_POST['lat']) && is_numeric($_POST['lat']) ? (float)$_POST['lat'] : null;
+$lng = isset($_POST['lng']) && is_numeric($_POST['lng']) ? (float)$_POST['lng'] : null;
+$a = assistant_answer($q, current_user(), true, $lat, $lng);
+$history = is_array($_SESSION['ask_history'] ?? null) ? $_SESSION['ask_history'] : [];
+$unanswered = $a['unanswered'] ?? [];
+$ai = null;
+$aiCards = [];
+$renderAi = function (string $text) use ($q, $lat, $lng, &$aiCards): string {
+    $out = '<p dir="auto">' . nl2br(e($text)) . '</p>';
+    $cards = assistant_attach_distances(ai_matched_places($text, ai_last_places()), $q, $lat, $lng);
+    if ($cards) {
+        $aiCards = array_merge($aiCards, $cards);
+        $out .= '<ul class="list">' . implode('', array_map('assistant_card', $cards)) . '</ul>';
+    }
+    return $out . '<p class="muted" dir="auto">' . e(t('AI answer. It can be wrong, so please check before relying on it.')) . '</p>';
+};
+if (!$a['understood']) {
+    $ai = ai_answer($q, null, $history);
+    if ($ai !== null) {
+        $a['html'] = $renderAi($ai);
+    }
+} elseif ($unanswered) {
+    $aiQ = count($unanswered) === 1
+        ? $unanswered[0]
+        : implode("\n", array_map(function ($c, $i) { return ($i + 1) . ') ' . $c; }, $unanswered, array_keys($unanswered)));
+    $ai = ai_answer($aiQ, null, $history);
+    if ($ai !== null) {
+        $a['html'] .= '<hr class="a-sep">' . $renderAi($ai);
+    }
 }
+assistant_log($q, $a['intent'], $a['understood'], $ai !== null); // AI answers still count as unanswered, so the admin keeps teaching the lexicon
+// Append contextual one-tap follow-up chips when not already showing fallback example chips
+if ($a['intent'] !== 'out_of_scope' && strpos($a['html'], 'a-examples') === false) {
+    $chips = assistant_followups($ai !== null ? 'ai' : $a['intent'], $a['category'] ?? null, ai_detect_lang($q), $q, $aiCards);
+    if ($chips) {
+        $a['html'] .= '<div class="a-examples a-followups">' . implode('', array_map(function ($x) {
+            return '<button type="button" class="chip">' . e($x) . '</button>';
+        }, $chips)) . '</div>';
+    }
+}
+// Keep the last 2 turns (4 messages) in session so follow-up questions have lean conversational memory.
+$replyText = $ai ?? trim(preg_replace('/\s+/u', ' ', strip_tags($a['html'])));
+$history[] = ['role' => 'user', 'content' => mb_substr(ai_scrub($q), 0, 220)];
+$history[] = ['role' => 'assistant', 'content' => mb_substr($replyText, 0, 220)];
+$_SESSION['ask_history'] = array_slice($history, -4);
 $reply(200, $a['html']);

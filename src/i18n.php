@@ -37,6 +37,12 @@ function t(string $text, array $vars = []): string
 
 function category_label(string $key): string
 {
+    $all = function_exists('categories_all') ? categories_all() : [];
+    if (isset($all[$key])) {
+        $c = $all[$key];
+        if (lang() === 'ur' && $c['name_ur'] !== '') return $c['name_ur'];
+        return t($c['name_en']);
+    }
     return isset(CATEGORIES[$key]) ? t(CATEGORIES[$key]) : $key;
 }
 

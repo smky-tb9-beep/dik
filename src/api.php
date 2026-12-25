@@ -1,0 +1,346 @@
+<?php
+// Mobile JSON API core (/api/v1/): Bearer token auth, push device registration, and structured formatters.
+
+const API_MIN_APP_VERSION = '1.0.0';
+const API_PUSH_TOPICS = ['mandi', 'blood', 'jobs', 'notices'];
+
+/** Sets JSON response headers, handles CORS/OPTIONS, and picks language from ?lang= or Accept-Language. */
+function api_init(): void
+{
+    if (!headers_sent()) {
+        header('Content-Type: application/json; charset=utf-8');
+        header('X-Content-Type-Options: nosniff');
+        header('Cache-Control: no-store');
+        header('Access-Control-Allow-Origin: *');
+        header('Access-Control-Allow-Headers: Authorization, Content-Type, Accept-Language');
+        header('Access-Control-Allow-Methods: GET, POST, PUT, DELETE, OPTIONS');
+    }
+    if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'OPTIONS') {
+        http_response_code(204);
+        exit;
+    }
+    $lang = $_GET['lang'] ?? null;
+    if ($lang === null && !empty($_SERVER['HTTP_ACCEPT_LANGUAGE'])) {
+        $al = strtolower((string)$_SERVER['HTTP_ACCEPT_LANGUAGE']);
+        if (strpos($al, 'ur') === 0 || strpos($al, ',ur') !== false) $lang = 'ur';
+    }
+    if ($lang !== null) set_lang(pick_lang($lang, null));
+}
+
+function api_ok($data, int $code = 200): void
+{
+    http_response_code($code);
+    echo json_encode(['ok' => true, 'data' => $data], JSON_UNESCAPED_UNICODE);
+    exit;
+}
+
+function api_error(string $message, int $code = 400, array $extra = []): void
+{
+    http_response_code($code);
+    echo json_encode(array_merge(['ok' => false, 'error' => $message], $extra), JSON_UNESCAPED_UNICODE);
+    exit;
+}
+
+function api_require_method(string ...$methods): void
+{
+    $m = strtoupper((string)($_SERVER['REQUEST_METHOD'] ?? 'GET'));
+    if (!in_array($m, $methods, true)) {
+        api_error('Method not allowed.', 405);
+    }
+}
+
+/** Decodes JSON request body safely, falling back to $_POST for form/multipart requests. */
+function api_json_body(): array
+{
+    $raw = file_get_contents('php://input');
+    if (is_string($raw) && trim($raw) !== '') {
+        $decoded = json_decode($raw, true);
+        if (is_array($decoded)) return $decoded;
+    }
+    return $_POST;
+}
+
+/** Extracts Bearer token from Authorization header (works under Apache/XAMPP and CGI/FastCGI). */
+function api_bearer_token(): ?string
+{
+    $h = $_SERVER['HTTP_AUTHORIZATION'] ?? $_SERVER['REDIRECT_HTTP_AUTHORIZATION'] ?? null;
+    if ($h === null && function_exists('apache_request_headers')) {
+        $headers = apache_request_headers();
+        if (is_array($headers)) {
+            foreach ($headers as $k => $v) {
+                if (strtolower((string)$k) === 'authorization') {
+                    $h = (string)$v;
+                    break;
+                }
+            }
+        }
+    }
+    if (!is_string($h) || !preg_match('/^\s*Bearer\s+([A-Za-z0-9._-]{32,128})\s*$/i', $h, $m)) {
+        return null;
+    }
+    return $m[1];
+}
+
+/** Issues a new 90-day Bearer token for $userId. Stores only its SHA-256 hash. */
+function api_token_issue(int $userId, string $deviceName = '', int $ttlDays = 90): array
+{
+    $q = db()->prepare('SELECT id, password_hash FROM users WHERE id = ?');
+    $q->execute([$userId]);
+    $u = $q->fetch();
+    if (!$u) throw new InvalidArgumentException('User not found.');
+
+    $plain = bin2hex(random_bytes(32));
+    $hash = hash('sha256', $plain);
+    $pwv = password_version($u['password_hash']);
+    $deviceName = mb_substr(trim($deviceName), 0, 100);
+    $expiresAt = date('Y-m-d H:i:s', time() + max(1, $ttlDays) * 86400);
+
+    db()->prepare('INSERT INTO api_tokens (user_id, token_hash, pw_version, device_name, expires_at) VALUES (?,?,?,?,?)')
+        ->execute([$userId, $hash, $pwv, $deviceName, $expiresAt]);
+
+    return ['token' => $plain, 'expires_at' => $expiresAt];
+}
+
+/** Resolves a Bearer token to a sanitized user array, or null if invalid, expired, or password changed. */
+function api_token_user(?string $plainToken): ?array
+{
+    if ($plainToken === null || $plainToken === '') return null;
+    $hash = hash('sha256', $plainToken);
+    $q = db()->prepare('SELECT t.id AS token_id, t.pw_version, t.expires_at,
+        u.id, u.name, u.email, u.area, u.is_admin, u.password_hash
+        FROM api_tokens t JOIN users u ON u.id = t.user_id
+        WHERE t.token_hash = ? AND t.expires_at > NOW() LIMIT 1');
+    $q->execute([$hash]);
+    $row = $q->fetch();
+    if (!$row) return null;
+    if (!hash_equals((string)$row['pw_version'], password_version($row['password_hash']))) {
+        db()->prepare('DELETE FROM api_tokens WHERE id = ?')->execute([$row['token_id']]);
+        return null;
+    }
+    db()->prepare('UPDATE api_tokens SET last_used_at = NOW() WHERE id = ?')->execute([$row['token_id']]);
+    return [
+        'id' => (int)$row['id'],
+        'name' => $row['name'],
+        'email' => $row['email'],
+        'area' => $row['area'],
+        'is_admin' => (bool)$row['is_admin'],
+    ];
+}
+
+function api_token_revoke(?string $plainToken): void
+{
+    if ($plainToken === null || $plainToken === '') return;
+    db()->prepare('DELETE FROM api_tokens WHERE token_hash = ?')->execute([hash('sha256', $plainToken)]);
+}
+
+function api_current_user(): ?array
+{
+    return api_token_user(api_bearer_token());
+}
+
+/**
+ * Stops with 429 once an hourly limit is reached. Members get their own limit. Guests have no session here and any id
+ * they send could be faked, so they are limited by IP alone (never one bucket shared by every guest).
+ */
+function api_rate_limit(string $scope, ?array $user, int $perUser, int $perIp): void
+{
+    if (!api_rate_ok($scope, $user, $_SERVER['REMOTE_ADDR'] ?? '', $perUser, $perIp)) {
+        api_error('Rate limit reached. Please wait a while and try again.', 429);
+    }
+}
+
+function api_rate_ok(string $scope, ?array $user, string $ip, int $perUser, int $perIp): bool
+{
+    return $user
+        ? rate_ok($scope, 'user:' . $user['id'], $ip, $perUser, $perIp)
+        : rate_ok($scope, 'ip:' . $ip, $ip, $perIp, $perIp);
+}
+
+/** Donor for JSON. The phone is only for logged-in members, as promised on the donor form. */
+function api_donor_format(array $r, ?array $viewer): array
+{
+    return [
+        'id' => (int)$r['id'],
+        'name' => $r['name'],
+        'blood_group' => $r['blood_group'],
+        'area' => $r['area'],
+        'phone' => $viewer ? $r['phone'] : null,
+        'last_donated' => $r['last_donated'],
+        'available' => (bool)$r['available'],
+    ];
+}
+
+function api_require_user(): array
+{
+    $u = api_current_user();
+    if (!$u) api_error('Unauthorized.', 401);
+    return $u;
+}
+
+/** Registers or updates a mobile device's FCM push token and subscribed topics. */
+function api_device_register(?int $userId, array $data): array
+{
+    $token = trim((string)($data['fcm_token'] ?? ''));
+    if (strlen($token) < 20 || strlen($token) > 255) {
+        throw new InvalidArgumentException('Invalid FCM token.');
+    }
+    $platform = strtolower(trim((string)($data['platform'] ?? 'android')));
+    if (!in_array($platform, ['android', 'ios'], true)) $platform = 'android';
+    $lang = strtolower(trim((string)($data['lang'] ?? lang()))) === 'ur' ? 'ur' : 'en';
+    $area = trim((string)($data['area'] ?? ''));
+    $area = $area === '' ? null : mb_substr($area, 0, 100);
+
+    $rawTopics = $data['topics'] ?? API_PUSH_TOPICS;
+    if (is_string($rawTopics)) $rawTopics = array_map('trim', explode(',', $rawTopics));
+    if (!is_array($rawTopics)) $rawTopics = API_PUSH_TOPICS;
+    $topics = array_values(array_intersect(API_PUSH_TOPICS, array_map('strtolower', array_map('strval', $rawTopics))));
+    $topicsStr = implode(',', $topics);
+
+    db()->prepare('INSERT INTO device_push_tokens (user_id, fcm_token, platform, lang, area, topics)
+        VALUES (?,?,?,?,?,?)
+        ON DUPLICATE KEY UPDATE user_id = COALESCE(VALUES(user_id), user_id),
+        platform = VALUES(platform), lang = VALUES(lang), area = VALUES(area), topics = VALUES(topics)')
+        ->execute([$userId, $token, $platform, $lang, $area, $topicsStr]);
+
+    return ['fcm_token' => $token, 'platform' => $platform, 'lang' => $lang, 'area' => $area, 'topics' => $topics];
+}
+
+/** Formats a business row cleanly for JSON responses. */
+function api_listing_format(array $b): array
+{
+    return [
+        'id' => (int)$b['id'],
+        'name' => $b['name'],
+        'category' => $b['category'],
+        'category_label' => category_label($b['category']),
+        'area' => $b['area'] ?? null,
+        'phone' => $b['phone'] ?? null,
+        'address' => $b['address'] ?? null,
+        'lat' => isset($b['lat']) && $b['lat'] !== null ? (float)$b['lat'] : null,
+        'lng' => isset($b['lng']) && $b['lng'] !== null ? (float)$b['lng'] : null,
+        'distance_km' => isset($b['distance_km']) && $b['distance_km'] !== null ? round((float)$b['distance_km'], 2) : null,
+        'hours' => $b['hours'] ?? null,
+        'description' => $b['description'] ?? null,
+        'verified' => !empty($b['verified_at']),
+        'has_owner' => !empty($b['owner_id']),
+        'status' => $b['status'] ?? 'approved',
+    ];
+}
+
+/** Bootstrap payload for app startup & offline sync (categories, prayer adjustments, Hijri offset, today's times). */
+function api_bootstrap_data(bool $includeRemote = true): array
+{
+    $counts = listing_category_counts();
+    $cats = [];
+    foreach (categories_all() as $slug => $c) {
+        $cats[] = [
+            'slug' => $slug,
+            'name_en' => $c['name_en'],
+            'name_ur' => $c['name_ur'],
+            'icon' => $c['icon'],
+            'sort' => (int)$c['sort'],
+            'count' => (int)($counts[$slug] ?? 0),
+        ];
+    }
+
+    $adjustments = [];
+    foreach (array_keys(PRAYER_FIQH) as $f) {
+        $adjustments[$f] = [];
+        foreach (PRAYERS as $p) {
+            $adjustments[$f][$p] = prayer_adjustment($f, $p);
+        }
+    }
+
+    $hijriOffset = (int)setting_get('hijri_offset', '0');
+    $hijriToday = function_exists('hijri_today') ? hijri_today() : null;
+
+    return [
+        'app' => [
+            'name' => 'DIS — D.I. Khan Directory',
+            'min_version' => API_MIN_APP_VERSION,
+            'city' => 'Dera Ismail Khan',
+            'lat' => DIK_LAT,
+            'lng' => DIK_LNG,
+            'timezone' => 'Asia/Karachi',
+        ],
+        'categories' => $cats,
+        'blood_groups' => BLOOD_GROUPS,
+        'prayer' => [
+            'hijri_offset' => $hijriOffset,
+            'hijri_today' => $hijriToday,
+            'adjustments' => $adjustments,
+            'today' => $includeRemote ? prayer_all() : null,
+        ],
+        'weather' => $includeRemote ? weather_now() : null,
+        'server_time' => date('c'),
+    ];
+}
+
+/** Structured Ask DIS reply for mobile clients (plain text + native cards + follow-up chips). */
+function api_ask_structured(string $q, ?array $user, ?float $lat = null, ?float $lng = null, array $history = []): array
+{
+    $a = assistant_answer($q, $user, true, $lat, $lng);
+    $unanswered = $a['unanswered'] ?? [];
+    $aiText = null;
+    $cards = [];
+
+    // Extract referenced business IDs from local HTML cards so mobile gets native tappable cards.
+    if (preg_match_all('/data-biz-id="(\d+)"/', (string)$a['html'], $m)) {
+        $ids = array_values(array_unique(array_map('intval', $m[1])));
+        foreach ($ids as $id) {
+            $b = listing_get($id);
+            if ($b) {
+                if ($lat !== null && $lng !== null && $b['lat'] !== null && $b['lng'] !== null) {
+                    $b['distance_km'] = api_haversine_km($lat, $lng, (float)$b['lat'], (float)$b['lng']);
+                }
+                $cards[] = api_listing_format($b);
+            }
+        }
+    }
+
+    if (!$a['understood']) {
+        $aiText = ai_answer($q, null, $history);
+        if ($aiText !== null) {
+            $matched = assistant_attach_distances(ai_matched_places($aiText, ai_last_places()), $q, $lat, $lng);
+            foreach ($matched as $b) $cards[] = api_listing_format($b);
+        }
+    } elseif ($unanswered) {
+        $aiQ = count($unanswered) === 1
+            ? $unanswered[0]
+            : implode("\n", array_map(function ($c, $i) { return ($i + 1) . ') ' . $c; }, $unanswered, array_keys($unanswered)));
+        $aiText = ai_answer($aiQ, null, $history);
+        if ($aiText !== null) {
+            $matched = assistant_attach_distances(ai_matched_places($aiText, ai_last_places()), $q, $lat, $lng);
+            foreach ($matched as $b) $cards[] = api_listing_format($b);
+        }
+    }
+
+    assistant_log($q, $a['intent'], $a['understood'], $aiText !== null);
+
+    $followups = [];
+    if ($a['intent'] !== 'out_of_scope') {
+        $followups = assistant_followups($aiText !== null ? 'ai' : $a['intent'], $a['category'] ?? null, ai_detect_lang($q), $q, $cards);
+    }
+
+    $localPlain = trim(preg_replace('/\s+/u', ' ', strip_tags(preg_replace('/<(li|p|br|hr)[^>]*>/i', "\n", (string)$a['html']))));
+    $text = $aiText !== null
+        ? (!$a['understood'] ? $aiText : trim($localPlain . "\n\n" . $aiText))
+        : $localPlain;
+
+    return [
+        'text' => $text,
+        'intent' => $a['intent'],
+        'understood' => (bool)$a['understood'],
+        'source' => $aiText !== null ? 'ai' : 'local',
+        'cards' => $cards,
+        'followups' => array_values($followups),
+    ];
+}
+
+function api_haversine_km(float $lat1, float $lng1, float $lat2, float $lng2): float
+{
+    $dLat = deg2rad($lat2 - $lat1);
+    $dLng = deg2rad($lng2 - $lng1);
+    $a = sin($dLat / 2) ** 2 + cos(deg2rad($lat1)) * cos(deg2rad($lat2)) * sin($dLng / 2) ** 2;
+    return 6371.0 * 2.0 * asin(min(1.0, sqrt($a)));
+}

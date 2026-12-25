@@ -51,3 +51,61 @@ function voice_request(array $body): ?array
     $json = json_decode($res, true);
     return is_array($json) ? $json : null;
 }
+
+/**
+ * Text -> MP3 audio bytes via optional Azure Neural TTS (ur-PK-UzmaNeural for Urdu, en-US-AriaNeural for English).
+ * Cached on disk by text hash so repeated replies cost 0. Returns null if TTS_KEY is empty or request fails.
+ */
+function voice_speak(string $text, ?callable $request = null): ?string
+{
+    $text = trim(preg_replace('/\s+/u', ' ', $text));
+    if ($text === '') return null;
+    $text = mb_substr($text, 0, 800);
+    $isUr = (bool)preg_match('/\p{Arabic}/u', $text);
+    $lang = $isUr ? 'ur-PK' : 'en-US';
+    $voice = $isUr ? 'ur-PK-UzmaNeural' : 'en-US-AriaNeural';
+
+    $cacheFile = CACHE_DIR . '/tts_' . hash('sha256', $voice . '|' . $text) . '.mp3';
+    if ($request === null && is_file($cacheFile) && filemtime($cacheFile) > time() - 7 * 86400) {
+        $cached = @file_get_contents($cacheFile);
+        if (is_string($cached) && $cached !== '') return $cached;
+    }
+    if ($request === null) {
+        if (TTS_KEY === '' || TTS_REGION === '') return null;
+        $request = 'voice_tts_request';
+    }
+    $esc = htmlspecialchars($text, ENT_XML1 | ENT_QUOTES, 'UTF-8');
+    $ssml = "<speak version='1.0' xml:lang='$lang'><voice name='$voice'>$esc</voice></speak>";
+    $mp3 = $request($ssml);
+    if (!is_string($mp3) || $mp3 === '') return null;
+    if (!is_dir(CACHE_DIR)) @mkdir(CACHE_DIR, 0775, true);
+    @file_put_contents($cacheFile, $mp3);
+    return $mp3;
+}
+
+function voice_tts_request(string $ssml): ?string
+{
+    $url = 'https://' . rawurlencode(TTS_REGION) . '.tts.speech.microsoft.com/cognitiveservices/v1';
+    $ch = curl_init($url);
+    curl_setopt_array($ch, [
+        CURLOPT_POST => true,
+        CURLOPT_HTTPHEADER => [
+            'Ocp-Apim-Subscription-Key: ' . TTS_KEY,
+            'Content-Type: application/ssml+xml',
+            'X-Microsoft-OutputFormat: audio-24khz-48kbitrate-mono-mp3',
+            'User-Agent: DIS-Directory',
+        ],
+        CURLOPT_POSTFIELDS => $ssml,
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_CONNECTTIMEOUT => 5,
+        CURLOPT_TIMEOUT => 15,
+    ]);
+    $res = curl_exec($ch);
+    $code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    curl_close($ch);
+    if ($code !== 200 || !is_string($res) || $res === '') {
+        error_log("voice_tts_request: Azure TTS HTTP $code");
+        return null;
+    }
+    return $res;
+}

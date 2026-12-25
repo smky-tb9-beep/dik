@@ -43,7 +43,7 @@ class AssistantReviewFixesTest extends TestCase
         $a = assistant_answer('pharmacy and doctor in saddar', null);
         $this->assertStringContainsString('Saddar Pharmacy', $a['html']);
         $this->assertStringNotContainsString('Far Pharmacy', $a['html']);
-        $this->assertStringContainsString('directory.php?category=doctor', $a['html']);
+        $this->assertStringContainsString('Doctors &amp; Clinics', $a['html']); // both parts are answered
     }
 
     public function test_unknown_extra_word_is_dropped_per_word(): void

@@ -18,17 +18,58 @@ function listing_upsert_osm(array $row): string
     return 'updated';
 }
 
-function listing_search(?string $q, ?string $category, int $page = 1, int $perPage = 20): array
+/** Common Roman Urdu / local spelling variants for a single search token. */
+function listing_word_variants(string $w): array
+{
+    static $groups = [
+        ['saddar', 'sadar'],
+        ['hospital', 'haspatal', 'hospatal'],
+        ['pharmacy', 'farmacy', 'medical', 'medikal'],
+        ['doctor', 'daktar', 'dr'],
+        ['clinic', 'klinik'],
+        ['bazaar', 'bazar'],
+        ['chowk', 'chawk', 'chok'],
+        ['school', 'skool'],
+        ['mosque', 'masjid'],
+        ['circular', 'sarkular'],
+        ['dawai', 'dawae', 'dawa'],
+        ['restaurant', 'resturant', 'hotel'],
+        ['mobile', 'mobail'],
+    ];
+    $low = mb_strtolower($w, 'UTF-8');
+    $out = [$w];
+    foreach ($groups as $g) {
+        if (in_array($low, $g, true)) {
+            $out = array_merge($out, $g);
+        }
+    }
+    // Also collapse repeated ASCII letters for 4+ char words (e.g. "bazaar" -> "bazar", "shiffa" -> "shifa")
+    if (preg_match('/^[a-z]{4,}$/', $low)) {
+        $collapsed = preg_replace('/([a-z])\1+/', '$1', $low);
+        if ($collapsed !== $low) $out[] = $collapsed;
+    }
+    return array_values(array_unique($out));
+}
+
+function listing_search(?string $q, ?string $category, int $page = 1, int $perPage = 20, ?float $lat = null, ?float $lng = null): array
 {
     $where = ["status = 'approved'"];
     $args = [];
     $q = trim((string)$q);
     if ($q !== '') {
-        $like = '%' . addcslashes($q, '\\%_') . '%';
-        $where[] = '(name LIKE ? OR area LIKE ? OR address LIKE ?)';
-        array_push($args, $like, $like, $like);
+        $words = preg_split('/\s+/u', $q, -1, PREG_SPLIT_NO_EMPTY);
+        foreach (array_slice($words, 0, 6) as $w) {
+            $variants = listing_word_variants($w);
+            $or = [];
+            foreach ($variants as $v) {
+                $like = '%' . addcslashes($v, '\\%_') . '%';
+                $or[] = '(name LIKE ? OR area LIKE ? OR address LIKE ? OR description LIKE ?)';
+                array_push($args, $like, $like, $like, $like);
+            }
+            $where[] = '(' . implode(' OR ', $or) . ')';
+        }
     }
-    if ($category !== null && isset(CATEGORIES[$category])) {
+    if ($category !== null && category_exists($category)) {
         $where[] = 'category = ?';
         $args[] = $category;
     }
@@ -36,8 +77,24 @@ function listing_search(?string $q, ?string $category, int $page = 1, int $perPa
     $count = db()->prepare("SELECT COUNT(*) FROM businesses WHERE $sqlWhere");
     $count->execute($args);
     $offset = (max(1, $page) - 1) * $perPage;
-    $items = db()->prepare("SELECT * FROM businesses WHERE $sqlWhere ORDER BY name, id LIMIT $perPage OFFSET $offset");
-    $items->execute($args);
+
+    $near = $lat !== null && $lng !== null && abs($lat) <= 90 && abs($lng) <= 180;
+    if ($near) {
+        $distExpr = '(6371 * ACOS(LEAST(1, COS(RADIANS(?)) * COS(RADIANS(lat)) * COS(RADIANS(lng) - RADIANS(?)) + SIN(RADIANS(?)) * SIN(RADIANS(lat)))))';
+        $sql = "SELECT *, CASE WHEN lat IS NOT NULL AND lng IS NOT NULL THEN $distExpr ELSE NULL END AS distance_km
+                FROM businesses WHERE $sqlWhere
+                ORDER BY (lat IS NULL OR lng IS NULL) ASC, distance_km ASC, name, id
+                LIMIT $perPage OFFSET $offset";
+        $items = db()->prepare($sql);
+        $items->execute(array_merge([$lat, $lng, $lat], $args));
+    } else {
+        $items = db()->prepare("SELECT b.* FROM businesses b
+                LEFT JOIN listing_rewards lr ON lr.business_id = b.id
+                WHERE $sqlWhere
+                ORDER BY (COALESCE(lr.clicks, 0) / (COALESCE(lr.impressions, 0) + 10)) DESC, b.name, b.id
+                LIMIT $perPage OFFSET $offset");
+        $items->execute($args);
+    }
     return ['items' => $items->fetchAll(), 'total' => (int)$count->fetchColumn()];
 }
 
@@ -66,7 +123,7 @@ function listing_clean(array $d, array $keys): array
                 if ($v === '' || mb_strlen($v) > 200) throw new InvalidArgumentException(t('Please enter the business name.'));
                 break;
             case 'category':
-                if (!isset(CATEGORIES[$v])) throw new InvalidArgumentException(t('Please choose a category.'));
+                if (!category_exists($v)) throw new InvalidArgumentException(t('Please choose a category.'));
                 break;
             case 'area':
                 if ($v === '' || mb_strlen($v) > 100) throw new InvalidArgumentException(t('Please enter the area.'));

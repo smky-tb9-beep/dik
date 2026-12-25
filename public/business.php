@@ -9,7 +9,9 @@ if (!$b) {
     exit;
 }
 $tel = $b['phone'] ? preg_replace('/[^\d+]/', '', $b['phone']) : null;
+$wa = whatsapp_url($b['phone']);
 $map = $b['lat'] !== null ? 'https://www.openstreetmap.org/?mlat=' . $b['lat'] . '&mlon=' . $b['lng'] . '#map=18/' . $b['lat'] . '/' . $b['lng'] : null;
+$dir = directions_url($b['lat'], $b['lng']);
 layout_header($b['name'], 'narrow');
 ?>
 <p><a href="directory.php?category=<?= e($b['category']) ?>"><?= icon(text_dir() === 'rtl' ? 'arrow-right' : 'arrow-left') ?> <?= e(category_label($b['category'])) ?></a></p>
@@ -23,8 +25,10 @@ layout_header($b['name'], 'narrow');
   </div>
 </div>
 <?php if ($tel || $map): ?>
-<div class="biz-actions">
+<div class="biz-actions" data-biz-id="<?= (int)$b['id'] ?>">
   <?php if ($tel): ?><a class="btn" href="tel:<?= e($tel) ?>"><?= icon('phone') ?><?= e(t('Call')) ?> <span dir="ltr"><?= e($b['phone']) ?></span></a><?php endif; ?>
+  <?php if ($wa): ?><a class="btn secondary" target="_blank" rel="noopener" href="<?= e($wa) ?>"><?= icon('message-circle') ?><?= e(t('WhatsApp')) ?></a><?php endif; ?>
+  <?php if ($dir): ?><a class="btn secondary" target="_blank" rel="noopener" href="<?= e($dir) ?>"><?= icon('map-pin') ?><?= e(t('Directions')) ?></a><?php endif; ?>
   <?php if ($map): ?><a class="btn secondary" target="_blank" rel="noopener" href="<?= e($map) ?>"><?= icon('map-pin') ?><?= e(t('Open in map')) ?></a><?php endif; ?>
 </div>
 <?php endif; ?>

@@ -45,7 +45,7 @@ echo admin_tabs('admin_listings.php');
   <label><?= e(t('Category')) ?>
     <select name="category" required>
       <option value=""><?= e(t('Choose…')) ?></option>
-      <?php foreach (CATEGORIES as $k => $label): ?><option value="<?= e($k) ?>" <?= $v('category') === $k ? 'selected' : '' ?>><?= e(category_label($k)) ?></option><?php endforeach; ?>
+      <?php foreach (categories_map() as $k => $label): ?><option value="<?= e($k) ?>" <?= $v('category') === $k ? 'selected' : '' ?>><?= e(category_label($k)) ?></option><?php endforeach; ?>
     </select>
   </label>
   <label><?= e(t('Area / Mohalla')) ?> <input name="area" required maxlength="100" value="<?= $v('area') ?>"></label>
@@ -59,7 +59,7 @@ echo admin_tabs('admin_listings.php');
 <h2><?= e(t('Bulk import from a spreadsheet')) ?></h2>
 <p><a href="listings_template.csv" download><?= e(t('Download the CSV template')) ?></a>. <?= e(t('Fill one business per row in Excel or Google Sheets, then save as "CSV UTF-8" (keeps Urdu text).')) ?></p>
 <p class="muted"><?= e(t('Columns:')) ?> <code dir="ltr">name, category, area, phone, address, hours, description</code>. <?= e(t('Category can be the short name (pharmacy) or the label (Pharmacies). Rows whose phone, or name + area, is already listed are skipped, so re-uploading the same file is safe.')) ?></p>
-<details><summary><?= e(t('Category names')) ?></summary><ul><?php foreach (CATEGORIES as $k => $label): ?><li><code><?= e($k) ?></code>: <?= e($label) ?></li><?php endforeach; ?></ul></details>
+<details><summary><?= e(t('Category names')) ?></summary><ul><?php foreach (categories_map() as $k => $label): ?><li><code><?= e($k) ?></code>: <?= e($label) ?></li><?php endforeach; ?></ul></details>
 <form class="stack" method="post" enctype="multipart/form-data">
   <?= csrf_field() ?>
   <input type="hidden" name="action" value="csv">

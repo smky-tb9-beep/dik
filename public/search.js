@@ -29,6 +29,32 @@
         .catch(function () { /* aborted or offline: the Search button still works */ });
     };
     form.querySelector('input[name=q]').addEventListener('input', debounce(run, 250));
+    var nearBtn = form.querySelector('[data-near-me]');
+    if (nearBtn) {
+      if (!navigator.geolocation) {
+        nearBtn.hidden = true;
+      } else {
+        nearBtn.addEventListener('click', function () {
+          nearBtn.disabled = true;
+          var orig = nearBtn.textContent;
+          nearBtn.textContent = nearBtn.dataset.locating || 'Locating…';
+          navigator.geolocation.getCurrentPosition(
+            function (pos) {
+              var params = new URLSearchParams(new FormData(form));
+              params.set('lat', pos.coords.latitude.toFixed(6));
+              params.set('lng', pos.coords.longitude.toFixed(6));
+              location.href = 'directory.php?' + params.toString();
+            },
+            function () {
+              nearBtn.disabled = false;
+              nearBtn.textContent = orig;
+              alert(nearBtn.dataset.denied || 'Location permission was denied.');
+            },
+            { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 }
+          );
+        });
+      }
+    }
   }
 
   // ---- Home: suggestions dropdown (ARIA combobox)

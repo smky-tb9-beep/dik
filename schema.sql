@@ -185,3 +185,62 @@ CREATE TABLE IF NOT EXISTS settings (
 -- Overture Maps places import (bin/import_overture.php). Re-runs update by overture_id.
 ALTER TABLE businesses MODIFY source ENUM('osm','owner','admin','overture') NOT NULL;
 ALTER TABLE businesses ADD COLUMN IF NOT EXISTS overture_id VARCHAR(40) NULL UNIQUE;
+
+-- Admin-managed business categories (seeded automatically from defaults if empty).
+CREATE TABLE IF NOT EXISTS categories (
+  slug VARCHAR(50) NOT NULL PRIMARY KEY,
+  name_en VARCHAR(100) NOT NULL,
+  name_ur VARCHAR(100) NOT NULL DEFAULT '',
+  icon VARCHAR(40) NOT NULL DEFAULT 'store',
+  sort SMALLINT NOT NULL DEFAULT 100
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Online Reinforcement Learning: explicit thumbs up/down feedback + implicit listing click rewards.
+CREATE TABLE IF NOT EXISTS assistant_feedback (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  q_hash CHAR(64) NOT NULL,
+  question VARCHAR(300) NOT NULL,
+  intent VARCHAR(30) NOT NULL,
+  source ENUM('local','ai') NOT NULL DEFAULT 'local',
+  reward TINYINT NOT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  INDEX (q_hash),
+  INDEX (reward, created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS listing_rewards (
+  business_id INT UNSIGNED NOT NULL PRIMARY KEY,
+  impressions INT UNSIGNED NOT NULL DEFAULT 0,
+  clicks INT UNSIGNED NOT NULL DEFAULT 0,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  FOREIGN KEY (business_id) REFERENCES businesses(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Mobile API Bearer tokens (hashed SHA-256; pw_version invalidates tokens on password change).
+CREATE TABLE IF NOT EXISTS api_tokens (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  user_id INT UNSIGNED NOT NULL,
+  token_hash CHAR(64) NOT NULL UNIQUE,
+  pw_version CHAR(16) NOT NULL,
+  device_name VARCHAR(100) NOT NULL DEFAULT '',
+  last_used_at DATETIME NULL,
+  expires_at DATETIME NOT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  INDEX (user_id, expires_at),
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Mobile FCM push tokens and notification topic preferences.
+CREATE TABLE IF NOT EXISTS device_push_tokens (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  user_id INT UNSIGNED NULL,
+  fcm_token VARCHAR(255) NOT NULL UNIQUE,
+  platform ENUM('android','ios') NOT NULL DEFAULT 'android',
+  lang ENUM('en','ur') NOT NULL DEFAULT 'en',
+  area VARCHAR(100) NULL,
+  topics VARCHAR(255) NOT NULL DEFAULT 'mandi,blood,jobs,notices',
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  INDEX (user_id),
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

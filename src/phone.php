@@ -8,3 +8,18 @@ function normalize_phone(?string $raw): ?string
     if ($d !== '' && $d[0] !== '0') $d = '0' . $d;
     return strlen($d) >= 7 ? substr($d, 0, 15) : null;
 }
+
+/** WhatsApp click-to-chat URL for Pakistani mobile numbers (03XX-XXXXXXX), or null for landlines/invalid. */
+function whatsapp_url(?string $raw): ?string
+{
+    $norm = normalize_phone($raw);
+    if ($norm === null || !preg_match('/^03\d{9}$/', $norm)) return null;
+    return 'https://wa.me/92' . substr($norm, 1);
+}
+
+/** Google Maps turn-by-turn directions URL for coordinates, or null. */
+function directions_url($lat, $lng): ?string
+{
+    if ($lat === null || $lng === null || !is_numeric($lat) || !is_numeric($lng)) return null;
+    return 'https://www.google.com/maps/dir/?api=1&destination=' . rawurlencode((string)$lat . ',' . (string)$lng);
+}

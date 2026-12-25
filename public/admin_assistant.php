@@ -20,6 +20,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } elseif ($action === 'pin') {
             ai_saved_pin($hash);
             flash(t('Pinned. It is kept for good and suggested in the chat.'));
+        } elseif ($action === 'seed_faqs') {
+            $n = ai_seed_faqs();
+            flash(t('Loaded {n} verified D.I. Khan FAQ answers (0 tokens each).', ['n' => $n]));
         } else {
             ai_saved_delete($hash);
             flash(t('Deleted.'));
@@ -32,6 +35,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 $days = ai_usage_days(7);
+$rlStats = rl_stats(30);
+$rlFix = rl_needs_fixing(25);
 $unanswered = assistant_unanswered(50);
 $saved = ai_saved(100);
 layout_header(t('Assistant'));
@@ -47,6 +52,25 @@ echo admin_tabs('admin_assistant.php');
   <tr><th><?= e(t('Day')) ?></th><th><?= e(t('Requests to Cloudflare')) ?></th><th><?= e(t('Saved answers reused')) ?></th></tr>
   <?php foreach ($days as $d): ?><tr><td><?= e(fmt_date($d['day'])) ?></td><td><?= $d['calls'] ?></td><td><?= $d['reused'] ?></td></tr><?php endforeach; ?>
 </table></div>
+
+<h2><?= e(t('Feedback & learning (last 30 days)')) ?></h2>
+<p><?= $rlStats['total'] > 0
+    ? e(t('{rate}% helpful ({up} thumbs up, {down} thumbs down). Downvoted AI answers are automatically removed from cache; pin good ones yourself below.', $rlStats))
+    : e(t('No visitor feedback yet. Thumbs up/down buttons appear on every Ask DIS reply.')) ?></p>
+<?php if ($rlFix): ?>
+<div class="table-wrap"><table class="queue">
+  <tr><th><?= e(t('Downvoted question')) ?></th><th><?= e(t('Thumbs up')) ?></th><th><?= e(t('Thumbs down')) ?></th><th><?= e(t('Last rated')) ?></th><th></th></tr>
+  <?php foreach ($rlFix as $f): ?>
+  <tr>
+    <td dir="auto"><?= e($f['question']) ?></td>
+    <td><?= (int)$f['up'] ?></td>
+    <td><?= (int)$f['down'] ?></td>
+    <td dir="ltr"><?= e(fmt_date(substr($f['last_at'], 0, 10))) ?></td>
+    <td class="actions"><a class="btn secondary sm" href="admin_assistant.php?q=<?= e(rawurlencode($f['question'])) ?>#add"><?= e(t('Answer it')) ?></a></td>
+  </tr>
+  <?php endforeach; ?>
+</table></div>
+<?php endif; ?>
 
 <h2><?= e(t('Questions the assistant could not answer')) ?></h2>
 <p class="muted"><?= e(t('Last 30 days. Add missing words to src/assistant_lexicon.php so it understands them next time.')) ?></p>
@@ -69,6 +93,9 @@ echo admin_tabs('admin_assistant.php');
 </form>
 
 <h2 id="saved"><?= e(t('Saved AI answers')) ?> <span class="muted">(<?= count($saved) ?>)</span></h2>
+<form method="post" class="inline" style="margin-bottom:.75rem"><?= csrf_field() ?><input type="hidden" name="action" value="seed_faqs">
+  <button class="secondary sm"><?= e(t('Load D.I. Khan FAQ Pack')) ?></button>
+</form>
 <p class="muted"><?= e(t('A repeated question gets its saved answer for free. Fix a wrong answer and it is pinned: kept for good. Others are removed after {d} days.', ['d' => AI_CACHE_DAYS])) ?></p>
 <p class="muted"><?= e(t('Pinned questions are also suggested while visitors type in the chat.')) ?></p>
 <?php if (!$saved): ?><p class="muted"><?= e(t('None yet.')) ?></p><?php else: ?>

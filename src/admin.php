@@ -36,7 +36,7 @@ function listing_admin_create(array $data): int
 function category_from_text(string $text): string
 {
     $t = mb_strtolower(trim($text));
-    foreach (CATEGORIES as $key => $label) {
+    foreach (categories_map() as $key => $label) {
         if ($t === $key || $t === mb_strtolower($label)) return $key;
     }
     return $t;
@@ -123,7 +123,7 @@ function admin_listings(array $f, int $page = 1, int $perPage = 25): array
         }
         $where[] = "($or)";
     }
-    if (isset(CATEGORIES[$f['category'] ?? ''])) {
+    if (category_exists($f['category'] ?? '')) {
         $where[] = 'category = ?';
         $args[] = $f['category'];
     }
@@ -159,9 +159,9 @@ function admin_quality_counts(): array
 /** Tab row shown on every admin page. */
 function admin_tabs(string $current): string
 {
-    $tabs = ['admin.php' => t('Review queue'), 'admin_manage.php' => t('Listings'), 'admin_posts.php' => t('Jobs & notices'),
-        'admin_donors.php' => t('Donors'), 'admin_assistant.php' => t('Assistant'), 'admin_listings.php' => t('Add listings'),
-        'admin_mandi.php' => t('Mandi'), 'admin_prayer.php' => t('Prayer & calendar')];
+    $tabs = ['admin.php' => t('Review queue'), 'admin_manage.php' => t('Listings'), 'admin_categories.php' => t('Categories'),
+        'admin_posts.php' => t('Jobs & notices'), 'admin_donors.php' => t('Donors'), 'admin_assistant.php' => t('Assistant'),
+        'admin_listings.php' => t('Add listings'), 'admin_mandi.php' => t('Mandi'), 'admin_prayer.php' => t('Prayer & calendar')];
     $html = '<nav class="admin-tabs" aria-label="' . e(t('Admin')) . '">';
     foreach ($tabs as $href => $label) {
         $html .= '<a href="' . $href . '"' . ($href === $current ? ' aria-current="page"' : '') . '>' . e($label) . '</a>';

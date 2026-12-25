@@ -5,13 +5,12 @@
  */
 function assistant_lexicon(): array
 {
-    static $lex = null;
-    if ($lex !== null) return $lex;
-    return $lex = [
+    if (isset($GLOBALS['__lexicon_cache']) && is_array($GLOBALS['__lexicon_cache'])) return $GLOBALS['__lexicon_cache'];
+    $lex = [
         'categories' => [
             'doctor' => ['doctor', 'dr', 'clinic', 'dentist', 'hakeem', 'hakim', 'ڈاکٹر', 'کلینک', 'حکیم'],
             'hospital' => ['hospital', 'haspatal', 'hasptal', 'aspatal', 'emergency', 'ہسپتال', 'اسپتال', 'ایمرجنسی'],
-            'pharmacy' => ['pharmacy', 'medical store', 'medical', 'chemist', 'dawai', 'dawa', 'dwai', 'medicine', 'میڈیکل', 'میڈیکل اسٹور', 'دوائی', 'دوا', 'فارمیسی'],
+            'pharmacy' => ['pharmacy', 'farmacy', 'medical store', 'medical', 'chemist', 'dawai', 'dawa', 'dwai', 'medicine', 'میڈیکل', 'میڈیکل اسٹور', 'دوائی', 'دوا', 'فارمیسی'],
             'school' => ['school', 'sakool', 'iskool', 'اسکول', 'سکول'],
             'college' => ['college', 'university', 'uni', 'kalij', 'medical college', 'کالج', 'یونیورسٹی', 'میڈیکل کالج'],
             'bank' => ['bank', 'atm', 'بینک', 'بنک'],
@@ -29,7 +28,7 @@ function assistant_lexicon(): array
         ],
         'donors' => ['blood', 'khoon', 'khun', 'donor', 'donors', 'خون', 'ڈونر', 'عطیہ', 'بلڈ گروپ', 'بلڈ', 'ڈونیٹ'], // بلڈ: spoken English as Whisper writes it
         'mandi' => ['rate', 'rates', 'price', 'prices', 'qeemat', 'keemat', 'bhao', 'bhaao', 'nirkh', 'mandi', 'قیمت', 'ریٹ', 'بھاؤ', 'نرخ', 'منڈی'],
-        'prayer' => ['namaz', 'namaaz', 'prayer', 'prayers', 'azan', 'azaan', 'fajr', 'zuhr', 'zohar', 'dhuhr', 'asr', 'maghrib', 'isha', 'نماز', 'اذان', 'فجر', 'ظہر', 'عصر', 'مغرب', 'عشاء', 'عشا'],
+        'prayer' => ['namaz', 'namaaz', 'prayer', 'prayers', 'azan', 'azaan', 'fajr', 'zuhr', 'zohar', 'dhuhr', 'asr', 'maghrib', 'isha', 'نماز', 'نمازوں', 'نمازیں', 'اذان', 'فجر', 'ظہر', 'عصر', 'مغرب', 'عشاء', 'عشا'],
         'fiqh' => [
             'hanafi' => ['hanafi', 'deobandi', 'barelvi', 'حنفی', 'دیوبندی', 'بریلوی'],
             'jafaria' => ['jafaria', 'jafria', 'jafri', 'shia', 'fiqh jafria', 'جعفریہ', 'جعفری', 'شیعہ'],
@@ -46,9 +45,9 @@ function assistant_lexicon(): array
             '8-15' => ['shab e barat', 'shabe barat', 'شب برات'],
             '2-20' => ['chehlum', 'چہلم'],
         ],
-        'calendar' => ['islami tareekh', 'islamic date', 'hijri', 'chand ki tareekh', 'chand', 'اسلامی تاریخ', 'ہجری', 'چاند'],
+        'calendar' => ['islami tareekh', 'islamic date', 'islamic calendar', 'islamic day', 'islamic month', 'calendar', 'hijri', 'chand ki tareekh', 'chand', 'اسلامی تاریخ', 'اسلامی کیلنڈر', 'اسلامی لینڈر', 'اسلامی دن', 'اسلامی مہینہ', 'ہجری تاریخ', 'کیلنڈر', 'ہجری', 'چاند'],
         'weather' => ['weather', 'mausam', 'temperature', 'garmi', 'sardi', 'barish', 'rain', 'موسم', 'بارش', 'گرمی', 'سردی'],
-        'jobs' => ['job', 'jobs', 'naukri', 'nokri', 'vacancy', 'vacancies', 'ملازمت', 'نوکری', 'آسامی'],
+        'jobs' => ['job', 'jobs', 'naukri', 'nokri', 'vacancy', 'vacancies', 'ملازمت', 'ملازمتیں', 'نوکری', 'نوکریاں', 'آسامی', 'آسامیاں'],
         'notices' => ['notice', 'notices', 'announcement', 'elan', 'ilan', 'bijli', 'load shedding', 'loadshedding', 'اعلان', 'بجلی', 'لوڈشیڈنگ'],
         // mandi_items.name_en => what people type
         'items' => [
@@ -71,16 +70,31 @@ function assistant_lexicon(): array
         // words that carry no meaning for search
         'stop' => ['pe', 'in', 'at', 'near', 'me', 'my', 'nearby', 'the', 'a', 'an', 'is', 'are', 'of', 'for', 'to', 'and', 'or', 'where', 'what',
             'when', 'which', 'any', 'some', 'need', 'want', 'find', 'show', 'please', 'plz', 'today', 'now', 'open', 'best', 'good', 'shop',
+            'tell', 'give', 'also', 'available', 'avalble', 'availble', 'much', 'cost', 'list', 'about', 'can', 'you', 'your',
             'store', 'dukan', 'ka', 'ki', 'ke', 'ko', 'hai', 'hain', 'kahan', 'kidhar', 'kya', 'kab', 'kaun', 'kon', 'kaisa', 'kaise', 'mein',
             'main', 'aaj', 'abhi', 'chahiye', 'chaiye', 'koi', 'waqt', 'time', 'timing', 'tak', 'band', 'batao', 'bataen', 'hy', 'he',
             'کا', 'کی', 'کے', 'کو', 'میں', 'ہے', 'ہیں', 'کہاں', 'کدھر', 'قریب', 'چاہیے', 'کیا', 'کب', 'کون', 'کیسا', 'اور', 'آج', 'ابھی',
             'کوئی', 'وقت', 'تک', 'بند', 'دکان', 'بتائیں', 'بتاؤ', 'پر',
+            'مجھے', 'یہ', 'وہ', 'کہ', 'میرے', 'میرا', 'میری', 'تمام', 'ساری', 'سارے', 'ٹائم', 'حساب', 'سا', 'سی', 'دن', 'ذرا', 'بھی', 'تو', 'ہوں',
             // the city itself: every place here is in it, so these never narrow a search
             'dera', 'ismail', 'khan', 'di', 'dik', 'd', 'i', 'ڈیرہ', 'اسماعیل', 'خان', 'ڈی', 'آئی',
             // "nearest" words (spoken questions use them a lot)
-            'سب', 'سے', 'sab', 'se', 'nearest', 'closest'],
+            'سب', 'سے', 'sab', 'se', 'nearest', 'closest', 'next', 'اگلی', 'اگلا'],
         // Urdu blood group words: letter + sign
         'blood_letters' => ['اے بی' => 'AB', 'اے' => 'A', 'بی' => 'B', 'او' => 'O'],
         'blood_signs' => ['پازیٹو' => '+', 'پوزیٹو' => '+', 'پازیٹیو' => '+', 'پوزیٹیو' => '+', 'نیگیٹو' => '-', 'نیگیٹیو' => '-', 'نیگٹو' => '-'],
     ];
+    // Merge any admin-added custom categories so Ask DIS understands them automatically
+    if (function_exists('categories_all')) {
+        foreach (categories_all() as $slug => $c) {
+            if ($slug === 'other' || isset($lex['categories'][$slug])) continue;
+            $syn = array_values(array_unique(array_filter([
+                str_replace('_', ' ', $slug),
+                mb_strtolower($c['name_en'], 'UTF-8'),
+                $c['name_ur'] !== '' ? assistant_normalize($c['name_ur']) : '',
+            ])));
+            if ($syn) $lex['categories'][$slug] = $syn;
+        }
+    }
+    return $GLOBALS['__lexicon_cache'] = $lex;
 }

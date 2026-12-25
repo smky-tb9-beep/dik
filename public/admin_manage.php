@@ -51,7 +51,7 @@ if ($editId) {
   <label><?= e(t('Business name')) ?> <input name="name" required maxlength="200" value="<?= $v('name') ?>"></label>
   <label><?= e(t('Category')) ?>
     <select name="category" required>
-      <?php foreach (CATEGORIES as $k => $label): ?><option value="<?= e($k) ?>" <?= $v('category') === $k ? 'selected' : '' ?>><?= e(category_label($k)) ?></option><?php endforeach; ?>
+      <?php foreach (categories_map() as $k => $label): ?><option value="<?= e($k) ?>" <?= $v('category') === $k ? 'selected' : '' ?>><?= e(category_label($k)) ?></option><?php endforeach; ?>
     </select>
   </label>
   <label><?= e(t('Area / Mohalla')) ?> <input name="area" required maxlength="100" value="<?= $v('area') ?>"></label>
@@ -79,7 +79,7 @@ $sel = function (string $k, string $val) use ($f): string { return ($f[$k] ?? ''
   <label class="sr-only" for="mq"><?= e(t('Search')) ?></label>
   <input id="mq" name="q" dir="auto" placeholder="<?= e(t('Name, area or phone')) ?>" value="<?= e($f['q'] ?? '') ?>">
   <select name="category" aria-label="<?= e(t('Category')) ?>"><option value=""><?= e(t('All categories')) ?></option>
-    <?php foreach (CATEGORIES as $k => $label): ?><option value="<?= e($k) ?>" <?= $sel('category', $k) ?>><?= e(category_label($k)) ?></option><?php endforeach; ?></select>
+    <?php foreach (categories_map() as $k => $label): ?><option value="<?= e($k) ?>" <?= $sel('category', $k) ?>><?= e(category_label($k)) ?></option><?php endforeach; ?></select>
   <select name="status" aria-label="<?= e(t('Status')) ?>"><option value=""><?= e(t('Any status')) ?></option>
     <option value="live" <?= $sel('status', 'live') ?>><?= e(t('Live')) ?></option><option value="hidden" <?= $sel('status', 'hidden') ?>><?= e(t('Hidden')) ?></option><option value="pending" <?= $sel('status', 'pending') ?>><?= e(t('Pending')) ?></option></select>
   <select name="source" aria-label="<?= e(t('Source')) ?>"><option value=""><?= e(t('Any source')) ?></option>

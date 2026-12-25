@@ -3,13 +3,18 @@ require __DIR__ . '/../src/app.php';
 $error = null;
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_check();
-    try {
-        user_register($_POST['name'] ?? '', $_POST['email'] ?? '', $_POST['password'] ?? '', $_POST['area'] ?? '');
-        user_login($_POST['email'], $_POST['password']);
-        flash(t('Welcome! Your account is ready.'));
-        redirect(safe_next($_POST['next'] ?? null));
-    } catch (InvalidArgumentException $e) {
-        $error = $e->getMessage();
+    if (!rate_ok('register', session_id(), $_SERVER['REMOTE_ADDR'] ?? '', 5, 10)) {
+        http_response_code(429);
+        $error = t('Too many attempts. Please wait a while and try again.');
+    } else {
+        try {
+            user_register($_POST['name'] ?? '', $_POST['email'] ?? '', $_POST['password'] ?? '', $_POST['area'] ?? '');
+            user_login($_POST['email'], $_POST['password']);
+            flash(t('Welcome! Your account is ready.'));
+            redirect(safe_next($_POST['next'] ?? null));
+        } catch (InvalidArgumentException $e) {
+            $error = $e->getMessage();
+        }
     }
 }
 layout_header(t('Create account'), 'narrow');

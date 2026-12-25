@@ -8,8 +8,21 @@ if (count($qs) === 1 && is_file($qs[0])) $qs = file($qs[0], FILE_IGNORE_NEW_LINE
 if (!$qs) exit("Usage: php bin/ask.php \"question\" ... | questions.txt\n");
 foreach ($qs as $q) {
     $a = assistant_answer($q, null);
-    $who = $a['understood'] ? "built-in ({$a['intent']})" : 'AI';
-    $text = $a['understood'] ? $a['html'] : (ai_answer($q) ?? '[no AI answer: AI_TOKEN not set, or the request failed; see the PHP error log]');
-    $text = trim(preg_replace('/\s+/u', ' ', html_entity_decode(strip_tags(str_replace('</li>', "\n", $text)), ENT_QUOTES, 'UTF-8')));
-    echo "Q: $q\n[$who] $text\n\n";
+    $unanswered = $a['unanswered'] ?? [];
+    if (!$a['understood']) {
+        $who = 'AI';
+        $text = ai_answer($q) ?? '[no AI answer: AI_TOKEN not set, or the request failed; see the PHP error log]';
+    } elseif ($unanswered) {
+        $aiQ = count($unanswered) === 1
+            ? $unanswered[0]
+            : implode("\n", array_map(function ($c, $i) { return ($i + 1) . ') ' . $c; }, $unanswered, array_keys($unanswered)));
+        $aiPart = ai_answer($aiQ);
+        $who = $aiPart !== null ? "built-in ({$a['intent']}) + AI" : "built-in ({$a['intent']})";
+        $text = $a['html'] . ($aiPart !== null ? "\n--- AI ---\n" . $aiPart : '');
+    } else {
+        $who = "built-in ({$a['intent']})";
+        $text = $a['html'];
+    }
+    $text = trim(preg_replace('/[ \t]+/u', ' ', html_entity_decode(strip_tags(str_replace(['</li>', '<hr class="a-sep">', '</p>'], ["\n", "\n---\n", "\n"], $text)), ENT_QUOTES, 'UTF-8')));
+    echo "Q: $q\n[$who]\n$text\n\n";
 }

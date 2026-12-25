@@ -34,7 +34,7 @@ layout_header(t('Add your business'), 'narrow');
   <label><?= e(t('Category')) ?>
     <select name="category" required>
       <option value=""><?= e(t('Choose…')) ?></option>
-      <?php foreach (CATEGORIES as $k => $label): ?><option value="<?= e($k) ?>" <?= ($_POST['category'] ?? '') === $k ? 'selected' : '' ?>><?= e(category_label($k)) ?></option><?php endforeach; ?>
+      <?php foreach (categories_map() as $k => $label): ?><option value="<?= e($k) ?>" <?= ($_POST['category'] ?? '') === $k ? 'selected' : '' ?>><?= e(category_label($k)) ?></option><?php endforeach; ?>
     </select>
   </label>
   <label><?= e(t('Area / Mohalla')) ?> <input name="area" required maxlength="100" value="<?= $v('area') ?>"></label>

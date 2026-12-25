@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Crisp minimal map-pin + emerald compass motif for DIS -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M54,24 C40.75,24 30,34.75 30,48 C30,64.5 54,84 54,84 C54,84 78,64.5 78,48 C78,34.75 67.25,24 54,24 Z" />
+    <path
+        android:fillColor="#0B6B4F"
+        android:pathData="M54,37 C47.92,37 43,41.92 43,48 C43,54.08 47.92,59 54,59 C60.08,59 65,54.08 65,48 C65,41.92 60.08,37 54,37 Z" />
+    <path
+        android:fillColor="#5EEAD4"
+        android:pathData="M54,43 C51.24,43 49,45.24 49,48 C49,50.76 51.24,53 54,53 C56.76,53 59,50.76 59,48 C59,45.24 56.76,43 54,43 Z" />
+</vector>

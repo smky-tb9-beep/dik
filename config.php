@@ -25,8 +25,11 @@ defined('AI_TOKEN') || define('AI_TOKEN', getenv('AI_TOKEN') ?: '');
 // Best of the free-plan models tested 2026-12-13 for Urdu / Roman Urdu: correct facts, same script, ~2s.
 defined('AI_MODEL') || define('AI_MODEL', getenv('AI_MODEL') ?: '@cf/meta/llama-3.3-70b-instruct-fp8-fast');
 // Free plan = 10,000 neurons/day; one AI answer is ~20-30, so 250 requests leave room for voice.
-define('AI_DAILY_CAP', (int)(getenv('AI_DAILY_CAP') ?: 250));
+defined('AI_DAILY_CAP') || define('AI_DAILY_CAP', (int)(getenv('AI_DAILY_CAP') ?: 250));
 define('AI_CACHE_DAYS', (int)(getenv('AI_CACHE_DAYS') ?: 7));
+// Optional Azure Neural TTS for natural Pakistani Urdu (ur-PK-UzmaNeural) & English on all browsers.
+defined('TTS_KEY') || define('TTS_KEY', getenv('TTS_KEY') ?: '');
+defined('TTS_REGION') || define('TTS_REGION', getenv('TTS_REGION') ?: 'eastus');
 define('SITE_NAME', 'DIS — D.I. Khan Directory');
 define('DIK_LAT', 31.8313);
 define('DIK_LNG', 70.9017);
@@ -47,5 +50,6 @@ define('CATEGORIES', [
 ]);
 
 if (session_status() === PHP_SESSION_NONE && PHP_SAPI !== 'cli') {
-    session_start(['cookie_httponly' => true, 'cookie_samesite' => 'Lax']);
+    $isHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || (($_SERVER['SERVER_PORT'] ?? '') == 443);
+    session_start(['cookie_httponly' => true, 'cookie_samesite' => 'Lax', 'cookie_secure' => $isHttps]);
 }

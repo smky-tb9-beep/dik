@@ -4,8 +4,14 @@ $error = null;
 $next = $_GET['next'] ?? $_POST['next'] ?? '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_check();
-    if (user_login($_POST['email'] ?? '', $_POST['password'] ?? '')) redirect(safe_next($next));
-    $error = t('Wrong email or password.');
+    if (!rate_ok('login', session_id(), $_SERVER['REMOTE_ADDR'] ?? '', 10, 30)) {
+        http_response_code(429);
+        $error = t('Too many login attempts. Please wait a while and try again.');
+    } elseif (user_login($_POST['email'] ?? '', $_POST['password'] ?? '')) {
+        redirect(safe_next($next));
+    } else {
+        $error = t('Wrong email or password.');
+    }
 }
 layout_header(t('Log in'), 'narrow');
 ?>

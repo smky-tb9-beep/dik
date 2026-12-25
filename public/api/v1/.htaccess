@@ -1,0 +1,5 @@
+# Forward Authorization header to PHP on Apache/XAMPP for Bearer token auth.
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+</IfModule>
