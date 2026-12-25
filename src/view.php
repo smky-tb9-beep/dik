@@ -93,6 +93,7 @@ function layout_header(string $title, string $layout = 'page'): void
         <?php foreach ($sections as [$href, $label, $ic]): ?><?= nav_link($href, $label, $ic) ?><?php endforeach; ?>
         <hr>
         <a href="add.php"><?= icon('plus') ?><?= e(t('Add business')) ?></a>
+        <a href="index.php#app"><?= icon('smartphone') ?><?= e(t('Download app')) ?></a>
         <?php if ($user): ?>
           <a href="my.php"><?= icon('user') ?><?= e(t('My businesses')) ?></a>
           <?php if ($user['is_admin']): ?><a href="admin.php"><?= icon('check') ?><?= e(t('Admin')) ?></a><?php endif; ?>
@@ -127,7 +128,7 @@ function layout_footer(): void
     </div>
     <div>
       <h3><?= e(t('Explore')) ?></h3>
-      <ul><li><a href="directory.php"><?= e(t('Directory')) ?></a></li><li><a href="jobs.php"><?= e(t('Jobs')) ?></a></li><li><a href="mandi.php"><?= e(t('Mandi rates')) ?></a></li></ul>
+      <ul><li><a href="directory.php"><?= e(t('Directory')) ?></a></li><li><a href="jobs.php"><?= e(t('Jobs')) ?></a></li><li><a href="mandi.php"><?= e(t('Mandi rates')) ?></a></li><li><a href="index.php#app"><?= e(t('Download app')) ?></a></li></ul>
     </div>
     <div>
       <h3><?= e(t('Community')) ?></h3>

@@ -140,6 +140,11 @@ layout_header(t('Home'), 'none');
         <p><?= e(t('List it for free so customers can find your number, location and hours.')) ?></p>
         <a class="btn" href="add.php"><?= icon('plus') ?><?= e(t('Add your business')) ?></a>
       </div>
+      <div class="cta" id="app">
+        <h3><?= e(t('Get the Android app')) ?></h3>
+        <p><?= e(t('Directory, prayer times and Ask DIS on your phone. If Android asks, allow installs from your browser.')) ?></p>
+        <a class="btn" href="download/dis.apk" download><?= icon('smartphone') ?><?= e(t('Download app')) ?></a>
+      </div>
     </section>
   </div>
 </div>

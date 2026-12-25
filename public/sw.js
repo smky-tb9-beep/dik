@@ -27,7 +27,7 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
   // Never cache admin, auth, or API endpoints
-  if (/\/(admin|account|donors|login|logout|register|forgot|reset|my|add|claim|suggest|ask|listen|proof|search_suggest)/i.test(url.pathname)) return;
+  if (/\/(admin|account|donors|login|logout|register|forgot|reset|my|add|claim|suggest|ask|listen|proof|search_suggest|download)/i.test(url.pathname)) return;
 
   if (req.mode === 'navigate') {
     // Network-first for HTML pages so prayer times/mandi rates stay fresh, falling back to cache offline

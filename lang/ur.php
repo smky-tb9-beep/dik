@@ -56,6 +56,9 @@ return [
     // Add business
     'Thank you! Your business was sent for review. We will publish it after checking.' => 'شکریہ! آپ کا کاروبار جائزے کے لیے بھیج دیا گیا ہے۔ جانچ کے بعد شائع کر دیا جائے گا۔',
     'Add your business' => 'اپنا کاروبار شامل کریں',
+    'Get the Android app' => 'اینڈرائیڈ ایپ حاصل کریں',
+    'Directory, prayer times and Ask DIS on your phone. If Android asks, allow installs from your browser.' => 'ڈائریکٹری، نماز کے اوقات اور DIS سے سوال، سب آپ کے فون پر۔ اگر اینڈرائیڈ پوچھے تو اپنے براؤزر سے انسٹال کی اجازت دیں۔',
+    'Download app' => 'ایپ ڈاؤن لوڈ کریں',
     'Our team checks every new business before it is published.' => 'ہماری ٹیم ہر نیا کاروبار شائع کرنے سے پہلے جانچتی ہے۔',
     'Business name' => 'کاروبار کا نام',
     'Category' => 'زمرہ',
