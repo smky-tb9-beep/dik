@@ -1,0 +1,10 @@
+# XAMPP-only rules (/DIS/ paths); in the image public/ is the web root
+.htaccess
+.git
+.superpowers
+.env
+docs
+mobile
+storage
+tests
+vendor

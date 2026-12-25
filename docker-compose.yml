@@ -1,0 +1,54 @@
+# Dokploy: Compose service, domain -> service "web", port 80. Set the variables in its Environment tab.
+services:
+  web:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      dis-db:
+        condition: service_healthy
+    expose:
+      - "80"
+    environment:
+      DB_HOST: dis-db
+      DB_PORT: "3306"
+      DB_NAME: dis
+      DB_USER: dis
+      DB_PASS: ${DB_PASS:?set DB_PASS}
+      APP_URL: ${APP_URL:?set APP_URL, e.g. https://dis.example.com}
+      APP_SECRET: ${APP_SECRET:?set APP_SECRET}
+      AI_ACCOUNT: ${AI_ACCOUNT:-}
+      AI_TOKEN: ${AI_TOKEN:-}
+      TTS_KEY: ${TTS_KEY:-}
+      TTS_REGION: ${TTS_REGION:-}
+      MAIL_HOST: ${MAIL_HOST:-}
+      MAIL_PORT: ${MAIL_PORT:-}
+      MAIL_USER: ${MAIL_USER:-}
+      MAIL_PASS: ${MAIL_PASS:-}
+      MAIL_FROM: ${MAIL_FROM:-}
+      CONTACT_EMAIL: ${CONTACT_EMAIL:-}
+    volumes:
+      - storage:/var/www/html/storage
+
+  # Not named "db": Dokploy's shared network may already have another project's "db".
+  dis-db:
+    image: mariadb:11.4
+    restart: unless-stopped
+    # Same clock as PHP (Asia/Karachi), or token expiry times are 5 hours off.
+    command: --default-time-zone=+05:00 --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+    environment:
+      MARIADB_DATABASE: dis
+      MARIADB_USER: dis
+      MARIADB_PASSWORD: ${DB_PASS:?set DB_PASS}
+      MARIADB_RANDOM_ROOT_PASSWORD: "1"
+    volumes:
+      - db:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+
+volumes:
+  storage:
+  db:
