@@ -247,3 +247,66 @@ CREATE TABLE IF NOT EXISTS device_push_tokens (
 
 -- AI answers saved before the 2026-12-26 accuracy fixes may be wrong; they are only a 7-day cache. Pinned answers stay.
 DELETE FROM ai_answers WHERE pinned = 0 AND created_at < '2026-12-27 12:00:00';
+
+-- Listings imported under the wrong category, moved once each. Skipped when the id, name or old category no longer matches;
+-- imports leave the category of a listed business alone. To undo:
+--   UPDATE businesses b JOIN listing_moves m ON m.business_id = b.id SET b.category = m.old_category WHERE b.category = m.new_category;
+CREATE TABLE IF NOT EXISTS listing_moves (
+  business_id INT UNSIGNED PRIMARY KEY,
+  old_category VARCHAR(50) NOT NULL,
+  new_category VARCHAR(50) NOT NULL,
+  applied TINYINT(1) NOT NULL DEFAULT 0,
+  FOREIGN KEY (business_id) REFERENCES businesses(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+INSERT IGNORE INTO listing_moves (business_id, old_category, new_category)
+SELECT b.id, b.category, m.to_cat FROM businesses b JOIN (
+  SELECT 347 AS id, 'Galaxy Marriage Hall D' AS name, 'doctor' AS from_cat, 'other' AS to_cat
+  UNION ALL SELECT 137, 'Global FM91 (DIKhan)', 'hotel', 'other'
+  UNION ALL SELECT 276, 'خانقاہ حنفیہ ڈیرہ اسماعیل خان', 'hotel', 'other'
+  UNION ALL SELECT 162, 'Madni Jewellers', 'clothing', 'other'
+  UNION ALL SELECT 274, 'Ahmed jewellers', 'clothing', 'other'
+  UNION ALL SELECT 172, 'Iqbal optical', 'clothing', 'other'
+  UNION ALL SELECT 231, 'Gomal Medical College Literary Society', 'college', 'other'
+  UNION ALL SELECT 248, 'Qurtaba College Students Life Ruiner', 'college', 'other'
+  UNION ALL SELECT 253, 'Syed enterprises', 'government', 'other'
+  UNION ALL SELECT 285, 'Lashkarzai Photo state', 'government', 'other'
+  UNION ALL SELECT 318, 'Gul Composing Center', 'government', 'other'
+  UNION ALL SELECT 390, 'Baloch Photo Studio', 'government', 'other'
+  UNION ALL SELECT 181, 'Zaffar Abad Colony', 'government', 'other'
+  UNION ALL SELECT 330, 'Kurai, Khyber Pakhtunkhwa', 'government', 'other'
+  UNION ALL SELECT 163, 'Sarim Gift Centre', 'hardware', 'other'
+  UNION ALL SELECT 359, 'Aitemaad Carpet Master Molty Fome D I khan', 'hardware', 'other'
+  UNION ALL SELECT 41, 'Christian Church', 'mosque', 'other'
+  UNION ALL SELECT 364, 'Cool Work Agency', 'school', 'other'
+  UNION ALL SELECT 93, 'Dera Ismail Khan Cantt', 'school', 'other'
+  UNION ALL SELECT 220, 'Jawad Institute of Nursing & Allied Health Sciences', 'doctor', 'college'
+  UNION ALL SELECT 177, 'DDCL  GCPS Faculty of Pharmacy GU', 'other', 'college'
+  UNION ALL SELECT 280, 'Fatimia Girls College Dikhan', 'school', 'college'
+  UNION ALL SELECT 298, 'City Campus Gomal University', 'school', 'college'
+  UNION ALL SELECT 346, 'Qurtuba University Faculty of Engineering', 'school', 'college'
+  UNION ALL SELECT 192, 'Faculty of Engineering, QUSIT, D.I.Khan', 'school', 'college'
+  UNION ALL SELECT 186, 'Gomal Welfare Institute of Medical Sciences Dera Ismail Khan Kpk', 'school', 'college'
+  UNION ALL SELECT 321, 'Aqsa Institute Of Medical Sciences Dera Ismail Khan', 'school', 'college'
+  UNION ALL SELECT 52, 'GPO', 'other', 'government'
+  UNION ALL SELECT 46, 'Central Jail', 'other', 'government'
+  UNION ALL SELECT 308, 'High Court D-I-Khan ڈیرہ ہائی کورٹ', 'other', 'government'
+  UNION ALL SELECT 123, 'DEO Male DIKhan', 'school', 'government'
+  UNION ALL SELECT 272, 'ZamZam Resturant', 'grocery', 'restaurant'
+  UNION ALL SELECT 90, 'STAG Continental & Chinese Restaurant', 'other', 'restaurant'
+  UNION ALL SELECT 152, 'Gosht Pulao and Chicken Barost', 'other', 'restaurant'
+  UNION ALL SELECT 187, 'Hearing Care Services Di khan آلہ سماعت مرکز', 'college', 'doctor'
+  UNION ALL SELECT 304, 'Dr. Rizwan Skin Laser and Maternity Clinic', 'beauty', 'doctor'
+  UNION ALL SELECT 212, 'MZ Fabrics Dikhan', 'restaurant', 'clothing'
+  UNION ALL SELECT 275, 'Khan Saheb Fabrics', 'other', 'clothing'
+  UNION ALL SELECT 313, 'American Appliance Repair', 'hardware', 'electronics'
+  UNION ALL SELECT 278, 'Amjad Electronics', 'other', 'electronics'
+  UNION ALL SELECT 16, 'boys school no 4', 'other', 'school'
+  UNION ALL SELECT 324, 'GPS No. 2, Haji Mora', 'other', 'school'
+  UNION ALL SELECT 237, 'Al Hafiz Mobile & Computers', 'other', 'mobile'
+  UNION ALL SELECT 358, 'bolan mobiles', 'other', 'mobile'
+  UNION ALL SELECT 144, 'Bakhtawar Pvc Palling Ceiling Hardware Store', 'other', 'hardware'
+  UNION ALL SELECT 385, 'Al Madina Mega Mart', 'other', 'grocery'
+  UNION ALL SELECT 382, 'Pak China Club and Guest House', 'restaurant', 'hotel'
+) m ON m.id = b.id AND b.name = m.name COLLATE utf8mb4_unicode_ci AND b.category = m.from_cat COLLATE utf8mb4_unicode_ci;
+UPDATE businesses b JOIN listing_moves m ON m.business_id = b.id AND m.applied = 0
+SET b.category = m.new_category, b.updated_at = b.updated_at, m.applied = 1;

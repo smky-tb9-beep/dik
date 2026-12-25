@@ -82,7 +82,7 @@ function listing_upsert_overture(array $row): string
     $existing = $q->fetch();
     if ($existing) {
         if ($existing['source'] !== 'overture' || $existing['owner_id'] !== null) return 'skipped';
-        db()->prepare('UPDATE businesses SET name=?, category=?, phone=?, phone_norm=?, address=?, lat=?, lng=? WHERE id=?')
+        db()->prepare('UPDATE businesses SET name=?, category=IF(id IN (SELECT business_id FROM listing_moves), category, ?), phone=?, phone_norm=?, address=?, lat=?, lng=? WHERE id=?')
             ->execute(array_merge($vals, [$existing['id']]));
         return 'updated';
     }

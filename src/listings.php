@@ -13,7 +13,7 @@ function listing_upsert_osm(array $row): string
         return 'inserted';
     }
     if ($existing['source'] !== 'osm' || $existing['owner_id'] !== null) return 'skipped';
-    db()->prepare('UPDATE businesses SET name=?, category=?, phone=?, phone_norm=?, address=?, lat=?, lng=?, hours=? WHERE id=?')
+    db()->prepare('UPDATE businesses SET name=?, category=IF(id IN (SELECT business_id FROM listing_moves), category, ?), phone=?, phone_norm=?, address=?, lat=?, lng=?, hours=? WHERE id=?')
         ->execute(array_merge($vals, [$existing['id']]));
     return 'updated';
 }
