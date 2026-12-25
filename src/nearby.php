@@ -27,7 +27,7 @@ function near_note(string $q, ?float $lat, ?int $farKm, bool $listed): ?string
     $near = asks_near($q);
     if ($farKm !== null) return $near || $listed ? far_note($farKm) : null;
     if ($near && $listed && $lat === null && assistant_detect_area($q) === null) {
-        return t('I do not have your location, so distances are from the city centre. Turn on location to see the nearest first.');
+        return t('I do not have your location, so these are not sorted by distance from you. Turn on location to see the nearest first.');
     }
     return null;
 }
