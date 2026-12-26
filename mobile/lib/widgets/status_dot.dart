@@ -24,6 +24,7 @@ class StatusDot extends StatelessWidget {
         'rejected' => StatusDot(DisColors.danger, ur ? 'قبول نہیں ہوا' : 'Not accepted'),
         'filled' => StatusDot(DisColors.slate400, ur ? 'بھرتی مکمل' : 'Filled'),
         'solved' => StatusDot(DisColors.slate400, ur ? 'مسئلہ حل' : 'Solved'),
+        'found' => StatusDot(DisColors.slate400, ur ? 'خون مل گیا' : 'Blood found'),
         'removed' => StatusDot(DisColors.slate400, ur ? 'ہٹا دیا گیا' : 'Taken down'),
         _ => StatusDot(DisColors.amber, ur ? 'جائزے کا منتظر' : 'Waiting for review'),
       };

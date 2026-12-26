@@ -3,8 +3,7 @@ import 'package:flutter/services.dart';
 import '../services/api_client.dart';
 import '../services/offline_cache.dart';
 import '../theme/dis_theme.dart';
-import '../widgets/business_card.dart';
-import '../widgets/entry_form.dart';
+import 'donors_screen.dart';
 import 'jobs_screen.dart';
 import 'notices_screen.dart';
 
@@ -14,7 +13,10 @@ class CommunityScreen extends StatefulWidget {
   final int initialSubTab;
   final VoidCallback? onOpenAccount;
 
-  /// Opens a form on My account: 'donor', 'jobs' or 'notices'.
+  /// Tells which part is open now, so that [initialSubTab] stays true.
+  final ValueChanged<int>? onSubTab;
+
+  /// Opens a form on My account: 'blood', 'donor', 'jobs' or 'notices'.
   final void Function(String form)? onPost;
 
   const CommunityScreen({
@@ -23,6 +25,7 @@ class CommunityScreen extends StatefulWidget {
     required this.isUr,
     this.initialSubTab = 0,
     this.onOpenAccount,
+    this.onSubTab,
     this.onPost,
   });
 
@@ -42,7 +45,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
   @override
   void didUpdateWidget(covariant CommunityScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.initialSubTab != oldWidget.initialSubTab) {
+    if (widget.initialSubTab != _index) {
       setState(() => _index = widget.initialSubTab.clamp(0, 3));
     }
   }
@@ -92,6 +95,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
                         if (_index == i) return;
                         HapticFeedback.selectionClick();
                         setState(() => _index = i);
+                        widget.onSubTab?.call(i);
                       },
                       child: AnimatedContainer(
                         duration: const Duration(milliseconds: 200),
@@ -150,11 +154,11 @@ class _CommunityScreenState extends State<CommunityScreen> {
                 index: _index,
                 children: [
                   _MandiTab(api: widget.api, isUr: ur),
-                  _DonorsTab(
+                  DonorsTab(
                     api: widget.api,
                     isUr: ur,
                     onOpenAccount: widget.onOpenAccount,
-                    onPost: () => widget.onPost?.call('donor'),
+                    onPost: (form) => widget.onPost?.call(form),
                   ),
                   JobsTab(
                     api: widget.api,
@@ -175,29 +179,6 @@ class _CommunityScreenState extends State<CommunityScreen> {
     );
   }
 }
-
-/// The one way from a public list to its form.
-Widget _postButton(BuildContext context, String label, VoidCallback onTap) => Align(
-      alignment: AlignmentDirectional.centerEnd,
-      child: FilledButton.icon(
-        style: disPrimaryButton(context),
-        onPressed: onTap,
-        icon: const Icon(Icons.add_rounded, size: 18),
-        label: Text(label),
-      ),
-    );
-
-/// List with the post button as its first row.
-Widget _postList({required Future<void> Function() onRefresh, required Widget button, required int count, required Widget Function(int i) item}) =>
-    RefreshIndicator(
-      onRefresh: onRefresh,
-      child: ListView.separated(
-        padding: const EdgeInsets.fromLTRB(16, 2, 16, 24),
-        itemCount: count + 1,
-        separatorBuilder: (_, __) => const SizedBox(height: 10),
-        itemBuilder: (_, i) => i == 0 ? button : item(i - 1),
-      ),
-    );
 
 Widget _emptyState(
   BuildContext context, {
@@ -403,228 +384,6 @@ class _MandiTabState extends State<_MandiTab> {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _DonorsTab extends StatefulWidget {
-  final DisApiClient api;
-  final bool isUr;
-  final VoidCallback? onOpenAccount;
-  final VoidCallback onPost;
-  const _DonorsTab({required this.api, required this.isUr, this.onOpenAccount, required this.onPost});
-
-  @override
-  State<_DonorsTab> createState() => _DonorsTabState();
-}
-
-class _DonorsTabState extends State<_DonorsTab> {
-  static const _groups = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
-  String? _group;
-  bool _loading = true;
-  List<Map<String, dynamic>> _items = [];
-
-  // Members' lists hold phone numbers; a guest on the same phone must not get them from the cache.
-  String get _cacheKey => 'donors_${widget.api.isLoggedIn ? "member" : "guest"}_${_group ?? "all"}';
-
-  @override
-  void initState() {
-    super.initState();
-    _load();
-  }
-
-  Future<void> _load() async {
-    setState(() => _loading = true);
-    try {
-      final res = await widget.api.donors(bloodGroup: _group);
-      await OfflineCache.save(_cacheKey, res);
-      if (!mounted) return;
-      setState(() {
-        _items = (res['items'] as List? ?? [])
-            .map((e) => Map<String, dynamic>.from(e as Map))
-            .toList();
-        _loading = false;
-      });
-    } catch (_) {
-      final cached = await OfflineCache.load(_cacheKey);
-      if (!mounted) return;
-      setState(() {
-        _items = (cached?.data['items'] as List? ?? [])
-            .map((e) => Map<String, dynamic>.from(e as Map))
-            .toList();
-        _loading = false;
-      });
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final ur = widget.isUr;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    return Column(
-      children: [
-        SizedBox(
-          height: 40,
-          child: ListView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            children: [
-              _groupPill(context, ur ? 'سب' : 'All', _group == null, () {
-                setState(() => _group = null);
-                _load();
-              }),
-              ..._groups.map(
-                (g) => _groupPill(context, g, _group == g, () {
-                  setState(() => _group = g);
-                  _load();
-                }),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 10),
-        Expanded(
-          child: _loading
-              ? const Center(child: CircularProgressIndicator())
-              : _items.isEmpty
-                  ? _emptyState(
-                      context,
-                      icon: Icons.water_drop_rounded,
-                      accent: DisColors.danger,
-                      title: ur ? 'کوئی عطیہ دہندہ دستیاب نہیں' : 'No matching donors right now',
-                      subtitle: ur
-                          ? 'اگر آپ خون عطیہ کرنا چاہتے ہیں تو اپنے اکاؤنٹ سے رجسٹر کریں۔'
-                          : 'Help save lives in D.I. Khan by registering as a volunteer blood donor.',
-                      actionLabel: ur ? 'عطیہ دہندہ بنیں' : 'Become a donor',
-                      onAction: widget.onPost,
-                    )
-                  : _postList(
-                      onRefresh: _load,
-                      button: _postButton(context, ur ? 'عطیہ دہندہ بنیں' : 'Become a donor', widget.onPost),
-                      count: _items.length,
-                      item: (i) {
-                          final d = _items[i];
-                          final phone = d['phone']?.toString() ?? '';
-                          return Card(
-                            child: Padding(
-                              padding: const EdgeInsets.all(14),
-                              child: Row(
-                                children: [
-                                  Container(
-                                    width: 44,
-                                    height: 44,
-                                    decoration: BoxDecoration(
-                                      color: isDark
-                                          ? DisColors.danger.withValues(alpha: 0.18)
-                                          : DisColors.dangerSoft,
-                                      borderRadius: BorderRadius.circular(13),
-                                    ),
-                                    alignment: Alignment.center,
-                                    child: Text(
-                                      d['blood_group']?.toString() ?? '',
-                                      style: const TextStyle(
-                                        color: DisColors.danger,
-                                        fontWeight: FontWeight.w800,
-                                        fontSize: 14,
-                                      ),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 12),
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          d['name']?.toString() ?? '',
-                                          style: const TextStyle(
-                                            fontWeight: FontWeight.w700,
-                                            fontSize: 15,
-                                          ),
-                                        ),
-                                        const SizedBox(height: 2),
-                                        Text(
-                                          [
-                                            d['area']?.toString() ?? '',
-                                            if (d['last_donated'] != null)
-                                              '${ur ? "آخری عطیہ" : "Last"}: ${d['last_donated']}',
-                                          ].where((s) => s.isNotEmpty).join(' • '),
-                                          style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                                                color: Theme.of(context).colorScheme.onSurfaceVariant,
-                                              ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                  if (phone.isNotEmpty)
-                                    FilledButton.tonalIcon(
-                                      style: FilledButton.styleFrom(
-                                        backgroundColor: isDark
-                                            ? DisColors.danger.withValues(alpha: 0.18)
-                                            : DisColors.dangerSoft,
-                                        foregroundColor: DisColors.danger,
-                                        visualDensity: VisualDensity.compact,
-                                      ),
-                                      onPressed: () => DisLauncher.call(phone),
-                                      icon: const Icon(Icons.call_rounded, size: 16),
-                                      label: Text(ur ? 'کال' : 'Call'),
-                                    )
-                                  else if (!widget.api.isLoggedIn)
-                                    TextButton(
-                                      onPressed: widget.onOpenAccount,
-                                      child: Text(ur ? 'کال کے لیے لاگ ان کریں' : 'Log in to call'),
-                                    ),
-                                ],
-                              ),
-                            ),
-                          );
-                        },
-                    ),
-        ),
-      ],
-    );
-  }
-
-  Widget _groupPill(
-    BuildContext context,
-    String label,
-    bool selected,
-    VoidCallback onTap,
-  ) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    return Padding(
-      padding: const EdgeInsetsDirectional.only(end: 8),
-      child: Material(
-        color: selected
-            ? DisColors.danger
-            : (isDark ? DisColors.darkSurface : DisColors.surface),
-        borderRadius: BorderRadius.circular(11),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(11),
-          onTap: onTap,
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14),
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(11),
-              border: selected
-                  ? null
-                  : Border.all(
-                      color: isDark ? DisColors.darkLine : const Color(0xFFE5E7EB),
-                    ),
-            ),
-            child: Text(
-              label,
-              style: TextStyle(
-                color: selected
-                    ? Colors.white
-                    : (isDark ? Colors.white70 : DisColors.slate700),
-                fontWeight: FontWeight.w700,
-                fontSize: 13,
-              ),
-            ),
-          ),
-        ),
       ),
     );
   }

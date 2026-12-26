@@ -39,6 +39,12 @@ String dayName(String ymd, bool ur) {
   return '${d.day} ${ur ? m.$2 : m.$1} ${d.year}';
 }
 
+/// '2026-12' as "Dec 2026".
+String monthName(String ym, bool ur) {
+  final m = _months[int.parse(ym.substring(5, 7)) - 1];
+  return '${ur ? m.$2 : m.$1} ${ym.substring(0, 4)}';
+}
+
 /// '2026-12-31 14:30' as "2:30pm".
 String clockTime(String at) => at.length < 16 ? '' : ltr(hoursTime(int.parse(at.substring(11, 13)) * 60 + int.parse(at.substring(14, 16))));
 
@@ -304,6 +310,24 @@ class EntryFormState extends State<EntryForm> {
         activeThumbColor: disAccent(context),
         value: _picked[key] == '1',
         onChanged: (v) => setState(() => _picked[key] = v ? '1' : '0'),
+      );
+
+  /// A box that must be ticked before the form can be sent.
+  Widget mustTick(String key, String label) => FormField<bool>(
+        key: ValueKey('tick-$key'),
+        validator: (_) => _picked[key] == '1' ? null : (_ur ? 'آگے بڑھنے کے لیے یہاں نشان لگائیں' : 'Please tick this to go on'),
+        builder: (field) => CheckboxListTile(
+          contentPadding: EdgeInsets.zero,
+          controlAffinity: ListTileControlAffinity.leading,
+          activeColor: disAccent(context),
+          title: Text(label, style: const TextStyle(fontSize: 14.5, height: 1.4)),
+          subtitle: field.errorText == null ? null : Text(field.errorText!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+          value: _picked[key] == '1',
+          onChanged: (v) {
+            setState(() => _picked[key] = v == true ? '1' : '');
+            field.didChange(v);
+          },
+        ),
       );
 
   Widget hours() => HoursField(controller: _controller('hours'), isUr: _ur);

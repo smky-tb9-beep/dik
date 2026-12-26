@@ -79,37 +79,43 @@ Widget _by(BuildContext context, Map<String, dynamic> n, bool ur) {
         )
       else
         Text(ur ? '· ایک رکن نے بھیجا' : '· Shared by a member', style: muted),
-      if (n['important'] == true) _important(context, ur ? 'اہم' : 'Important'),
+      if (n['important'] == true) ImportantMark(ur ? 'اہم' : 'Important'),
       if (n['sponsored'] == true) SponsoredTag(isUr: ur),
     ],
   );
 }
 
-Widget _important(BuildContext context, String label) {
-  final c = Theme.of(context).brightness == Brightness.dark ? const Color(0xFFFBBF24) : const Color(0xFF92400E);
-  return Container(
-    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 1),
-    decoration: BoxDecoration(color: DisColors.amber.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(6)),
-    child: Text(label, style: TextStyle(color: c, fontWeight: FontWeight.w700, fontSize: 12.5)),
-  );
+class ImportantMark extends StatelessWidget {
+  final String label;
+  const ImportantMark(this.label, {super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final c = Theme.of(context).brightness == Brightness.dark ? const Color(0xFFFBBF24) : const Color(0xFF92400E);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 1),
+      decoration: BoxDecoration(color: DisColors.amber.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(6)),
+      child: Text(label, style: TextStyle(color: c, fontWeight: FontWeight.w700, fontSize: 12.5)),
+    );
+  }
 }
 
 const _seenKey = 'dis_seen_notices';
 
-/// Remembers on this phone only that these notices were shown.
-Future<void> _saveSeen(Iterable<int> ids) async {
-  final prefs = await SharedPreferences.getInstance();
-  final all = {...?prefs.getStringList(_seenKey), for (final i in ids) '$i'}.toList();
-  await prefs.setStringList(_seenKey, all.sublist(all.length > 50 ? all.length - 50 : 0));
+/// What has popped up on this phone: notice ids, and blood request ids with a 'b' before them.
+Future<List<String>> popupSeen() async => (await SharedPreferences.getInstance()).getStringList(_seenKey) ?? const [];
+
+/// Remembers on this phone only that these were shown.
+Future<void> savePopupSeen(Iterable<String> ids) async {
+  final all = {...await popupSeen(), ...ids}.toList();
+  await (await SharedPreferences.getInstance()).setStringList(_seenKey, all.sublist(all.length > 200 ? all.length - 200 : 0));
 }
 
 /// Opens a notice's page; it will not pop up afterwards.
 void openNotice(BuildContext context, Map<String, dynamic> n, DisApiClient api, bool ur) {
-  _saveSeen([n['id'] as int]).ignore();
+  savePopupSeen(['${n['id']}']).ignore();
   Navigator.of(context).push(MaterialPageRoute(builder: (_) => NoticeScreen(notice: n, api: api, isUr: ur)));
 }
-
-bool _asking = false;
 
 /// Shows the newest important notice this phone has not shown yet, once. All waiting ones then count as shown.
 /// Without internet nothing appears: old news could be wrong.
@@ -120,20 +126,27 @@ Future<void> showImportantNotice(
   required bool Function() free,
   required VoidCallback onPost,
 }) async {
-  if (_asking) return;
-  _asking = true;
   try {
     final res = await api.notices({'tab': 'important'});
-    final seen = (await SharedPreferences.getInstance()).getStringList(_seenKey) ?? const [];
+    final seen = await popupSeen();
     final fresh = [
       for (final e in res['items'] as List? ?? []) Map<String, dynamic>.from(e as Map),
     ].where((n) => n['important'] == true && !seen.contains('${n['id']}') && !StatusDot.expired(n)).toList();
     if (fresh.isEmpty || !free() || !context.mounted) return;
-    await _saveSeen(fresh.map((n) => n['id'] as int));
+    await savePopupSeen(fresh.map((n) => '${n['id']}'));
     if (!free() || !context.mounted) return;
     final n = fresh.first;
     final ur = isUr();
-    final go = await showDialog<String>(context: context, builder: (c) => _popup(c, n, fresh.length, ur));
+    final go = await showDialog<String>(context: context, builder: (c) => PopupCard(
+        isUr: ur,
+        mark: ur ? 'اہم اعلان' : 'Important notice',
+        title: _s(n, 'title'),
+        when: [noticeWhen(n, ur), if (_s(n, 'area').isNotEmpty) _s(n, 'area')].join(' · '),
+        body: [Text(_s(n, 'body'), maxLines: 5, overflow: TextOverflow.ellipsis), const SizedBox(height: 10), _by(c, {...n, 'important': false}, ur)],
+        seeAll: fresh.length > 1 ? (ur ? 'تمام اہم اعلانات دیکھیں (${fresh.length})' : 'See all important notices (${fresh.length})') : null,
+        see: ur ? 'اعلان دیکھیں' : 'See notice',
+      ),
+    );
     if (go == null || !context.mounted) return;
     if (go == 'one') return openNotice(context, n, api, ur);
     Navigator.of(context).push(MaterialPageRoute(
@@ -144,41 +157,49 @@ Future<void> showImportantNotice(
     ));
   } catch (_) {
     // no internet, or nothing can be remembered: better no popup than one every time
-  } finally {
-    _asking = false;
   }
 }
 
-Widget _popup(BuildContext c, Map<String, dynamic> n, int count, bool ur) => AlertDialog(
-      scrollable: true,
-      backgroundColor: Theme.of(c).cardTheme.color,
-      surfaceTintColor: Colors.transparent,
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _important(c, ur ? 'اہم اعلان' : 'Important notice'),
-          const SizedBox(height: 12),
-          Text(_s(n, 'title'), style: Theme.of(c).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
-          const SizedBox(height: 4),
-          Text([noticeWhen(n, ur), if (_s(n, 'area').isNotEmpty) _s(n, 'area')].join(' · '), style: const TextStyle(fontWeight: FontWeight.w700)),
-          const SizedBox(height: 8),
-          Text(_s(n, 'body'), maxLines: 5, overflow: TextOverflow.ellipsis),
-          const SizedBox(height: 10),
-          _by(c, {...n, 'important': false}, ur),
-          if (count > 1)
-            TextButton(
-              style: TextButton.styleFrom(padding: EdgeInsets.zero, foregroundColor: disAccent(c)),
-              onPressed: () => Navigator.pop(c, 'all'),
-              child: Text(ur ? 'تمام اہم اعلانات دیکھیں ($count)' : 'See all important notices ($count)'),
-            ),
+/// The popup for a notice or a blood request; closes with 'one', 'all' or nothing.
+class PopupCard extends StatelessWidget {
+  final bool isUr;
+  final String mark, title, when, see;
+  final String? seeAll;
+  final Widget? badge;
+  final List<Widget> body;
+  const PopupCard({super.key, required this.isUr, required this.mark, this.badge, required this.title, required this.when, required this.body, this.seeAll, required this.see});
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+        scrollable: true,
+        backgroundColor: Theme.of(context).cardTheme.color,
+        surfaceTintColor: Colors.transparent,
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            ImportantMark(mark),
+            const SizedBox(height: 12),
+            if (badge != null) ...[badge!, const SizedBox(height: 10)],
+            Text(title, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+            const SizedBox(height: 4),
+            Text(when, style: const TextStyle(fontWeight: FontWeight.w700)),
+            const SizedBox(height: 8),
+            ...body,
+            if (seeAll != null)
+              TextButton(
+                style: TextButton.styleFrom(padding: EdgeInsets.zero, foregroundColor: disAccent(context)),
+                onPressed: () => Navigator.pop(context, 'all'),
+                child: Text(seeAll!),
+              ),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context), child: Text(isUr ? 'بند کریں' : 'Close')),
+          FilledButton(style: disPrimaryButton(context), onPressed: () => Navigator.pop(context, 'one'), child: Text(see)),
         ],
-      ),
-      actions: [
-        TextButton(onPressed: () => Navigator.pop(c), child: Text(ur ? 'بند کریں' : 'Close')),
-        FilledButton(style: disPrimaryButton(c), onPressed: () => Navigator.pop(c, 'one'), child: Text(ur ? 'اعلان دیکھیں' : 'See notice')),
-      ],
-    );
+      );
+}
 
 /// One notice in a list; opens its page.
 class NoticeCard extends StatelessWidget {

@@ -134,21 +134,30 @@ class DisApiClient {
     return Map<String, dynamic>.from(data as Map);
   }
 
-  Future<Map<String, dynamic>> donors({
-    String? bloodGroup,
-    String? area,
-  }) async {
-    final query = <String, String>{};
-    if (bloodGroup != null && bloodGroup.isNotEmpty) {
-      query['blood_group'] = bloodGroup;
-    }
-    if (area != null && area.trim().isNotEmpty) query['area'] = area.trim();
-    final data = await get(
-      '/donors.php',
-      query: query.isEmpty ? null : query,
-    );
+  /// Donors who can usually give to a patient of [group], 20 to a page, without numbers. `page` must always be sent: without
+  /// it the server answers as for app 1.2 and opens up to 20 numbers.
+  Future<Map<String, dynamic>> donors({String group = '', String area = '', int page = 1}) async {
+    final data = await get('/donors.php', query: {'page': '$page', 'blood_group': group, 'area': area}..removeWhere((_, v) => v.isEmpty));
     return Map<String, dynamic>.from(data as Map);
   }
+
+  /// Phone, WhatsApp and best time of one donor. The server allows 20 donors a day.
+  Future<Map<String, dynamic>> openDonor(int id) async =>
+      Map<String, dynamic>.from((await donorAction('open', {'id': id}))['number'] as Map);
+
+  /// 'save', 'confirm', 'gave', 'open', 'report' or 'report_caller'.
+  Future<Map<String, dynamic>> donorAction(String action, [Map<String, dynamic> fields = const {}]) async =>
+      Map<String, dynamic>.from(await post('/donors.php', {...fields, 'action': action}) as Map);
+
+  /// Open blood requests, soonest needed first.
+  Future<Map<String, dynamic>> blood() async => Map<String, dynamic>.from(await get('/blood.php') as Map);
+
+  /// One open request; throws a 404 when it has ended.
+  Future<Map<String, dynamic>> bloodRequest(int id) async =>
+      Map<String, dynamic>.from((await get('/blood.php', query: {'id': '$id'}) as Map)['request'] as Map);
+
+  /// 'create', 'resend', 'found', 'extend' or 'remove'.
+  Future<void> bloodAction(String action, Map<String, dynamic> fields) => post('/blood.php', {...fields, 'action': action});
 
   /// Live jobs, 20 to a page. [filter]: q, type, area, time, tab, page; empty ones are left out.
   Future<Map<String, dynamic>> jobs([Map<String, String> filter = const {}]) async {
@@ -298,24 +307,6 @@ class DisApiClient {
     });
   }
 
-  Future<Map<String, dynamic>> saveDonor({
-    required String bloodGroup,
-    required String area,
-    required String phone,
-    required bool available,
-    String? lastDonated,
-  }) async {
-    final data = await post('/donors.php', {
-      'blood_group': bloodGroup,
-      'area': area,
-      'phone': phone,
-      'available': available ? 1 : 0,
-      if (lastDonated != null && lastDonated.isNotEmpty)
-        'last_donated': lastDonated,
-    });
-    return Map<String, dynamic>.from(data as Map);
-  }
-
   Future<void> deleteDonor() async {
     await delete('/donors.php');
   }
@@ -325,7 +316,8 @@ class DisApiClient {
   /// [key] is 'ends_at' or 'expires_at', whichever the notice ends by.
   Future<void> extendNotice(int id, String key, String until) => post('/notices.php', {'action': 'extend', 'id': id, key: until});
 
-  Future<void> removePost(String page, int id) => delete('/$page.php', body: {'id': id});
+  /// [page] is 'jobs', 'notices' or 'blood'.
+  Future<void> removePost(String page, int id) => page == 'blood' ? bloodAction('remove', {'id': id}) : delete('/$page.php', body: {'id': id});
 
   // ---- Ask DIS & Voice ----
 

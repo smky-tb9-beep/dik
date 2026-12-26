@@ -9,6 +9,7 @@ import 'package:record/record.dart';
 import '../services/api_client.dart';
 import '../theme/dis_theme.dart';
 import '../widgets/business_card.dart';
+import 'donors_screen.dart';
 import 'jobs_screen.dart';
 import 'notices_screen.dart';
 import '../widgets/lehar_orb.dart';
@@ -22,6 +23,7 @@ class _ChatTurn {
   final List<Map<String, dynamic>> cards;
   final List<Map<String, dynamic>> jobs;
   final List<Map<String, dynamic>> notices;
+  final List<Map<String, dynamic>> blood;
   final List<String> followups;
   int? feedback; // 1 or -1
 
@@ -34,6 +36,7 @@ class _ChatTurn {
     this.cards = const [],
     this.jobs = const [],
     this.notices = const [],
+    this.blood = const [],
     this.followups = const [],
   });
 }
@@ -43,12 +46,14 @@ class AskScreen extends StatefulWidget {
   final DisApiClient api;
   final bool isUr;
   final VoidCallback? onOpenDrawer;
+  final VoidCallback? onOpenDonors;
 
   const AskScreen({
     super.key,
     required this.api,
     required this.isUr,
     this.onOpenDrawer,
+    this.onOpenDonors,
   });
 
   @override
@@ -319,6 +324,7 @@ class _AskScreenState extends State<AskScreen> {
             cards: cards,
             jobs: (res['jobs'] as List? ?? []).map((e) => Map<String, dynamic>.from(e as Map)).toList(),
             notices: (res['notices'] as List? ?? []).map((e) => Map<String, dynamic>.from(e as Map)).toList(),
+            blood: (res['blood'] as List? ?? []).map((e) => Map<String, dynamic>.from(e as Map)).toList(),
             followups: followups,
           ),
         );
@@ -980,6 +986,15 @@ class _AskScreenState extends State<AskScreen> {
           ],
           for (final j in t.jobs) Padding(padding: const EdgeInsets.only(top: 8), child: JobCard(job: j, api: widget.api, isUr: widget.isUr)),
           for (final n in t.notices) Padding(padding: const EdgeInsets.only(top: 8), child: NoticeCard(notice: n, api: widget.api, isUr: widget.isUr)),
+          if (t.intent == 'donors' && widget.onOpenDonors != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: OutlinedButton(
+                onPressed: widget.onOpenDonors,
+                child: Text(widget.isUr ? 'عطیہ دہندگان کی فہرست کھولیں' : 'Open the donors list'),
+              ),
+            ),
+          for (final r in t.blood) Padding(padding: const EdgeInsets.only(top: 8), child: BloodCard(request: r, api: widget.api, isUr: widget.isUr)),
           if (t.followups.isNotEmpty) ...[
             const SizedBox(height: 10),
             SingleChildScrollView(

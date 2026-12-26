@@ -5,6 +5,7 @@ import 'screens/account_screen.dart';
 import 'screens/ask_screen.dart';
 import 'screens/community_screen.dart';
 import 'screens/directory_screen.dart';
+import 'screens/donors_screen.dart';
 import 'screens/home_screen.dart';
 import 'screens/notices_screen.dart';
 import 'screens/prayer_screen.dart';
@@ -52,6 +53,10 @@ class _DisAppState extends State<DisApp> {
   Future<void> _restorePrefs() async {
     try {
       final prefs = await SharedPreferences.getInstance();
+      // app 1.2 kept donor numbers on the phone for use without internet
+      for (final k in prefs.getKeys().where((k) => k.startsWith('dis_cache_v1_donors_')).toList()) {
+        await prefs.remove(k);
+      }
       if (!mounted) return;
       final savedLang = prefs.getString('dis_lang');
       final savedDark = prefs.getBool('dis_dark');
@@ -196,14 +201,21 @@ class _DisShellState extends State<DisShell> with WidgetsBindingObserver {
     }
   }
 
-  /// Popup for a new important notice, never over a form or another page.
-  Future<void> _notices() => showImportantNotice(
-        context,
-        api: widget.api,
-        isUr: () => widget.isUr,
-        free: () => mounted && (ModalRoute.of(context)?.isCurrent ?? false),
-        onPost: () => _openAccount('notices'),
-      );
+  bool _asking = false;
+
+  /// One popup at most, never over a form or another page: blood this donor can help with, else a new important notice.
+  Future<void> _notices() async {
+    if (_asking) return;
+    _asking = true;
+    bool isUr() => widget.isUr;
+    bool free() => mounted && (ModalRoute.of(context)?.isCurrent ?? false);
+    try {
+      if (await showBloodRequest(context, api: widget.api, isUr: isUr, free: free) || !mounted) return;
+      await showImportantNotice(context, api: widget.api, isUr: isUr, free: free, onPost: () => _openAccount('notices'));
+    } finally {
+      _asking = false;
+    }
+  }
 
   Future<void> _loadBootstrap() async {
     setState(() {
@@ -248,6 +260,15 @@ class _DisShellState extends State<DisShell> with WidgetsBindingObserver {
     setState(() {
       _visitedTabs.add(i);
       _tab = i;
+    });
+  }
+
+  void _openCommunity(int sub) {
+    HapticFeedback.selectionClick();
+    setState(() {
+      _communitySubTab = sub;
+      _visitedTabs.add(3);
+      _tab = 3;
     });
   }
 
@@ -347,14 +368,7 @@ class _DisShellState extends State<DisShell> with WidgetsBindingObserver {
                 });
               },
               onOpenAsk: () => _selectTab(2),
-              onOpenCommunity: (sub) {
-                HapticFeedback.selectionClick();
-                setState(() {
-                  _communitySubTab = sub;
-                  _visitedTabs.add(3);
-                  _tab = 3;
-                });
-              },
+              onOpenCommunity: _openCommunity,
               onOpenPrayer: () => _selectTab(4),
             ),
           ),
@@ -376,6 +390,7 @@ class _DisShellState extends State<DisShell> with WidgetsBindingObserver {
                 api: widget.api,
                 isUr: ur,
                 onOpenDrawer: () => _scaffoldKey.currentState?.openDrawer(),
+                onOpenDonors: () => _openCommunity(1),
               ),
             ),
           if (_visitedTabs.contains(3))
@@ -386,6 +401,7 @@ class _DisShellState extends State<DisShell> with WidgetsBindingObserver {
                 isUr: ur,
                 initialSubTab: _communitySubTab,
                 onOpenAccount: _openAccount,
+                onSubTab: (i) => _communitySubTab = i,
                 onPost: _openAccount,
               ),
             ),

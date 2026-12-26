@@ -5,6 +5,7 @@ import '../theme/dis_theme.dart';
 import '../widgets/business_card.dart';
 import '../widgets/entry_form.dart';
 import '../widgets/status_dot.dart';
+import 'donors_screen.dart';
 import 'jobs_screen.dart';
 import 'notices_screen.dart';
 
@@ -14,7 +15,7 @@ class AccountScreen extends StatefulWidget {
   final bool isUr;
   final VoidCallback onAuthChanged;
 
-  /// Form to open first: 'business', 'donor', 'jobs' or 'notices'. A guest logs in before it.
+  /// Form to open first: 'business', 'blood', 'donor', 'jobs' or 'notices'. A guest logs in before it.
   final String? open;
 
   const AccountScreen({
@@ -323,6 +324,11 @@ class _AccountScreenState extends State<AccountScreen> {
     final muted = theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant, height: 1.45);
     final user = _user;
     final donor = _donor;
+    final donorLive = donor != null && donor['status'] == 'approved' && '${donor['hidden']}' != '1';
+    final help = _list('blood_for_me').where((r) => !bloodEnded(r)).toList();
+    final asks = [
+      for (final r in _list('blood')) {...r, 'page': 'blood', 'title': bloodTitle(r, ur), 'ends_at': r['needed_at']},
+    ];
     final listings = _list('listings');
     final claims = _list('claims');
     final posts = [
@@ -360,6 +366,7 @@ class _AccountScreenState extends State<AccountScreen> {
       required Color color,
       required String title,
       String? sub,
+      Widget? lead,
       Widget? status,
       String? reason,
       List<Widget> actions = const [],
@@ -369,12 +376,13 @@ class _AccountScreenState extends State<AccountScreen> {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Container(
-                width: 42,
-                height: 42,
-                decoration: BoxDecoration(color: color.withValues(alpha: 0.13), borderRadius: BorderRadius.circular(11)),
-                child: Icon(icon, size: 21, color: color),
-              ),
+              lead ??
+                  Container(
+                    width: 42,
+                    height: 42,
+                    decoration: BoxDecoration(color: color.withValues(alpha: 0.13), borderRadius: BorderRadius.circular(11)),
+                    child: Icon(icon, size: 21, color: color),
+                  ),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
@@ -445,6 +453,29 @@ class _AccountScreenState extends State<AccountScreen> {
                 ),
               ),
             ),
+          if (donor?['state'] == 'ask')
+            Padding(
+              padding: const EdgeInsets.only(top: 14),
+              child: FormPart(
+                ur ? 'کیا آپ اب بھی خون دے سکتے ہیں؟' : 'Can you still give blood?',
+                help: ur
+                    ? 'آپ نے آخری بار 6 ماہ پہلے بتایا تھا۔ جواب دینے تک آپ کا نام چھپا رہے گا۔'
+                    : 'You last told us 6 months ago. Your name is hidden until you answer.',
+                children: [
+                  Wrap(
+                    spacing: 10,
+                    children: [
+                      FilledButton(style: disPrimaryButton(context), onPressed: () => _canGive(true), child: Text(ur ? 'جی ہاں' : 'Yes, I can')),
+                      OutlinedButton(onPressed: () => _canGive(false), child: Text(ur ? 'ابھی نہیں' : 'Not now')),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          if (help.isNotEmpty) ...[
+            label(ur ? 'خون کی درخواستیں جن میں آپ مدد کر سکتے ہیں' : 'Blood needed that you can help with'),
+            for (final r in help) Padding(padding: const EdgeInsets.only(bottom: 8), child: BloodCard(request: r, api: widget.api, isUr: ur)),
+          ],
           label(ur ? 'میرے کاروبار' : 'My businesses', [
             link(ur ? 'کاروبار شامل کریں' : 'Add business', () => _openForm('business')),
           ]),
@@ -525,6 +556,33 @@ class _AccountScreenState extends State<AccountScreen> {
                 ],
               ),
           ]),
+          if (asks.isNotEmpty) ...[
+            label(ur ? 'میری خون کی درخواستیں' : 'My blood requests', [link(ur ? 'خون کی درخواست دیں' : 'Ask for blood', () => _openForm('blood'))]),
+            sheet([
+              for (final r in asks)
+                entry(
+                  icon: Icons.water_drop_outlined,
+                  color: DisColors.danger,
+                  lead: BloodBadge('${r['blood_group']}'),
+                  title: '${r['title']}',
+                  sub: dayTime('${r['needed_at']}', ur),
+                  status: r['status'] == 'pending' && bloodEnded(r) ? StatusDot.of({...r, 'status': 'approved'}, ur) : StatusDot.of(r, ur),
+                  reason: reasonOf(r),
+                  actions: [
+                    if (r['status'] == 'rejected' || (r['status'] == 'pending' && !bloodEnded(r)))
+                      link(r['status'] == 'rejected' ? fix : edit, () => _openForm('blood', r))
+                    else if (r['status'] != 'approved' || bloodEnded(r))
+                      link(ur ? 'دوبارہ درخواست دیں' : 'Ask again', () => _openForm('blood', {...r, 'status': 'copy'}))
+                    else ...[
+                      link(ur ? 'خون مل گیا' : 'Blood found', () => _found(r)),
+                      if (_lastNeed().difference(DateTime.parse('${r['needed_at']}Z')).inMinutes > 1) link(ur ? 'تاریخ بڑھائیں' : 'Extend', () => _extendBlood(r)),
+                    ],
+                    if ((r['status'] == 'pending' || r['status'] == 'approved') && !bloodEnded(r))
+                      link(ur ? 'ہٹا دیں' : 'Take down', () => _takeDown(r), color: DisColors.danger),
+                  ],
+                ),
+            ]),
+          ],
           label(ur ? 'میرے کردار' : 'My roles'),
           sheet([
             entry(
@@ -544,20 +602,23 @@ class _AccountScreenState extends State<AccountScreen> {
               title: ur ? 'خون کا عطیہ دہندہ' : 'Blood donor',
               sub: donor == null
                   ? (ur ? 'ہماری ٹیم ہر عطیہ دہندہ کی جانچ کرتی ہے' : 'Our team checks every donor')
-                  : ltr(donor['blood_group']),
-              status: donor == null
-                  ? null
-                  : '${donor['hidden']}' == '1'
-                      ? StatusDot(DisColors.slate400, ur ? 'ہماری ٹیم نے چھپایا' : 'Hidden by our team')
-                      : donor['status'] == 'approved'
-                          ? StatusDot(DisColors.orb2, ur ? 'منظور شدہ' : 'Approved')
-                          : StatusDot.of(donor, ur),
+                  : [
+                      ltr(donor['blood_group']),
+                      if (donorLive)
+                        ur ? 'پچھلے 30 دن میں ${donor['opens'] ?? 0} لوگوں نے آپ کا نمبر کھولا۔' : '${donor['opens'] ?? 0} people opened your number in the last 30 days.',
+                    ].join(' · '),
+              status: donor == null ? null : _donorDot(donor, ur),
               reason: donor == null ? null : reasonOf(donor),
               actions: [
                 link(
                   donor == null ? (ur ? 'عطیہ دہندہ بنیں' : 'Become a donor') : (donor['status'] == 'rejected' ? fix : edit),
                   () => _openForm('donor'),
                 ),
+                if (donorLive && donor['state'] == 'away')
+                  link(ur ? 'میں دوبارہ خون دے سکتا/سکتی ہوں' : 'I can give blood again', () => _canGive(true))
+                else if (donorLive && donor['state'] != 'rest')
+                  link(ur ? 'میں نے آج خون دیا' : 'I gave blood today', _gave),
+                if (donorLive) link(ur ? 'کال کرنے والے کی شکایت' : 'Report a caller', _reportCaller),
                 if (donor != null)
                   link(ur ? 'فہرست سے نام ہٹائیں' : 'Remove me from the list', _removeDonor, color: DisColors.danger),
               ],
@@ -636,6 +697,71 @@ class _AccountScreenState extends State<AccountScreen> {
     await _then(() => widget.api.solveNotice(p['id'] as int), ur ? 'مسئلہ حل لکھ دیا گیا۔' : 'Marked as solved.');
   }
 
+  /// Where an approved donor stands, in the words of the website.
+  StatusDot _donorDot(Map<String, dynamic> d, bool ur) => switch (d['state']) {
+        'on' => StatusDot(DisColors.orb2, ur ? 'فہرست میں ہے' : 'On the list'),
+        'away' => StatusDot(DisColors.slate400, ur ? 'دستیاب نہیں' : 'Not available'),
+        'ask' => StatusDot(DisColors.amber, ur ? 'تصدیق باقی ہے' : 'Must confirm'),
+        'hidden' => StatusDot(DisColors.slate400, ur ? 'ہماری ٹیم نے چھپایا' : 'Hidden by our team'),
+        'rest' => StatusDot(DisColors.slate400, _backOn(d, ur)),
+        _ => StatusDot.of(d, ur),
+      };
+
+  String _backOn(Map<String, dynamic> d, bool ur) {
+    final day = dayName(isoDate(DateTime.parse('${d['last_donated']}T00:00:00Z').add(const Duration(days: donorRestDays))), ur);
+    return ur ? 'حال ہی میں خون دیا، واپسی $day' : 'Gave recently, back on $day';
+  }
+
+  Future<void> _canGive(bool yes) => _then(
+        () => widget.api.donorAction('confirm', {'yes': yes}),
+        yes
+            ? (widget.isUr ? 'شکریہ! آپ فہرست میں ہیں۔' : 'Thank you! You are on the list.')
+            : (widget.isUr ? 'جب تک آپ دوبارہ ہاں نہ کہیں، آپ فہرست میں نہیں ہوں گے۔' : 'You are off the list until you say yes again.'),
+      );
+
+  Future<void> _gave() async {
+    final ur = widget.isUr;
+    if (!await _confirm(
+      ur ? 'کیا آپ نے آج خون دیا؟ ہم آپ کا نام 12 ہفتے چھپا کر پھر دکھائیں گے۔' : 'Did you give blood today? We hide your name for 12 weeks, then show it again.',
+      ur ? 'جی ہاں' : 'Yes, today',
+    )) {
+      return;
+    }
+    await _then(() => widget.api.donorAction('gave'), ur ? 'شکریہ! ہم آپ کا نام 12 ہفتے چھپا کر پھر دکھائیں گے۔' : 'Thank you! We hide your name for 12 weeks, then show it again.');
+  }
+
+  Future<void> _reportCaller() async {
+    final ur = widget.isUr;
+    ScaffoldMessenger.of(context).clearSnackBars();
+    final sent = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(builder: (_) => reportForm(ur: ur, caller: true, send: (v) => widget.api.donorAction('report_caller', v))),
+    );
+    if (sent == true) _snack(ur ? 'شکریہ۔ ہماری ٹیم دیکھے گی۔' : 'Thank you. Our team will look at it.');
+  }
+
+  Future<void> _found(Map<String, dynamic> r) async {
+    final ur = widget.isUr;
+    if (!await _confirm(ur ? 'خون مل گیا؟ درخواست بند ہو جائے گی۔' : 'Has blood been found? The request will be closed.', ur ? 'جی ہاں' : 'Yes, found')) return;
+    await _then(() => widget.api.bloodAction('found', {'id': r['id']}), ur ? 'خوشی ہوئی۔ درخواست بند کر دی گئی۔' : 'Good to hear. The request is closed.');
+  }
+
+  /// The latest time a blood request can have.
+  DateTime _lastNeed() => pakistanNow().add(const Duration(days: bloodMaxDays));
+
+  Future<void> _extendBlood(Map<String, dynamic> r) async {
+    final was = DateTime.parse('${r['needed_at']}');
+    final last = _lastNeed();
+    final at = await pickDateTime(
+      context,
+      start: was.add(const Duration(days: 1)),
+      first: DateTime(was.year, was.month, was.day),
+      last: DateTime(last.year, last.month, last.day),
+    );
+    if (at != null) {
+      await _then(() => widget.api.bloodAction('extend', {'id': r['id'], 'needed_at': at}), widget.isUr ? 'وقت بدل دیا گیا۔' : 'The time is changed.');
+    }
+  }
+
   /// The latest last date the server accepts.
   DateTime _lastDate() {
     final now = DateTime.now();
@@ -680,9 +806,11 @@ class _AccountScreenState extends State<AccountScreen> {
       await _openForm('details'); // sending anything needs a phone number our team can call
       if (!mounted || _profile == null || '${_user['phone'] ?? ''}'.isEmpty) return;
     }
+    var bloodGroup = '';
     final form = switch (kind) {
       'details' => _detailsForm(ur),
       'donor' => _donorForm(ur),
+      'blood' => bloodForm(api: widget.api, ur: ur, old: old, reason: _reason(old), onSent: (g) => bloodGroup = g),
       'claim' => _claimForm(ur, old!),
       'business' => old?['status'] == 'approved' ? _liveBusinessForm(ur, old!) : _businessForm(ur, old),
       'jobs' => jobForm(
@@ -706,6 +834,19 @@ class _AccountScreenState extends State<AccountScreen> {
     ScaffoldMessenger.of(context).clearSnackBars(); // it would cover the form's send button
     final sent = await Navigator.of(context).push<bool>(MaterialPageRoute(builder: (_) => form));
     if (sent != true || !mounted) return;
+    if (kind == 'blood') {
+      openDonors(context, widget.api, ur, bloodGroup);
+      _snack(ur
+          ? 'بھیج دیا گیا۔ ہمارا انتظار نہ کریں: ان عطیہ دہندگان کو ابھی کال کریں اور ہسپتال کے بلڈ بینک سے بھی پوچھیں۔'
+          : 'Sent. Do not wait for us: call these donors now and ask the hospital blood bank too.');
+      return _loadProfile();
+    }
+    if (kind == 'donor') {
+      await _loadProfile();
+      return _snack(_donor?['status'] == 'approved'
+          ? (ur ? 'شکریہ! آپ کی تفصیلات محفوظ ہو گئیں۔' : 'Thank you! Your donor details are saved.')
+          : (ur ? 'شکریہ! ہماری ٹیم کی جانچ کے بعد آپ کا نام فہرست میں آ جائے گا۔' : 'Thank you! You will be listed after our team checks your details.'));
+    }
     _snack(kind == 'details' || old?['status'] == 'approved'
         ? (ur ? 'محفوظ ہو گیا۔' : 'Saved.')
         : (ur ? 'شکریہ! ہماری ٹیم اسے دیکھے گی۔' : 'Thank you! Our team will check it.'));
@@ -859,6 +1000,7 @@ class _AccountScreenState extends State<AccountScreen> {
   EntryForm _donorForm(bool ur) {
     final d = _donor;
     final u = _user;
+    final ticks = d?['agreed_at'] == null; // asked once
     return EntryForm(
       title: d == null ? (ur ? 'عطیہ دہندہ بنیں' : 'Become a donor') : (ur ? 'آپ کی تفصیلات' : 'Your donor details'),
       sendLabel: ur ? 'محفوظ کریں' : 'Save',
@@ -868,6 +1010,8 @@ class _AccountScreenState extends State<AccountScreen> {
         'blood_group': '${d?['blood_group'] ?? ''}',
         'area': '${d?['area'] ?? u['area'] ?? ''}',
         'phone': '${d?['phone'] ?? u['phone'] ?? ''}',
+        'whatsapp': '${d?['whatsapp'] ?? ''}',
+        'best_time': '${d?['best_time'] ?? 'any'}',
         'last_donated': '${d?['last_donated'] ?? ''}',
         'available': d == null || '${d['available']}' == '1' ? '1' : '0',
       },
@@ -875,8 +1019,8 @@ class _AccountScreenState extends State<AccountScreen> {
         FormPart(
           ur ? 'آپ کا خون' : 'Your blood',
           help: ur
-              ? 'ہماری ٹیم ہر عطیہ دہندہ کی جانچ کرتی ہے۔ نیا بلڈ گروپ یا فون نمبر دوبارہ چیک ہوتا ہے۔'
-              : 'Our team checks every donor. A new blood group or phone number is checked again.',
+              ? 'ہماری ٹیم ہر عطیہ دہندہ کی جانچ کرتی ہے۔ نیا بلڈ گروپ، فون یا واٹس ایپ نمبر دوبارہ چیک ہوتا ہے۔'
+              : 'Our team checks every donor. A new blood group, phone or WhatsApp number is checked again.',
           children: [
             f.pick('blood_group', ur ? 'بلڈ گروپ' : 'Blood group', {
               for (final g in const ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-']) g: ltr(g),
@@ -886,20 +1030,29 @@ class _AccountScreenState extends State<AccountScreen> {
             f.toggle('available', ur ? 'میں ابھی عطیہ دینے کے لیے دستیاب ہوں' : 'I am available to donate now'),
           ],
         ),
+        if (ticks)
+          FormPart(
+            ur ? 'کیا آپ خون دے سکتے ہیں؟' : 'Can you give blood?',
+            help: ur ? 'ہم صرف یہی ایک سوال پوچھتے ہیں۔ صحت کی جانچ ہسپتال کرتا ہے۔' : 'We ask only this one question. The hospital checks your health.',
+            children: [
+              f.mustTick('healthy', ur ? 'میری عمر 18 سے 60 سال، وزن 50 کلو یا زیادہ، اور صحت اچھی ہے' : 'I am 18 to 60 years old, weigh 50 kg or more, and am in good health'),
+            ],
+          ),
         FormPart(
           ur ? 'آپ سے رابطہ' : 'How to reach you',
-          help: ur ? 'آپ کا فون نمبر صرف لاگ اِن صارفین کو نظر آئے گا۔' : 'Your phone number is shown only to logged-in users.',
-          children: [f.phone('phone'), f.text('area', ur ? 'علاقہ / محلہ' : 'Area / Mohalla', max: 100)],
+          help: ur ? 'صرف لاگ ان لوگ آپ کا نمبر کھول سکتے ہیں، ایک وقت میں ایک عطیہ دہندہ۔' : 'Only logged-in people can open your number, one donor at a time.',
+          children: [
+            f.phone('phone'),
+            f.text('whatsapp', ur ? 'واٹس ایپ (اختیاری)' : 'WhatsApp (optional)', min: 0, max: 20, hint: '0300-1234567', keyboard: TextInputType.phone),
+            f.pick('best_time', ur ? 'کال کا بہترین وقت' : 'Best time to call', donorTimes(ur)),
+            f.text('area', ur ? 'علاقہ / محلہ' : 'Area / Mohalla', max: 100),
+            if (ticks)
+              f.mustTick('agree', ur ? 'مجھے منظور ہے کہ میرا نام، بلڈ گروپ اور علاقہ سب کو نظر آئے' : 'I agree that my name, blood group and area are shown to everyone'),
+          ],
         ),
       ],
       send: (v) async {
-        await widget.api.saveDonor(
-          bloodGroup: v['blood_group']!,
-          area: v['area']!,
-          phone: v['phone']!,
-          available: v['available'] == '1',
-          lastDonated: v['last_donated'],
-        );
+        await widget.api.donorAction('save', {...v, 'available': v['available'] == '1' ? 1 : 0});
       },
     );
   }
@@ -944,8 +1097,8 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
         children: [
           Text(
             ur
-                ? 'آپ کی تفصیلات، عطیہ دہندہ کا اندراج، ملازمتیں، اعلانات اور آپ کے شامل کیے ہوئے کاروبار ہمیشہ کے لیے حذف ہو جائیں گے۔'
-                : 'Your details, donor entry, jobs, notices and the businesses you added will be deleted for good.',
+                ? 'آپ کی تفصیلات، عطیہ دہندہ کا اندراج، خون کی درخواستیں، ملازمتیں، اعلانات اور آپ کے شامل کیے ہوئے کاروبار ہمیشہ کے لیے حذف ہو جائیں گے۔'
+                : 'Your details, donor entry, blood requests, jobs, notices and the businesses you added will be deleted for good.',
           ),
           const SizedBox(height: 14),
           TextField(

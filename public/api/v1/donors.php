@@ -13,7 +13,7 @@ if ($method === 'GET') {
         $opened = $viewer ? donor_opened((int)$viewer['id']) : [];
         $items = array_map(function (array $r) use ($opened): array { return api_donor_format($r, in_array((int)$r['id'], $opened, true)); }, donors_search($group, $area, (int)$_GET['page']));
     } else $items = api_donors_old(donors_search($group, $area, 1, 200), $viewer);
-    api_ok(['items' => $items, 'total' => donors_count($group), 'blood_groups' => BLOOD_GROUPS]);
+    api_ok(['items' => $items, 'total' => donors_count($group), 'blood_groups' => BLOOD_GROUPS, 'mine' => $viewer && donor_get((int)$viewer['id'])]);
 }
 
 if (!in_array($method, ['POST', 'PUT', 'DELETE'], true)) api_error('Method not allowed.', 405);
