@@ -35,6 +35,7 @@ function status_own(array $row): string
     if ($row['status'] === 'removed') return status_dot('off', t('Taken down'));
     if ($row['status'] === 'filled') return status_dot('off', t('Filled'));
     if ($row['status'] === 'solved') return status_dot('off', t('Solved'));
+    if ($row['status'] === 'found') return status_dot('off', t('Blood found'));
     return isset($row['expires_at']) && notice_ended($row + ['ends_at' => null]) ? status_dot('off', t('Expired')) : status_dot('on', t('Live'));
 }
 
@@ -292,17 +293,83 @@ function notice_form_parts(array $v, array $photos): string
             . '<label><span>' . e(t('WhatsApp')) . $opt . '</span> <input type="tel" name="whatsapp" dir="ltr" maxlength="20" placeholder="0300-1234567" value="' . $x('whatsapp') . '"></label>');
 }
 
+/** Where an approved donor stands; the same words for the donor and the admin. */
+function donor_dot(array $d): string
+{
+    switch (donor_state($d)) {
+        case 'on': return status_dot('on', t('On the list'));
+        case 'away': return status_dot('off', t('Not available'));
+        case 'rest': return status_dot('off', t('Gave recently, back on {date}', ['date' => fmt_date(date('Y-m-d', strtotime($d['last_donated'] . ' +' . DONOR_REST_DAYS . ' days')))]));
+        case 'ask': return status_dot('wait', t('Must confirm'));
+        case 'hidden': return status_dot('off', t('Hidden by our team'));
+    }
+    return status_own($d);
+}
+
+/** Blood groups for a select box; the marks keep "A+" in order in Urdu. */
+function blood_options(): array
+{
+    return array_combine(BLOOD_GROUPS, array_map(function ($g) { return "\u{2066}$g\u{2069}"; }, BLOOD_GROUPS));
+}
+
+/** Rows of blood requests, each a link to its page. */
+function blood_rows(array $rows): string
+{
+    $html = '';
+    foreach ($rows as $r) {
+        $soon = $r['needed_at'] < date('Y-m-d', strtotime('+2 days'));
+        $html .= '<a class="job" href="blood.php?id=' . (int)$r['id'] . '"><strong dir="ltr" class="blood">' . e($r['blood_group']) . '</strong><span class="t"><b>' . e(blood_title($r)) . '</b><span class="by">'
+            . ($soon ? '<span class="imp">' . e(blood_soon($r)) . '</span>' : e(blood_soon($r))) . '</span><span class="meta"><span>' . e(blood_when($r)) . '</span><span><bdi>' . e($r['area']) . '</bdi></span></span></span></a>';
+    }
+    return '<div class="sheet">' . $html . '</div>';
+}
+
+/** The whole "Ask for blood" form, for the person and for the admin's edit. */
+function blood_form_parts(array $v): string
+{
+    $x = function (string $k) use ($v): string { return e((string)($v[$k] ?? '')); };
+    $opt = ' <small class="opt">' . e(t('optional')) . '</small>';
+    return form_part(t('What is needed'), t('Write the group on the hospital slip.'),
+            '<label>' . e(t('Blood group')) . ' <select name="blood_group" required>' . options(blood_options(), (string)($v['blood_group'] ?? ''), t('Choose…')) . '</select></label>'
+            . '<label>' . e(t('Bags')) . ' <input type="number" name="bags" min="1" max="10" required value="' . ($x('bags') ?: '1') . '"></label>'
+            . '<label class="full">' . e(t('Needed by')) . ' <input type="datetime-local" name="needed_at" required min="' . date('Y-m-d\TH:i') . '" max="' . date('Y-m-d\TH:i', strtotime('+' . BLOOD_MAX_DAYS . ' days')) . '" value="' . e(str_replace(' ', 'T', substr((string)($v['needed_at'] ?? ''), 0, 16))) . '"></label>')
+        . form_part(t('Hospital'), t('Donors come here.'),
+            '<label>' . e(t('Hospital')) . ' <input name="hospital" dir="auto" required minlength="2" maxlength="150" value="' . $x('hospital') . '"></label>'
+            . '<label>' . e(t('Area')) . ' <input name="area" dir="auto" required minlength="2" maxlength="100" value="' . $x('area') . '"></label>')
+        . form_part(t('Contact'), t('Everyone sees this. Do not write the name or illness of the patient.'),
+            '<label>' . e(t('Contact name')) . ' <input name="contact_name" dir="auto" required minlength="2" maxlength="100" value="' . $x('contact_name') . '"></label>'
+            . '<label>' . e(t('Phone')) . ' ' . phone_input((string)($v['phone'] ?? '')) . '</label>'
+            . '<label class="full"><span>' . e(t('WhatsApp')) . $opt . '</span> <input type="tel" name="whatsapp" dir="ltr" maxlength="20" placeholder="0300-1234567" value="' . $x('whatsapp') . '"></label>'
+            . '<label class="full"><span>' . e(t('Note')) . $opt . '</span> <textarea name="note" dir="auto" rows="2" maxlength="300" placeholder="' . e(t('Which gate or ward to come to')) . '">' . $x('note') . '</textarea></label>');
+}
+
+/** "Report a problem" or "Report a caller", closed until it is needed. $fields is ready HTML: hidden inputs and extra boxes. */
+function report_form(string $kind, string $action, string $label, string $fields): string
+{
+    return '<details class="ext rep"><summary class="btn secondary sm">' . e($label) . '</summary><form method="post" action="' . $action . '">' . csrf_field() . $fields
+        . '<label>' . e(t('What happened?')) . ' <select name="reason" required>' . options(report_reasons($kind), '', t('Choose…')) . '</select></label>'
+        . '<label>' . e(t('Note (optional)')) . ' <input name="note" dir="auto" maxlength="300"></label><button class="sm">' . e(t('Send report')) . '</button></form></details>';
+}
+
 /**
- * Popup for important notices: every live one is on the page, closed; popup.js opens the newest this device has not seen.
- * Only on pages people read, never on forms, login or admin pages. notice.php only remembers that its notice was seen.
+ * Popups: requests this donor can help with, then important notices. All are on the page, closed; popup.js opens the first this
+ * device has not seen, one at a time. Only on pages people read, never on forms, login or admin pages. The page of one notice
+ * or request only remembers that it was seen.
  */
 function notice_popup(): string
 {
     $page = basename($_SERVER['SCRIPT_NAME'] ?? '');
     $script = '<script src="' . e(asset('popup.js')) . '" defer></script>';
-    if ($page === 'notice.php') return $script;
-    if (!in_array($page, ['index.php', 'directory.php', 'business.php', 'jobs.php', 'job.php', 'notices.php', 'donors.php', 'mandi.php', 'calendar.php', 'privacy.php'], true)) return '';
+    if ($page === 'notice.php' || ($page === 'blood.php' && isset($_GET['id']))) return $script;
+    if (!in_array($page, ['index.php', 'directory.php', 'business.php', 'jobs.php', 'job.php', 'notices.php', 'donors.php', 'blood.php', 'mandi.php', 'calendar.php', 'privacy.php'], true)) return '';
     $html = '';
+    foreach (blood_for_donor(current_user()) as $r) {
+        $id = 'b' . (int)$r['id'];
+        $html .= '<dialog class="pop" data-notice="' . $id . '" data-until="' . strtotime($r['needed_at']) . '" aria-labelledby="pop-' . $id . '"><span class="imp">' . e(blood_soon($r)) . '</span><h2 id="pop-' . $id . '"><span dir="ltr" class="blood">' . e($r['blood_group']) . '</span>' . e(blood_title($r)) . '</h2>'
+            . '<p class="when">' . e(blood_when($r)) . ' · <bdi>' . e($r['area']) . '</bdi></p><p>' . e(t('You can usually help this patient. The hospital always tests and decides.')) . '</p>'
+            . '<p class="more" data-more="' . e(t('See all blood requests ({n})')) . '" style="display:none"><a href="blood.php"></a></p>'
+            . '<form method="dialog"><button class="secondary" autofocus>' . e(t('Close')) . '</button><a class="btn" href="blood.php?id=' . (int)$r['id'] . '">' . e(t('See request')) . '</a></form></dialog>';
+    }
     foreach (notices_search(['tab' => 'important'])['items'] as $n) {
         $id = (int)$n['id'];
         $html .= '<dialog class="pop" data-notice="' . $id . '" data-until="' . strtotime($n['ends_at'] ?? $n['expires_at'] . ' 23:59:59') . '" aria-labelledby="pop-' . $id . '"><span class="imp">' . e(t('Important notice')) . '</span><h2 id="pop-' . $id . '" dir="auto">' . e($n['title']) . '</h2>'

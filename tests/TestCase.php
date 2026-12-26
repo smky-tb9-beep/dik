@@ -4,7 +4,7 @@ abstract class TestCase extends PHPUnit\Framework\TestCase
     protected function setUp(): void
     {
         $db = db();
-        $tables = ['device_push_tokens', 'api_tokens', 'business_photos', 'listing_stats', 'listing_rewards', 'assistant_feedback', 'settings', 'suggestions', 'ai_answers', 'ai_usage', 'assistant_hits', 'assistant_log', 'mandi_rates', 'donors', 'job_posts', 'job_photos', 'jobs', 'notice_photos', 'password_resets', 'claims', 'notices', 'businesses', 'users'];
+        $tables = ['device_push_tokens', 'api_tokens', 'business_photos', 'listing_stats', 'listing_rewards', 'assistant_feedback', 'settings', 'suggestions', 'ai_answers', 'ai_usage', 'assistant_hits', 'assistant_log', 'mandi_rates', 'donor_opens', 'donor_reports', 'blood_requests', 'donors', 'job_posts', 'job_photos', 'jobs', 'notice_photos', 'password_resets', 'claims', 'notices', 'businesses', 'users'];
         // TRUNCATE forces a disk write even on an empty table, so only the tables that hold rows are emptied
         $used = $db->query(implode(' UNION ALL ', array_map(function ($t) { return "(SELECT '$t' FROM $t LIMIT 1)"; }, $tables)))->fetchAll(PDO::FETCH_COLUMN);
         $db->exec('SET FOREIGN_KEY_CHECKS=0');

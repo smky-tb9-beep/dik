@@ -690,22 +690,26 @@ function assistant_answer(string $q, ?array $user, bool $allowMulti = true, ?flo
             break;
 
         case 'donors':
-            $donors = array_slice(donors_search($p['blood_group'], $p['terms']), 0, 5);
-            if (!$donors) {
-                $html .= $say($p['blood_group'] ? t('No {group} donors are available right now.', ['group' => $p['blood_group']]) : t('No donors are available right now.'))
-                    . assistant_more('donors.php', t('Open the blood donors page'));
-                break;
+            $group = $p['blood_group'];
+            $asks = blood_active(3);
+            if (!preg_match('/(?<!\p{L})(?:who (?:needs?|wants?)|(?:kis|kise|kisko|kis ko) .*(?:chahiye|zaroorat|zarurat)|blood requests?|کس کو|کسے|کن کو|درخواستیں)(?!\p{L})/iu', $q)) {
+                $donors = donors_search($group, $p['terms'], 1, 5);
+                if (!$donors) $html .= $say($group ? t('No donors for {group} are available right now.', ['group' => "\u{2066}$group\u{2069}"]) : t('No donors are available right now.'));
+                else {
+                    $html .= $say($group ? t('Donors who can usually give to {group}:', ['group' => "\u{2066}$group\u{2069}"]) : t('Available blood donors:')) . '<ul class="list">';
+                    foreach ($donors as $d) {
+                        $html .= '<li class="row"><span class="main"><span><strong dir="ltr" class="blood">' . e($d['blood_group']) . '</strong>' . e($d['name']) . ' · ' . e($d['area'])
+                            . ($group ? ' · ' . e($d['blood_group'] === $group ? t('Same group') : t('Can usually give')) : '') . '</span></span></li>';
+                    }
+                    $html .= '</ul>';
+                }
+                $html .= $say(t('The hospital always tests and decides.')) . assistant_more('donors.php' . ($group ? '?' . http_build_query(['group' => $group]) : ''), $donors ? t('Open the list to see a number') : t('Open the blood donors page'));
+            } elseif (!$asks) $html .= $say(t('Nobody is asking for blood right now.')) . assistant_more('post_blood.php', t('Ask for blood'));
+            if ($asks) {
+                $html .= $say(t('Blood needed now')) . '<ul class="list">';
+                foreach ($asks as $r) $html .= '<li class="row"><span class="main"><strong><a href="blood.php?id=' . (int)$r['id'] . '"><span dir="ltr" class="blood">' . e($r['blood_group']) . '</span>' . e(blood_title($r)) . '</a></strong><span class="meta">' . e(blood_when($r) . ' · ' . $r['area']) . '</span></span></li>';
+                $html .= '</ul>' . assistant_more('blood.php', t('See all'));
             }
-            $html .= $say($p['blood_group'] ? t('Available {group} donors:', ['group' => $p['blood_group']]) : t('Available blood donors:'));
-            $html .= '<ul class="list">';
-            foreach ($donors as $d) {
-                $html .= '<li class="row"><span class="main"><span><strong dir="ltr" class="blood">' . e($d['blood_group']) . '</strong>' . e($d['name']) . ' · ' . e($d['area']) . '</span></span>'
-                    . ($user ? '<span class="end"><a class="btn secondary sm" href="tel:' . e(preg_replace('/[^\d+]/', '', $d['phone'])) . '">' . icon('phone') . '<span dir="ltr">' . e($d['phone']) . '</span></a></span>' : '')
-                    . '</li>';
-            }
-            $html .= '</ul>';
-            $html .= $user ? assistant_more('donors.php?' . http_build_query(array_filter(['group' => $p['blood_group']])), t('See all donors'))
-                : '<p class="a-more"><a href="login.php?next=donors.php">' . e(t('Log in')) . '</a> ' . e(t('to see phone numbers.')) . '</p>';
             break;
 
         case 'mandi':

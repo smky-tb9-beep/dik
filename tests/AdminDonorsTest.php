@@ -4,7 +4,7 @@ class AdminDonorsTest extends TestCase
     private function donor(string $area = 'Paharpur'): int
     {
         $u = $this->makeUser("d$area@x.com");
-        donor_save($u, ['blood_group' => 'O+', 'area' => $area, 'phone' => '0333-7654321', 'available' => '1']);
+        donor_save($u, ['healthy' => '1', 'agree' => '1', 'blood_group' => 'O+', 'area' => $area, 'phone' => '0333-7654321', 'available' => '1']);
         $this->approveDonors();
         return (int)donor_get($u)['id'];
     }
@@ -35,11 +35,11 @@ class AdminDonorsTest extends TestCase
     public function test_hiding_keeps_available_flag_and_survives_donor_edit(): void
     {
         $u = $this->makeUser('self@x.com');
-        donor_save($u, ['blood_group' => 'A+', 'area' => 'Saddar', 'phone' => '0300-1112223', 'available' => '1']);
+        donor_save($u, ['healthy' => '1', 'agree' => '1', 'blood_group' => 'A+', 'area' => 'Saddar', 'phone' => '0300-1112223', 'available' => '1']);
         $id = (int)donor_get($u)['id'];
         donor_set_hidden($id, true);
         $this->assertSame(1, (int)donor_get($u)['available']);
-        donor_save($u, ['blood_group' => 'A+', 'area' => 'Saddar Bazar', 'phone' => '0300-1112223', 'available' => '1']);
+        donor_save($u, ['healthy' => '1', 'agree' => '1', 'blood_group' => 'A+', 'area' => 'Saddar Bazar', 'phone' => '0300-1112223', 'available' => '1']);
         $this->assertSame(1, (int)donor_get($u)['hidden']); // the donor cannot un-hide themselves
     }
 

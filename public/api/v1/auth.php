@@ -9,13 +9,15 @@ if ($method === 'GET') {
     $u = api_require_user();
     api_ok([
         'user' => $u,
-        'donor' => ($d = donor_get($u['id'])) ? ['reject_reason' => api_reason($d)] + $d : null,
+        'donor' => ($d = donor_get($u['id'])) ? ['reject_reason' => api_reason($d), 'state' => donor_state($d), 'opens' => donor_open_count((int)$d['id'])] + $d : null,
         'listings' => array_map(function (array $b): array { return api_listing_format($b) + ['reject_reason' => api_reason($b)]; }, listings_owned_by($u['id'])),
         'claims' => array_map(function (array $c): array {
             return ['id' => (int)$c['id'], 'business_id' => (int)$c['business_id'], 'business_name' => $c['business_name'], 'status' => $c['status'], 'has_owner' => $c['owner_id'] !== null, 'reject_reason' => api_reason($c)];
         }, claims_open($u['id'])),
         'jobs' => array_map('api_own_job_format', jobs_attach(posts_by_user('jobs', $u['id']))),
         'notices' => array_map('api_own_notice_format', notices_attach(posts_by_user('notices', $u['id']))),
+        'blood' => array_map('api_own_blood_format', posts_by_user('blood_requests', $u['id'])),
+        'blood_for_me' => array_map('api_blood_format', blood_for_donor($u)),
     ]);
 }
 

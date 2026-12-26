@@ -826,3 +826,13 @@ html:not([dir=rtl]) .pop [dir=auto]{text-align:left}html[dir=rtl] .pop [dir=auto
 @media (max-width:860px){.jf.three{grid-template-columns:1fr 1fr}.fm > [data-for] > section{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:640px){.fm > [data-for] > section{padding:1.25rem}.jf.three input[type=search],.jf.three button{grid-column:1/-1}}
 .rv-act > .marks{flex:1 0 100%}
+/* Blood donors and requests */
+.phb{display:flex;flex-wrap:wrap;gap:var(--s2)}
+.jf.don{grid-template-columns:minmax(0,1fr) minmax(0,2fr) auto}
+:is(.job,.line) > .blood{flex:none;min-width:3.25rem;align-self:flex-start;margin:0}
+.item .fit{margin:var(--s1) 0 0;font-size:.875rem}.item .foot-row{justify-content:flex-start}
+.jp .pad .blood{margin-block-end:var(--s1)}
+.chk{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--s4);padding:var(--s4) 1.25rem}
+.chk p{margin:0;flex:1 1 240px}.chk small{display:block}.chk form{display:flex;gap:var(--s2)}
+.ext :is(input,select){width:100%}.rep form{display:grid}
+@media (max-width:640px){.jf.don{grid-template-columns:1fr}.ph.donors{display:block}.donors .phb{margin-block-start:var(--s4)}.donors .phb .btn{flex:1 1 140px}}

@@ -11,7 +11,7 @@ $recent = listings_recent(6);
 $notices = notices_active(3);
 $sponsor = home_sponsor();
 $jobCount = jobs_search([], 1, 1)['total'];
-$donorCount = count(donors_search(null, null));
+$donorCount = donors_count();
 $quick = ['pharmacy', 'doctor', 'hospital', 'transport', 'bank', 'restaurant'];
 layout_header(t('Home'), 'none');
 ?>

@@ -120,7 +120,7 @@ class UpgradesTest extends TestCase
     {
         $this->makeBusiness(['name' => 'Capsule Pharmacy', 'category' => 'pharmacy', 'area' => 'Saddar']);
         $uid = $this->makeUser('donor@x.pk');
-        donor_save($uid, ['blood_group' => 'O+', 'area' => 'Saddar', 'phone' => '0300-1112233', 'available' => '1']);
+        donor_save($uid, ['healthy' => '1', 'agree' => '1', 'blood_group' => 'O+', 'area' => 'Saddar', 'phone' => '0300-1112233', 'available' => '1']);
         $this->approveDonors();
         $potatoId = (int)db()->query("SELECT id FROM mandi_items WHERE name_en = 'Potato'")->fetchColumn();
         mandi_save_day(date('Y-m-d'), [$potatoId => ['min' => '70', 'max' => '90']]);

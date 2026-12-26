@@ -123,8 +123,9 @@ final class ApiTest extends TestCase
     public function test_donor_phone_only_for_members(): void
     {
         $row = ['id' => 1, 'name' => 'A', 'blood_group' => 'O+', 'area' => 'Saddar', 'phone' => '03001234567', 'last_donated' => null, 'available' => 1];
-        $this->assertNull(api_donor_format($row, null)['phone']);
-        $this->assertSame('03001234567', api_donor_format($row, ['id' => 5])['phone']);
+        $row += ['whatsapp' => null, 'best_time' => 'any'];
+        $this->assertNull(api_donor_format($row)['phone']);
+        $this->assertSame('03001234567', api_donor_format($row, true)['phone']);
     }
 
     public function test_guests_on_different_ips_do_not_share_a_limit(): void
@@ -149,9 +150,9 @@ final class ApiTest extends TestCase
         $res = api_ask_structured('pharmacy', null);
         $this->assertSame('I found 1 place:', $res['text']);
         $this->assertCount(1, $res['cards']);
-        donor_save($this->makeUser('d@x.com'), ['blood_group' => 'O+', 'area' => 'City', 'phone' => '03001234567', 'available' => 1]);
+        donor_save($this->makeUser('d@x.com'), ['healthy' => '1', 'agree' => '1', 'blood_group' => 'O+', 'area' => 'City', 'phone' => '03001234567', 'available' => 1]);
         $this->approveDonors();
-        $this->assertSame("Available O+ donors:\nO+ User \u{00B7} City\nLog in to see phone numbers.", api_ask_structured('O+ blood donor', null)['text']);
+        $this->assertSame("Donors who can usually give to \u{2066}O+\u{2069}:\nO+ User \u{00B7} City \u{00B7} Same group\nThe hospital always tests and decides.", api_ask_structured('O+ blood donor', null)['text']);
         $this->assertSame("Tom & Jerry's", api_plain_text('<p>Tom &amp; Jerry&#039;s</p>'));
     }
 }

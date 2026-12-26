@@ -21,7 +21,7 @@ final class AccountDeleteTest extends TestCase
         $db->exec("INSERT INTO suggestions (business_id, note) VALUES ($added, 'n'), ($theirs, 'n')");
         rl_record_click($added);
         foreach ([$me, $other] as $u) {
-            donor_save($u, ['blood_group' => 'O+', 'area' => 'City', 'phone' => '03001234567']);
+            donor_save($u, ['healthy' => '1', 'agree' => '1', 'blood_group' => 'O+', 'area' => 'City', 'phone' => '03001234567']);
             $db->exec("INSERT INTO jobs (user_id, title, employer, area, description, contact, expires_at) VALUES ($u, 't', 'e', 'a', 'd', 'c', CURDATE())");
             $db->exec("INSERT INTO notices (user_id, title, body, expires_at) VALUES ($u, 't', 'b', CURDATE())");
             $db->exec("INSERT INTO password_resets (user_id, token_hash, expires_at) VALUES ($u, 'h$u', NOW())");

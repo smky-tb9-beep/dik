@@ -5,7 +5,10 @@ $policy = [
     'en' => [
         ['What you give us', [
             'Account: your name, email, area, phone number, what you ticked at sign-up, and password. This phone number is seen only by you and our admins. The password is stored only as a one-way hash, so we cannot read it.',
-            'Blood donor details: your name, blood group, area and last donation date are shown to everyone. Your phone number is shown only to logged-in members.',
+            'Blood donor details: your name, blood group, area and the month you last gave are shown to everyone. Logged-in members can open your phone, WhatsApp and best time to call, one donor at a time. We also keep the date you agreed, and no health details.',
+            'Who opened a donor\'s number and when: kept for 90 days to stop misuse. The donor sees only how many people did.',
+            'Requests for blood: once approved, everything you write is public until the time you chose. We delete closed requests after 30 days.',
+            'Reports about a donor or a caller: seen only by our admins, and deleted 90 days after sending once handled.',
             'Businesses, jobs and notices: once approved, what you write, including contact details, is public. A notice also shows your name.',
             'Pictures added to a job or notice: public while it is live, then seen only by you and our admins. We remove the location saved inside the photo.',
             'Business photo proof and claim notes: seen only by our admins.',
@@ -22,7 +25,7 @@ $policy = [
         ['Location, cookies and technical data', [
             'Location is used only if you allow it, to show the nearest places. We do not save it in our database.',
             'We use one cookie to keep you logged in and one to remember your language. There are no advertising or tracking cookies.',
-            'Your browser or phone remembers which important notices it has shown you. We do not receive this.',
+            'Your browser or phone remembers which important notices and blood requests it has shown you. We do not receive this.',
             'To stop abuse we store a scrambled code made from your IP address for about a day. The company hosting our server may keep normal access logs.',
             'Fonts are loaded from Google, so Google sees your IP address. Opening WhatsApp or Google Maps from a listing takes you to those services.',
         ]],
@@ -30,13 +33,16 @@ $policy = [
             'We do not sell your information or show adverts.',
         ]],
         ['Deleting your information', [
-            'You can delete your account at any time, on the website or in the app. Your details, donor entry, posts, and the businesses you added are removed at once.',
+            'You can delete your account at any time, on the website or in the app. Your details, donor entry, posts, blood requests, reports, and the businesses you added are removed at once.',
         ]],
     ],
     'ur' => [
         ['آپ ہمیں کیا دیتے ہیں', [
             'اکاؤنٹ: آپ کا نام، ای میل، علاقہ، فون نمبر، اکاؤنٹ بناتے وقت آپ کا انتخاب، اور پاس ورڈ۔ یہ فون نمبر صرف آپ اور ہمارے ایڈمن دیکھ سکتے ہیں۔ پاس ورڈ صرف ناقابلِ واپسی کوڈ کی صورت میں محفوظ ہوتا ہے، ہم اسے پڑھ نہیں سکتے۔',
-            'خون کے عطیہ دہندہ کی تفصیلات: آپ کا نام، بلڈ گروپ، علاقہ اور آخری عطیے کی تاریخ سب کو نظر آتی ہے۔ آپ کا فون نمبر صرف لاگ ان ارکان کو نظر آتا ہے۔',
+            'خون کے عطیہ دہندہ کی تفصیلات: آپ کا نام، بلڈ گروپ، علاقہ اور آخری عطیے کا مہینہ سب کو نظر آتا ہے۔ لاگ ان ارکان آپ کا فون، واٹس ایپ اور کال کا بہترین وقت کھول سکتے ہیں، ایک وقت میں ایک عطیہ دہندہ۔ ہم آپ کی رضامندی کی تاریخ بھی رکھتے ہیں، صحت کی کوئی تفصیل نہیں۔',
+            'کس نے کب کسی عطیہ دہندہ کا نمبر کھولا: غلط استعمال روکنے کے لیے 90 دن تک رکھا جاتا ہے۔ عطیہ دہندہ کو صرف تعداد نظر آتی ہے۔',
+            'خون کی درخواستیں: منظوری کے بعد آپ کی لکھی ہوئی ہر بات آپ کے منتخب وقت تک سب کو نظر آتی ہے۔ بند درخواستیں ہم 30 دن بعد حذف کر دیتے ہیں۔',
+            'عطیہ دہندہ یا کال کرنے والے کی شکایت: صرف ہمارے ایڈمن دیکھتے ہیں، اور نمٹانے کے بعد، بھیجنے کے 90 دن بعد حذف ہو جاتی ہے۔',
             'کاروبار، ملازمتیں اور اعلانات: منظوری کے بعد آپ کی لکھی ہوئی معلومات، رابطہ نمبر سمیت، سب کو نظر آتی ہیں۔ اعلان کے ساتھ آپ کا نام بھی نظر آتا ہے۔',
             'ملازمت یا اعلان کے ساتھ لگائی گئی تصویریں: جب تک وہ فعال رہے سب کو نظر آتی ہیں، پھر صرف آپ اور ہمارے ایڈمن دیکھ سکتے ہیں۔ تصویر میں محفوظ مقام کی معلومات ہم ہٹا دیتے ہیں۔',
             'کاروبار کی تصویری تصدیق اور دعوے کی تفصیل: صرف ہمارے ایڈمن دیکھتے ہیں۔',
@@ -53,7 +59,7 @@ $policy = [
         ['مقام، کوکیز اور تکنیکی معلومات', [
             'آپ کا مقام صرف آپ کی اجازت سے، قریب ترین جگہیں دکھانے کے لیے استعمال ہوتا ہے۔ ہم اسے اپنے ڈیٹا بیس میں محفوظ نہیں کرتے۔',
             'ہم ایک کوکی آپ کو لاگ ان رکھنے اور ایک آپ کی زبان یاد رکھنے کے لیے استعمال کرتے ہیں۔ اشتہارات یا نگرانی کی کوئی کوکی نہیں۔',
-            'آپ کا براؤزر یا فون یاد رکھتا ہے کہ کون سے اہم اعلانات دکھائے جا چکے ہیں۔ یہ معلومات ہمیں نہیں ملتی۔',
+            'آپ کا براؤزر یا فون یاد رکھتا ہے کہ کون سے اہم اعلانات اور خون کی درخواستیں دکھائی جا چکی ہیں۔ یہ معلومات ہمیں نہیں ملتی۔',
             'غلط استعمال روکنے کے لیے ہم آپ کے آئی پی ایڈریس سے بنا ہوا ایک خفیہ کوڈ تقریباً ایک دن رکھتے ہیں۔ ہمارا سرور چلانے والی کمپنی معمول کے لاگز رکھ سکتی ہے۔',
             'فونٹ Google سے لوڈ ہوتے ہیں، اس لیے Google کو آپ کا آئی پی ایڈریس نظر آتا ہے۔ واٹس ایپ یا گوگل میپس کھولنے پر آپ ان سروسز پر چلے جاتے ہیں۔',
         ]],
@@ -61,7 +67,7 @@ $policy = [
             'ہم آپ کی معلومات فروخت نہیں کرتے اور اشتہارات نہیں دکھاتے۔',
         ]],
         ['اپنی معلومات حذف کرنا', [
-            'آپ کسی بھی وقت ویب سائٹ یا ایپ سے اپنا اکاؤنٹ حذف کر سکتے ہیں۔ آپ کی تفصیلات، عطیہ دہندہ کا اندراج، پوسٹس اور آپ کے شامل کیے ہوئے کاروبار فوراً ہٹا دیے جاتے ہیں۔',
+            'آپ کسی بھی وقت ویب سائٹ یا ایپ سے اپنا اکاؤنٹ حذف کر سکتے ہیں۔ آپ کی تفصیلات، عطیہ دہندہ کا اندراج، پوسٹس، خون کی درخواستیں، شکایات اور آپ کے شامل کیے ہوئے کاروبار فوراً ہٹا دیے جاتے ہیں۔',
         ]],
     ],
 ];

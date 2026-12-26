@@ -191,18 +191,43 @@ function api_rate_ok(string $scope, ?array $user, string $ip, int $perUser, int 
         : rate_ok($scope, 'ip:' . $ip, $ip, $perIp, $perIp);
 }
 
-/** Donor for JSON. The phone is only for logged-in members, as promised on the donor form. */
-function api_donor_format(array $r, ?array $viewer): array
+/** Donor for JSON. The number is there only after this member opened it; last_donated is what app 1.2 reads, last_gave has no day. */
+function api_donor_format(array $r, bool $opened = false): array
 {
     return [
         'id' => (int)$r['id'],
         'name' => $r['name'],
         'blood_group' => $r['blood_group'],
         'area' => $r['area'],
-        'phone' => $viewer ? $r['phone'] : null,
-        'last_donated' => $r['last_donated'],
-        'available' => (bool)$r['available'],
+        'phone' => $opened ? $r['phone'] : null,
+        'whatsapp' => $opened ? $r['whatsapp'] : null,
+        'best_time' => $opened ? $r['best_time'] : null,
+        'last_donated' => null,
+        'last_gave' => $r['last_donated'] === null ? null : substr($r['last_donated'], 0, 7),
+        'available' => true,
     ];
+}
+
+/** App 1.2 shows numbers in its list: it opens them like "Show number", until the day's limit is reached. */
+function api_donors_old(array $rows, ?array $viewer): array
+{
+    $more = $viewer !== null;
+    return array_map(function (array $r) use (&$more, $viewer): array {
+        if ($more) try { donor_open((int)$r['id'], $viewer); } catch (InvalidArgumentException $e) { $more = false; }
+        return api_donor_format($r, $more);
+    }, $rows);
+}
+
+function api_blood_format(array $r): array
+{
+    return ['id' => (int)$r['id'], 'bags' => (int)$r['bags'], 'givers' => blood_givers($r['blood_group'])]
+        + array_intersect_key($r, array_flip(['blood_group', 'hospital', 'area', 'needed_at', 'contact_name', 'phone', 'whatsapp', 'note']));
+}
+
+/** The person's own request: also its status and the reason. */
+function api_own_blood_format(array $r): array
+{
+    return api_blood_format($r) + ['status' => $r['status'], 'reject_reason' => api_reason($r)];
 }
 
 function api_require_user(): array
@@ -361,6 +386,9 @@ function api_ask_structured(string $q, ?array $user, ?float $lat = null, ?float 
     $notices = [];
     if (preg_match_all('/notice\.php\?id=(\d+)/', (string)$a['html'], $m)) $notices = array_values(array_filter(array_map('notice_get', array_unique(array_map('intval', $m[1]))), 'notice_live'));
 
+    $blood = [];
+    if (preg_match_all('/blood\.php\?id=(\d+)/', (string)$a['html'], $m)) $blood = array_values(array_filter(array_map('blood_get', array_unique(array_map('intval', $m[1]))), 'blood_live'));
+
     listing_stat_add(array_column($cards, 'id'), 'shown');
     assistant_log($q, $a['intent'], $a['understood'], $aiText !== null);
 
@@ -385,6 +413,7 @@ function api_ask_structured(string $q, ?array $user, ?float $lat = null, ?float 
         'cards' => $cards,
         'jobs' => array_map('api_job_format', $jobs),
         'notices' => array_map('api_notice_format', $notices),
+        'blood' => array_map('api_blood_format', $blood),
         'followups' => array_values($followups),
     ];
 }

@@ -13,6 +13,8 @@ function admin_queue(): array
             JOIN users u ON u.id = j.user_id WHERE j.status = 'pending' ORDER BY j.created_at")->fetchAll()),
         'donors' => db()->query("SELECT d.*, u.name AS user_name, u.email AS user_email, u.phone AS user_phone, u.uses AS user_uses FROM donors d
             JOIN users u ON u.id = d.user_id WHERE d.status = 'pending' AND d.hidden = 0 ORDER BY d.updated_at")->fetchAll(),
+        'blood' => db()->query("SELECT r.*, u.name AS user_name, u.email AS user_email, u.phone AS user_phone, u.uses AS user_uses FROM blood_requests r
+            JOIN users u ON u.id = r.user_id WHERE r.status = 'pending' AND r.needed_at > " . db()->quote(date('Y-m-d H:i:s')) . ' ORDER BY r.needed_at')->fetchAll(),
     ];
 }
 
@@ -185,7 +187,8 @@ function admin_quality_counts(): array
 /** How many things wait for the admin's decision. */
 function admin_waiting(): int
 {
-    return (int)db()->query("SELECT (SELECT COUNT(*) FROM businesses WHERE status = 'pending') + (SELECT COUNT(*) FROM claims WHERE status = 'pending')
+    return count(reports_pending()) + (int)db()->query("SELECT (SELECT COUNT(*) FROM blood_requests WHERE status = 'pending' AND needed_at > '" . date('Y-m-d H:i:s') . "')
+        + (SELECT COUNT(*) FROM businesses WHERE status = 'pending') + (SELECT COUNT(*) FROM claims WHERE status = 'pending')
         + (SELECT COUNT(*) FROM notices WHERE status = 'pending') + (SELECT COUNT(*) FROM jobs WHERE status = 'pending')
         + (SELECT COUNT(*) FROM donors WHERE status = 'pending' AND hidden = 0)
         + (SELECT COUNT(*) FROM suggestions WHERE status = 'pending')")->fetchColumn();

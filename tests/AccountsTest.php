@@ -26,7 +26,7 @@ final class AccountsTest extends TestCase
 
     private function donor(array $over = []): array
     {
-        return $over + ['blood_group' => 'O+', 'area' => 'Saddar', 'phone' => '0300-1234567', 'available' => '1', 'last_donated' => ''];
+        return $over + ['healthy' => '1', 'agree' => '1', 'blood_group' => 'O+', 'area' => 'Saddar', 'phone' => '0300-1234567', 'available' => '1', 'last_donated' => ''];
     }
 
     public function test_register_saves_phone_and_ticks(): void

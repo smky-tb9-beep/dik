@@ -334,6 +334,58 @@ CREATE TABLE IF NOT EXISTS notice_photos (
   FOREIGN KEY (notice_id) REFERENCES notices(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- Donors who can really give, numbers opened one at a time, reports, and requests for blood (2026-12-26).
+-- confirmed_at: donors listed before this count as confirmed on the day the column is added.
+ALTER TABLE donors ADD COLUMN IF NOT EXISTS whatsapp VARCHAR(30) NULL;
+ALTER TABLE donors ADD COLUMN IF NOT EXISTS best_time ENUM('any','day','evening') NOT NULL DEFAULT 'any';
+ALTER TABLE donors ADD COLUMN IF NOT EXISTS confirmed_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP;
+ALTER TABLE donors ADD COLUMN IF NOT EXISTS agreed_at DATETIME NULL;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS numbers_stopped TINYINT(1) NOT NULL DEFAULT 0;
+CREATE TABLE IF NOT EXISTS donor_opens (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  donor_id INT UNSIGNED NOT NULL,
+  user_id INT UNSIGNED NOT NULL,
+  opened_on DATE NOT NULL,
+  UNIQUE KEY one_a_day (user_id, opened_on, donor_id),
+  INDEX (donor_id, opened_on),
+  INDEX (opened_on),
+  FOREIGN KEY (donor_id) REFERENCES donors(id) ON DELETE CASCADE,
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE IF NOT EXISTS donor_reports (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  kind ENUM('donor','caller') NOT NULL,
+  donor_id INT UNSIGNED NOT NULL,
+  user_id INT UNSIGNED NOT NULL,
+  phone VARCHAR(30) NULL,
+  reason VARCHAR(20) NOT NULL,
+  note VARCHAR(300) NULL,
+  status ENUM('pending','done') NOT NULL DEFAULT 'pending',
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  INDEX (status, created_at),
+  FOREIGN KEY (donor_id) REFERENCES donors(id) ON DELETE CASCADE,
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE IF NOT EXISTS blood_requests (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  user_id INT UNSIGNED NOT NULL,
+  blood_group ENUM('A+','A-','B+','B-','AB+','AB-','O+','O-') NOT NULL,
+  bags TINYINT UNSIGNED NOT NULL DEFAULT 1,
+  hospital VARCHAR(150) NOT NULL,
+  area VARCHAR(100) NOT NULL,
+  needed_at DATETIME NOT NULL,
+  contact_name VARCHAR(100) NOT NULL,
+  phone VARCHAR(30) NOT NULL,
+  whatsapp VARCHAR(30) NULL,
+  note VARCHAR(300) NULL,
+  status ENUM('pending','approved','rejected','removed','found') NOT NULL DEFAULT 'pending',
+  reject_reason VARCHAR(300) NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  INDEX (status, needed_at),
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- AI answers saved before the 2026-12-26 accuracy fixes may be wrong; they are only a 7-day cache. Pinned answers stay.
 DELETE FROM ai_answers WHERE pinned = 0 AND created_at < '2026-12-27 12:00:00';
 

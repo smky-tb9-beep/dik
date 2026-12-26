@@ -66,17 +66,18 @@ class AssistantAnswerTest extends TestCase
         $this->assertStringContainsString('nowhereville', $a['html']); // says the area had no match
     }
 
-    public function test_donor_phone_hidden_from_guests_shown_to_members(): void
+    public function test_donor_phone_is_never_in_an_answer(): void
     {
         $u = $this->makeUser();
-        donor_save($u, ['blood_group' => 'O+', 'area' => 'Saddar', 'phone' => '0333-7654321', 'available' => '1']);
+        donor_save($u, ['healthy' => '1', 'agree' => '1', 'blood_group' => 'O+', 'area' => 'Saddar', 'phone' => '0333-7654321', 'available' => '1']);
         $this->approveDonors();
         $guest = assistant_answer('O+ blood saddar', null);
         $this->assertSame('donors', $guest['intent']);
         $this->assertStringNotContainsString('7654321', $guest['html']);
-        $this->assertStringContainsString('login.php', $guest['html']);
         $member = assistant_answer('O+ blood saddar', ['id' => $u, 'is_admin' => 0]);
-        $this->assertStringContainsString('7654321', $member['html']);
+        $this->assertStringNotContainsString('7654321', $member['html']);
+        $this->assertStringContainsString('donors.php?group=O%2B', $member['html']);
+        $this->assertStringContainsString('hospital always tests', $member['html']);
     }
 
     public function test_mandi_item_without_rates(): void
