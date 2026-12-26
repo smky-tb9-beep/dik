@@ -71,6 +71,7 @@ $f = $_GET;
 $page = max(1, (int)($f['page'] ?? 1));
 $r = admin_listings($f, $page);
 $pages = max(1, (int)ceil($r['total'] / 25));
+$stats = listing_stats(array_column($r['items'], 'id'));
 $sel = function (string $k, string $val) use ($f): string { return ($f[$k] ?? '') === $val ? 'selected' : ''; };
 ?>
 <h1><?= e(t('Listings')) ?> <span class="muted">(<?= (int)$r['total'] ?>)</span></h1>
@@ -90,7 +91,7 @@ $sel = function (string $k, string $val) use ($f): string { return ($f[$k] ?? ''
 </form>
 <?php if (!$r['items']): ?><p class="muted"><?= e(t('Nothing matches these filters.')) ?></p><?php else: ?>
 <div class="table-wrap"><table class="queue">
-  <tr><th><?= e(t('Name')) ?></th><th><?= e(t('Category')) ?></th><th><?= e(t('Phone')) ?></th><th><?= e(t('Status')) ?></th><th><?= e(t('Verified')) ?></th><th></th></tr>
+  <tr><th><?= e(t('Name')) ?></th><th><?= e(t('Category')) ?></th><th><?= e(t('Phone')) ?></th><th><?= e(t('Status')) ?></th><th><?= e(t('Verified')) ?></th><th><?= e(t('This month')) ?></th><th><?= e(t('Last month')) ?></th><th></th></tr>
   <?php foreach ($r['items'] as $b): $live = $b['status'] === 'approved'; ?>
   <tr>
     <td dir="auto"><a href="business.php?id=<?= (int)$b['id'] ?>"><?= e($b['name']) ?></a><br><small class="muted" dir="auto"><?= e($b['area'] ?? '') ?></small></td>
@@ -98,6 +99,7 @@ $sel = function (string $k, string $val) use ($f): string { return ($f[$k] ?? ''
     <td dir="ltr"><?= $b['phone'] ? e($b['phone']) : '<span class="muted">—</span>' ?></td>
     <td><?= e($live ? t('Live') : ($b['status'] === 'rejected' ? t('Hidden') : t('Pending'))) ?><br><small class="muted"><?= e($b['source'] === 'osm' ? 'OpenStreetMap' : t(ucfirst($b['source']))) ?></small></td>
     <td><?= $b['verified_at'] ? e(fmt_date(substr($b['verified_at'], 0, 10))) : '<span class="muted">—</span>' ?></td>
+    <?php foreach (['now', 'last'] as $k): [$taps, $shown] = $stats[$b['id']][$k]; ?><td style="white-space:nowrap"><?= e(t('Taps: {n}', ['n' => $taps])) ?><br><small class="muted"><?= e(t('Lehar: {n}', ['n' => $shown])) ?></small></td><?php endforeach; ?>
     <td class="actions">
       <a class="btn secondary sm" href="admin_manage.php?edit=<?= (int)$b['id'] ?>"><?= e(t('Edit')) ?></a>
       <?= $live ? $post('hide', (int)$b['id'], t('Hide')) : $post('restore', (int)$b['id'], t('Restore')) ?>

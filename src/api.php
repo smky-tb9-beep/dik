@@ -316,6 +316,7 @@ function api_ask_structured(string $q, ?array $user, ?float $lat = null, ?float 
         }
     }
 
+    listing_stat_add(array_column($cards, 'id'), 'shown');
     assistant_log($q, $a['intent'], $a['understood'], $aiText !== null);
 
     $followups = [];

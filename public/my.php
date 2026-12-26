@@ -13,6 +13,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 $mine = listings_owned_by((int)$user['id']);
+$stats = listing_stats(array_column($mine, 'id'));
 $statusLabel = ['pending' => t('Waiting for review'), 'approved' => t('Published'), 'rejected' => t('Not accepted')];
 layout_header(t('My businesses'), 'narrow');
 ?>
@@ -22,7 +23,12 @@ layout_header(t('My businesses'), 'narrow');
 <?php foreach ($mine as $b): ?>
   <section class="card">
     <h2><?= e($b['name']) ?> <span class="tag"><?= e($statusLabel[$b['status']]) ?></span></h2>
-    <?php if ($b['status'] === 'approved'): ?><p><a href="business.php?id=<?= (int)$b['id'] ?>"><?= e(t('View public page')) ?></a></p><?php endif; ?>
+    <?php if ($b['status'] === 'approved'): ?><p><a href="business.php?id=<?= (int)$b['id'] ?>"><?= e(t('View public page')) ?></a></p>
+    <dl class="details" style="margin-block-end:var(--s5)">
+      <?php foreach (['now' => t('This month'), 'last' => t('Last month')] as $k => $label): [$taps, $shown] = $stats[$b['id']][$k]; ?>
+      <dt><?= e($label) ?></dt><dd><?= e(t('Taps on Call, WhatsApp or Directions: {n}', ['n' => $taps])) ?><br><?= e(t('Times Lehar showed your business: {n}', ['n' => $shown])) ?></dd>
+      <?php endforeach; ?>
+    </dl><?php endif; ?>
     <form class="stack" method="post">
       <?= csrf_field() ?>
       <input type="hidden" name="id" value="<?= (int)$b['id'] ?>">

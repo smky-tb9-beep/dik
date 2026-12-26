@@ -216,6 +216,16 @@ CREATE TABLE IF NOT EXISTS listing_rewards (
   FOREIGN KEY (business_id) REFERENCES businesses(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- Per month and listing: taps on Call / WhatsApp / Directions, and answers in which Lehar showed it. No visitor data.
+CREATE TABLE IF NOT EXISTS listing_stats (
+  business_id INT UNSIGNED NOT NULL,
+  month DATE NOT NULL,
+  taps INT UNSIGNED NOT NULL DEFAULT 0,
+  shown INT UNSIGNED NOT NULL DEFAULT 0,
+  PRIMARY KEY (business_id, month),
+  FOREIGN KEY (business_id) REFERENCES businesses(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- Mobile API Bearer tokens (hashed SHA-256; pw_version invalidates tokens on password change).
 CREATE TABLE IF NOT EXISTS api_tokens (
   id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,

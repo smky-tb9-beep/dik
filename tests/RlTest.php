@@ -49,4 +49,19 @@ class RlTest extends TestCase
         $after = listing_search(null, 'pharmacy');
         $this->assertSame(['Zebra Pharmacy', 'Alpha Pharmacy'], array_column($after['items'], 'name'));
     }
+
+    public function test_monthly_stats_count_taps_and_lehar_answers(): void
+    {
+        $id = $this->makeBusiness(['name' => 'Zebra Pharmacy', 'category' => 'pharmacy']);
+        $quiet = $this->makeBusiness(['name' => 'Quiet Shop']);
+        rl_record_click($id);
+        rl_record_click($id);
+        listing_stat_add([$id, $id], 'shown'); // listed twice in one answer counts once
+        $this->assertContains($id, array_column(api_ask_structured('pharmacy', null)['cards'], 'id'));
+        db()->prepare('INSERT INTO listing_stats VALUES (?, ?, 7, 9), (?, ?, 50, 50)')->execute([
+            $id, date('Y-m-01', strtotime('first day of last month')), $id, date('Y-m-01', strtotime('first day of -2 months'))]);
+
+        $this->assertSame([$id => ['now' => [2, 2], 'last' => [7, 9]], $quiet => ['now' => [0, 0], 'last' => [0, 0]]], listing_stats([$id, $quiet]));
+        $this->assertSame([], listing_stats([]));
+    }
 }

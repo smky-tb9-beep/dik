@@ -699,4 +699,10 @@ If you did not ask for this, you can ignore this email.' => 'السلام علی
     '{specialty}: none listed yet.' => '{specialty}: ابھی کوئی درج نہیں۔',
     'You can ask at one of these hospitals:' => 'آپ ان ہسپتالوں میں سے کسی میں پوچھ سکتے ہیں:',
     'Last rated' => 'آخری رائے',
+    'This month' => 'اس مہینے',
+    'Last month' => 'پچھلے مہینے',
+    'Taps on Call, WhatsApp or Directions: {n}' => 'کال، واٹس ایپ یا راستے کے بٹن دبائے گئے: {n}',
+    'Times Lehar showed your business: {n}' => 'لہر نے آپ کا کاروبار دکھایا: {n} بار',
+    'Taps: {n}' => 'بٹن دبائے گئے: {n}',
+    'Lehar: {n}' => 'لہر: {n}',
 ];

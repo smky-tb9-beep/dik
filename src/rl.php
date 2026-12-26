@@ -59,7 +59,29 @@ function rl_record_click(int $businessId): bool
     db()->prepare('INSERT INTO listing_rewards (business_id, impressions, clicks) VALUES (?, 1, 1)
         ON DUPLICATE KEY UPDATE clicks = clicks + 1, impressions = GREATEST(impressions, clicks + 1)')
         ->execute([$businessId]);
+    listing_stat_add([$businessId], 'taps');
     return true;
+}
+
+/** Adds one to this month's $col ('taps' or 'shown') for each listing. */
+function listing_stat_add(array $ids, string $col): void
+{
+    if (!in_array($col, ['taps', 'shown'], true)) throw new LogicException("Unknown stat $col");
+    $st = db()->prepare("INSERT INTO listing_stats (business_id, month, $col) VALUES (?, ?, 1) ON DUPLICATE KEY UPDATE $col = $col + 1");
+    foreach (array_unique($ids) as $id) $st->execute([$id, date('Y-m-01')]);
+}
+
+/** [business id => ['now' => [taps, shown], 'last' => [taps, shown]]] for this month and last month, zeros included. */
+function listing_stats(array $ids): array
+{
+    if (!$ids) return [];
+    $now = date('Y-m-01');
+    $last = date('Y-m-01', strtotime('first day of last month'));
+    $out = array_fill_keys($ids, ['now' => [0, 0], 'last' => [0, 0]]);
+    $st = db()->prepare('SELECT * FROM listing_stats WHERE month IN (?, ?) AND business_id IN (' . implode(',', array_fill(0, count($ids), '?')) . ')');
+    $st->execute(array_merge([$now, $last], array_values($ids)));
+    foreach ($st as $r) $out[$r['business_id']][$r['month'] === $now ? 'now' : 'last'] = [(int)$r['taps'], (int)$r['shown']];
+    return $out;
 }
 
 /** Pure smoothed bandit reward score (Empirical Bayes CTR + UCB exploration bonus). */

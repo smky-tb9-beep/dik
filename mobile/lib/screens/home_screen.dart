@@ -906,7 +906,11 @@ class _HomeScreenState extends State<HomeScreen> {
                                 ),
                                 if (phone != null && phone.isNotEmpty)
                                   GestureDetector(
-                                    onTap: () => DisLauncher.call(phone),
+                                    onTap: () {
+                                      final id = (b['id'] as num?)?.toInt() ?? 0;
+                                      if (id > 0) widget.api.recordListingClick(id);
+                                      DisLauncher.call(phone);
+                                    },
                                     child: Container(
                                       padding: const EdgeInsets.symmetric(
                                         horizontal: 10,
