@@ -84,15 +84,15 @@ function layout_header(string $title, string $layout = 'page'): void
         <form method="post" action="logout.php" class="inline hide-sm"><?= csrf_field() ?><button class="link plain"><?= e(t('Log out')) ?></button></form>
       <?php else: ?>
         <a class="plain hide-sm" href="login.php"><?= e(t('Log in')) ?></a>
+        <a class="btn sm hide-sm" href="add.php"><?= icon('plus') ?><?= e(t('Add business')) ?></a>
       <?php endif; ?>
-      <a class="btn sm hide-sm" href="add.php"><?= icon('plus') ?><?= e(t('Add business')) ?></a>
     </div>
     <details class="menu">
       <summary aria-label="<?= e(t('Menu')) ?>"><?= icon('menu', 'i-open') ?><?= icon('x', 'i-close') ?></summary>
       <div class="menu-panel">
         <?php foreach ($sections as [$href, $label, $ic]): ?><?= nav_link($href, $label, $ic) ?><?php endforeach; ?>
         <hr>
-        <a href="add.php"><?= icon('plus') ?><?= e(t('Add business')) ?></a>
+        <?php if (!$user): ?><a href="add.php"><?= icon('plus') ?><?= e(t('Add business')) ?></a><?php endif; ?>
         <a href="index.php#app"><?= icon('smartphone') ?><?= e(t('Download app')) ?></a>
         <?php if ($user): ?>
           <a href="my.php"><?= icon('user') ?><?= e(t('My account')) ?></a>

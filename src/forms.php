@@ -56,24 +56,13 @@ function uses_fields(string $saved, array $post): string
 /** Where a new member goes: the one form they ticked, or My account with every next step. */
 function uses_next(string $uses): string
 {
-    return ['business' => 'add.php', 'donor' => 'donors.php#join', 'hire' => 'jobs.php#post'][$uses] ?? 'my.php';
+    return ['business' => 'add.php', 'donor' => 'donor_edit.php', 'hire' => 'post_job.php'][$uses] ?? 'my.php';
 }
 
 /** Pages whose whole purpose is sending something: first the phone number, then back here. */
 function require_phone(array $user): void
 {
-    if ((string)$user['phone'] === '') redirect(phone_first_url());
-}
-
-function phone_first_url(): string
-{
-    return 'account.php?next=' . urlencode(basename($_SERVER['SCRIPT_NAME']) . (empty($_SERVER['QUERY_STRING']) ? '' : '?' . $_SERVER['QUERY_STRING']));
-}
-
-/** Shown in place of a form until the account has a phone number. */
-function phone_first(): string
-{
-    return '<div class="empty">' . icon('phone') . '<p>' . e(t('Add your phone number first. Only our team sees it, to check what you send.')) . '</p><a class="btn" href="' . e(phone_first_url()) . '">' . e(t('Add phone number')) . '</a></div>';
+    if ((string)$user['phone'] === '') redirect('account.php?next=' . urlencode(basename($_SERVER['SCRIPT_NAME']) . (empty($_SERVER['QUERY_STRING']) ? '' : '?' . $_SERVER['QUERY_STRING'])));
 }
 
 /** One titled part of a form: help on the side, fields next to it. $fields is ready HTML. */

@@ -38,7 +38,7 @@ layout_header(t('My account'), 'mid');
     </dl>
     <?php endif; ?>
     <footer><a class="btn sm" href="business_edit.php?id=<?= (int)$b['id'] ?>"><?= e($b['status'] === 'rejected' ? t('Fix and resend') : t('Edit business')) ?></a>
-      <?php if ($live): ?><a class="btn secondary sm" href="business.php?id=<?= (int)$b['id'] ?>"><?= e(t('View public page')) ?></a><a class="btn secondary sm" href="jobs.php#post"><?= e(t('Post a job')) ?></a><?php endif; ?></footer>
+      <?php if ($live): ?><a class="btn secondary sm" href="business.php?id=<?= (int)$b['id'] ?>"><?= e(t('View public page')) ?></a><a class="btn secondary sm" href="post_job.php"><?= e(t('Post a job')) ?></a><?php endif; ?></footer>
   </article>
   <?php endforeach; ?>
   <?php if ($claims): ?><h2 class="lab"><?= e(t('My claims')) ?></h2><div class="sheet"><?php foreach ($claims as $c): ?>
@@ -47,12 +47,12 @@ layout_header(t('My account'), 'mid');
       <?php elseif ($c['status'] === 'rejected'): ?><?= $reason($c) ?><p class="reason"><a href="claim.php?id=<?= (int)$c['business_id'] ?>"><?= e(t('Fix and resend')) ?></a></p><?php endif; ?></div><?= status_own($c) ?></div>
   <?php endforeach; ?></div><?php endif; ?>
 
-  <h2 class="lab"><?= e(t('My jobs and notices')) ?></h2>
-  <?php if (!$posts): ?><div class="empty"><?= icon('megaphone') ?><p><?= e(t('Nothing posted yet.')) ?></p><a class="btn secondary" href="jobs.php#post"><?= e(t('Post a job')) ?></a> <a class="btn secondary" href="notices.php#post"><?= e(t('Post a notice')) ?></a></div>
+  <h2 class="lab"><?= e(t('My jobs and notices')) ?><?php if ($posts): ?> <span><a href="post_job.php"><?= e(t('Post a job')) ?></a> <a href="post_notice.php"><?= e(t('Post a notice')) ?></a></span><?php endif; ?></h2>
+  <?php if (!$posts): ?><div class="empty"><?= icon('megaphone') ?><p><?= e(t('Nothing posted yet.')) ?></p><a class="btn secondary" href="post_job.php"><?= e(t('Post a job')) ?></a> <a class="btn secondary" href="post_notice.php"><?= e(t('Post a notice')) ?></a></div>
   <?php else: ?><div class="sheet"><?php foreach ($posts as $p): $open = in_array($p['status'], ['pending', 'rejected'], true); ?>
     <div class="line"><span class="ic <?= $p['look'][1] ?>"><?= icon($p['look'][0]) ?></span><div><b dir="auto"><?= e($p['title']) ?></b><small><?= e($p['look'][2]) ?> · <?= e(t('Show until')) ?> <?= e(fmt_date($p['expires_at'])) ?></small><?= $reason($p) ?>
-      <?php if ($open): ?><p class="reason"><a href="<?= $p['page'] ?>.php?edit=<?= (int)$p['id'] ?>#post"><?= e($p['status'] === 'rejected' ? t('Fix and resend') : t('Edit')) ?></a></p>
-      <?php elseif ($p['status'] === 'approved' && $p['expires_at'] >= date('Y-m-d')): ?><form method="post" action="<?= $p['page'] ?>.php" class="inline"><?= csrf_field() ?><input type="hidden" name="action" value="remove"><input type="hidden" name="id" value="<?= (int)$p['id'] ?>"><button class="secondary sm"><?= e(t('Take down')) ?></button></form><?php endif; ?></div><?= status_own($p) ?></div>
+      <?php if ($open): ?><p class="reason"><a href="post_<?= rtrim($p['page'], 's') ?>.php?edit=<?= (int)$p['id'] ?>"><?= e($p['status'] === 'rejected' ? t('Fix and resend') : t('Edit')) ?></a></p>
+      <?php elseif ($p['status'] === 'approved' && $p['expires_at'] >= date('Y-m-d')): ?><form method="post" action="<?= $p['page'] ?>.php" class="inline"><?= csrf_field() ?><input type="hidden" name="action" value="remove"><input type="hidden" name="from" value="my"><input type="hidden" name="id" value="<?= (int)$p['id'] ?>"><button class="secondary sm"><?= e(t('Take down')) ?></button></form><?php endif; ?></div><?= status_own($p) ?></div>
   <?php endforeach; ?></div><?php endif; ?>
 </div>
 <aside>
@@ -60,9 +60,9 @@ layout_header(t('My account'), 'mid');
   <div class="sheet">
     <div class="line"><?= icon('store') ?><div><b><?= e(t('Business owner')) ?></b><small><?= e(!empty($count['approved']) ? t('Approved shops: {n}', ['n' => $count['approved']]) : t('Each shop needs our approval')) ?></small></div>
       <?= !empty($count['approved']) ? status_dot('on', t('Approved')) : ($waiting ? status_dot('wait', t('Waiting for review')) : '<a class="act" href="add.php">' . e(t('Add business')) . '</a>') ?></div>
-    <div class="line"><?= icon('droplet') ?><div><b><?= e(t('Blood donor')) ?></b><small><?= $donor ? '<span dir="ltr">' . e($donor['blood_group']) . '</span> · <a href="donors.php#join">' . e($donor['status'] === 'rejected' ? t('Fix and resend') : t('Edit')) . '</a>' : e(t('Our team checks every donor')) ?></small><?= $donor ? $reason($donor) : '' ?></div>
-      <?= !$donor ? '<a class="act" href="donors.php#join">' . e(t('Become a donor')) . '</a>' : ($donor['hidden'] ? status_dot('off', t('Hidden by our team')) : ($donor['status'] === 'approved' ? status_dot('on', t('Approved')) : status_own($donor))) ?></div>
-    <div class="line"><?= icon('briefcase') ?><div><b><?= e(t('Hiring')) ?></b><small><?= e(t('Our team checks every job')) ?></small></div><a class="act" href="jobs.php#post"><?= e(t('Post a job')) ?></a></div>
+    <div class="line"><?= icon('droplet') ?><div><b><?= e(t('Blood donor')) ?></b><small><?= $donor ? '<span dir="ltr">' . e($donor['blood_group']) . '</span> · <a href="donor_edit.php">' . e($donor['status'] === 'rejected' ? t('Fix and resend') : t('Edit')) . '</a>' : e(t('Our team checks every donor')) ?></small><?= $donor ? $reason($donor) : '' ?></div>
+      <?= !$donor ? '<a class="act" href="donor_edit.php">' . e(t('Become a donor')) . '</a>' : ($donor['hidden'] ? status_dot('off', t('Hidden by our team')) : ($donor['status'] === 'approved' ? status_dot('on', t('Approved')) : status_own($donor))) ?></div>
+    <div class="line"><?= icon('briefcase') ?><div><b><?= e(t('Hiring')) ?></b><small><?= e(t('Our team checks every job')) ?></small></div><a class="act" href="post_job.php"><?= e(t('Post a job')) ?></a></div>
   </div>
 </aside>
 </div>

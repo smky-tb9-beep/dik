@@ -798,7 +798,7 @@ function assistant_answer(string $q, ?array $user, bool $allowMulti = true, ?flo
             $isJobs = $p['intent'] === 'jobs';
             $list = $isJobs ? array_slice(jobs_active(), 0, 5) : notices_active(5);
             if (!$list) {
-                $html .= $say($isJobs ? t('No jobs posted right now.') : t('No notices right now.')) . assistant_more($isJobs ? 'jobs.php' : 'notices.php', $isJobs ? t('Post a job') : t('Post a notice'));
+                $html .= $say($isJobs ? t('No jobs posted right now.') : t('No notices right now.')) . assistant_more($isJobs ? 'post_job.php' : 'post_notice.php', $isJobs ? t('Post a job') : t('Post a notice'));
                 break;
             }
             $html .= $say($isJobs ? t('Latest jobs:') : t('Latest notices')) . '<ul class="list">';
