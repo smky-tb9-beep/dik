@@ -262,6 +262,9 @@ class NoticeBoardTest extends TestCase
         $this->assertFalse($ask('gas notice')[1]); // a power cut does not answer a question about gas
         $this->assertFalse($ask('bijli cantt')[1]);
         $this->assertNull($ask('latest notices')[1]);
+        $plain = $this->live($u, $this->n('cut', ['title' => 'Line repair on Sunday', 'body' => 'Repair work from nine to two.', 'area' => 'Topanwala']));
+        $this->assertSame([[$plain], true], $ask('gas cut topanwala')); // it does not say which supply, so it is shown
+        notice_remove($plain, ['id' => $u, 'is_admin' => 0]);
         foreach (['power cut in Saddar', 'gumshuda', 'janaza kab hai', 'road closed'] as $q) $this->assertSame('notices', assistant_parse($q)['intent'], $q);
         $html = assistant_answer('power cut in Saddar', null)['html'];
         $this->assertStringContainsString("notice.php?id=$power", $html);

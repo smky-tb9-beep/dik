@@ -360,9 +360,12 @@ function notices_for_question(string $q, int $limit = 5): array
     $area = assistant_detect_area($q);
     if (!$f && $area === null) return [notices_active($limit), null];
     $hits = notices_search($f, 1, 50)['items'];
-    if (($f['type'] ?? '') === 'cut') foreach ($supply as $syn) { // a water cut does not answer a question about gas
+    if (($f['type'] ?? '') === 'cut') foreach ($supply as $syn) { // a water cut does not answer a question about gas; one that names no supply may
         if (assistant_find($norm, $syn) === null) continue;
-        $hits = array_filter($hits, function ($n) use ($syn) { return assistant_find(assistant_normalize($n['title'] . ' ' . $n['body']), $syn) !== null; });
+        $hits = array_filter($hits, function ($n) use ($syn, $supply) {
+            $text = assistant_normalize($n['title'] . ' ' . $n['body']);
+            return assistant_find($text, $syn) !== null || assistant_find($text, array_merge(...$supply)) === null;
+        });
         break;
     }
     if ($area !== null) {

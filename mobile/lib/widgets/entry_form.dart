@@ -4,6 +4,7 @@ import 'package:geolocator/geolocator.dart';
 import 'package:image_picker/image_picker.dart';
 import '../theme/dis_theme.dart';
 import 'hours_field.dart';
+import 'status_dot.dart';
 
 bool _dark(BuildContext c) => Theme.of(c).brightness == Brightness.dark;
 
@@ -20,6 +21,36 @@ String ltr(Object? s) => '\u2066${s ?? ''}\u2069';
 
 String isoDate(DateTime d) =>
     '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+
+const _months = [
+  ('Jan', 'جنوری'), ('Feb', 'فروری'), ('Mar', 'مارچ'), ('Apr', 'اپریل'), ('May', 'مئی'), ('Jun', 'جون'), //
+  ('Jul', 'جولائی'), ('Aug', 'اگست'), ('Sep', 'ستمبر'), ('Oct', 'اکتوبر'), ('Nov', 'نومبر'), ('Dec', 'دسمبر'),
+];
+
+/// '2026-12-31' as "31 Dec 2026", or today and tomorrow in words.
+String dayName(String ymd, bool ur) {
+  final d = DateTime.tryParse('${ymd.length > 10 ? ymd.substring(0, 10) : ymd}T00:00:00Z');
+  if (d == null) return ymd;
+  final now = pakistanNow();
+  final days = d.difference(DateTime.utc(now.year, now.month, now.day)).inDays;
+  if (days == 0) return ur ? 'آج' : 'Today';
+  if (days == 1) return ur ? 'کل' : 'Tomorrow';
+  final m = _months[d.month - 1];
+  return '${d.day} ${ur ? m.$2 : m.$1} ${d.year}';
+}
+
+/// '2026-12-31 14:30' as "2:30pm".
+String clockTime(String at) => at.length < 16 ? '' : ltr(hoursTime(int.parse(at.substring(11, 13)) * 60 + int.parse(at.substring(14, 16))));
+
+String dayTime(String at, bool ur) => '${dayName(at, ur)}${ur ? '،' : ','} ${clockTime(at)}';
+
+/// Asks for a day, then a time; null when either is cancelled.
+Future<String?> pickDateTime(BuildContext context, {required DateTime start, required DateTime first, required DateTime last}) async {
+  final d = await showDatePicker(context: context, firstDate: first, lastDate: last, initialDate: start.isBefore(first) ? first : (start.isAfter(last) ? last : start));
+  if (d == null || !context.mounted) return null;
+  final t = await showTimePicker(context: context, initialTime: TimeOfDay.fromDateTime(start));
+  return t == null ? null : '${isoDate(d)} ${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
+}
 
 /// What people use the app for. A tick gives no role; our approval does.
 Map<String, (IconData, String)> disUses(bool ur) => {
@@ -170,6 +201,7 @@ class EntryFormState extends State<EntryForm> {
     TextInputType? keyboard,
   }) =>
       TextFormField(
+        key: ValueKey('text-$key'), // forms swap fields; an old error must not stay under a new field
         controller: _controller(key),
         maxLength: max,
         minLines: lines,
@@ -195,6 +227,7 @@ class EntryFormState extends State<EntryForm> {
 
   /// [onPicked] gets the choice before and after.
   Widget pick(String key, String label, Map<String, String> options, {void Function(String was, String now)? onPicked}) => DropdownButtonFormField<String>(
+        key: ValueKey('pick-$key'),
         initialValue: options.containsKey(_picked[key]) ? _picked[key] : null,
         isExpanded: true,
         decoration: InputDecoration(labelText: label),
@@ -237,6 +270,33 @@ class EntryFormState extends State<EntryForm> {
       ),
     );
   }
+
+  /// A day and a time, kept as '2026-12-31 14:30'.
+  Widget dateTime(String key, String label, {required DateTime first, required DateTime last, bool optional = false}) => FormField<String>(
+        key: ValueKey('time-$key'),
+        validator: (_) => optional || value(key).isNotEmpty ? null : (_ur ? 'تاریخ اور وقت منتخب کریں' : 'Please choose a date and time'),
+        builder: (field) {
+          final v = value(key);
+          return InkWell(
+            borderRadius: BorderRadius.circular(14),
+            onTap: () async {
+              final d = await pickDateTime(context, start: DateTime.tryParse(v) ?? pakistanNow(), first: first, last: last);
+              if (d != null && mounted) set(key, d);
+            },
+            child: InputDecorator(
+              isEmpty: v.isEmpty,
+              decoration: InputDecoration(
+                labelText: label,
+                errorText: field.errorText,
+                suffixIcon: optional && v.isNotEmpty
+                    ? IconButton(tooltip: _ur ? 'وقت ہٹائیں' : 'Clear time', icon: const Icon(Icons.close, size: 18), onPressed: () => set(key, ''))
+                    : const Icon(Icons.schedule_rounded, size: 18),
+              ),
+              child: v.isEmpty ? null : Text(dayTime(v, _ur)),
+            ),
+          );
+        },
+      );
 
   Widget toggle(String key, String label) => SwitchListTile(
         contentPadding: EdgeInsets.zero,

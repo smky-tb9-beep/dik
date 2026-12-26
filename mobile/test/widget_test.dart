@@ -57,7 +57,7 @@ class _FakeApiClient extends DisApiClient {
   Future<Map<String, dynamic>> jobs([Map<String, String> filter = const {}]) async => {'items': []};
 
   @override
-  Future<Map<String, dynamic>> notices({int limit = 30}) async => {'items': []};
+  Future<Map<String, dynamic>> notices([Map<String, String> filter = const {}]) async => {'items': []};
 }
 
 void main() {

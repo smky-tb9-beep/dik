@@ -10,6 +10,7 @@ import '../services/api_client.dart';
 import '../theme/dis_theme.dart';
 import '../widgets/business_card.dart';
 import 'jobs_screen.dart';
+import 'notices_screen.dart';
 import '../widgets/lehar_orb.dart';
 
 class _ChatTurn {
@@ -20,6 +21,7 @@ class _ChatTurn {
   final String? source;
   final List<Map<String, dynamic>> cards;
   final List<Map<String, dynamic>> jobs;
+  final List<Map<String, dynamic>> notices;
   final List<String> followups;
   int? feedback; // 1 or -1
 
@@ -31,6 +33,7 @@ class _ChatTurn {
     this.source,
     this.cards = const [],
     this.jobs = const [],
+    this.notices = const [],
     this.followups = const [],
   });
 }
@@ -315,6 +318,7 @@ class _AskScreenState extends State<AskScreen> {
             source: res['source']?.toString(),
             cards: cards,
             jobs: (res['jobs'] as List? ?? []).map((e) => Map<String, dynamic>.from(e as Map)).toList(),
+            notices: (res['notices'] as List? ?? []).map((e) => Map<String, dynamic>.from(e as Map)).toList(),
             followups: followups,
           ),
         );
@@ -975,6 +979,7 @@ class _AskScreenState extends State<AskScreen> {
             ),
           ],
           for (final j in t.jobs) Padding(padding: const EdgeInsets.only(top: 8), child: JobCard(job: j, api: widget.api, isUr: widget.isUr)),
+          for (final n in t.notices) Padding(padding: const EdgeInsets.only(top: 8), child: NoticeCard(notice: n, api: widget.api, isUr: widget.isUr)),
           if (t.followups.isNotEmpty) ...[
             const SizedBox(height: 10),
             SingleChildScrollView(

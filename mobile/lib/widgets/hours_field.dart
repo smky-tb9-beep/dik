@@ -49,12 +49,6 @@ class _HoursFieldState extends State<HoursField> {
     return [from, to, min(m[4]!, m[5], m[6]!), min(m[7]!, m[8], m[9]!)];
   }
 
-  static String _time(int m) {
-    final h = m ~/ 60;
-    final min = m % 60 == 0 ? '' : ':${(m % 60).toString().padLeft(2, '0')}';
-    return '${h % 12 == 0 ? 12 : h % 12}$min${h < 12 ? 'am' : 'pm'}';
-  }
-
   void _change(VoidCallback fn) {
     setState(() {
       fn();
@@ -62,7 +56,7 @@ class _HoursFieldState extends State<HoursField> {
     });
     widget.controller.text = _rows.map((r) {
       final days = r[0] == r[1] ? _days[r[0]] : '${_days[r[0]]}-${_days[r[1]]}';
-      return r[2] == _allDay ? '$days 24 hours' : '$days ${_time(r[2])}-${_time(r[3])}';
+      return r[2] == _allDay ? '$days 24 hours' : '$days ${hoursTime(r[2])}-${hoursTime(r[3])}';
     }).join(', ');
   }
 
@@ -82,7 +76,7 @@ class _HoursFieldState extends State<HoursField> {
     final ur = widget.isUr;
     final days = {for (var d = 0; d < 7; d++) d: (ur ? _daysUr : _days)[d]};
     final times = {
-      for (final m in {for (var m = 0; m < 1440; m += 30) m, for (final r in _rows) ...[if (r[2] >= 0) r[2], r[3]]}.toList()..sort()) m: _time(m),
+      for (final m in {for (var m = 0; m < 1440; m += 30) m, for (final r in _rows) ...[if (r[2] >= 0) r[2], r[3]]}.toList()..sort()) m: hoursTime(m),
     };
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -120,4 +114,11 @@ class _HoursFieldState extends State<HoursField> {
       ],
     );
   }
+}
+
+/// Minutes after midnight as "9am" or "5:30pm", like hours_time() on the server.
+String hoursTime(int m) {
+  final h = m ~/ 60;
+  final min = m % 60 == 0 ? '' : ':${(m % 60).toString().padLeft(2, '0')}';
+  return '${h % 12 == 0 ? 12 : h % 12}$min${h < 12 ? 'am' : 'pm'}';
 }

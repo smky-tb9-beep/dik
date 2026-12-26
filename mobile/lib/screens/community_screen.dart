@@ -6,6 +6,7 @@ import '../theme/dis_theme.dart';
 import '../widgets/business_card.dart';
 import '../widgets/entry_form.dart';
 import 'jobs_screen.dart';
+import 'notices_screen.dart';
 
 class CommunityScreen extends StatefulWidget {
   final DisApiClient api;
@@ -160,7 +161,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
                     isUr: ur,
                     onPost: () => widget.onPost?.call('jobs'),
                   ),
-                  _NoticesTab(
+                  NoticesTab(
                     api: widget.api,
                     isUr: ur,
                     onPost: () => widget.onPost?.call('notices'),
@@ -196,13 +197,6 @@ Widget _postList({required Future<void> Function() onRefresh, required Widget bu
         separatorBuilder: (_, __) => const SizedBox(height: 10),
         itemBuilder: (_, i) => i == 0 ? button : item(i - 1),
       ),
-    );
-
-Widget _tile(IconData icon, Color color) => Container(
-      width: 44,
-      height: 44,
-      decoration: BoxDecoration(color: color.withValues(alpha: 0.13), borderRadius: BorderRadius.circular(12)),
-      child: Icon(icon, size: 22, color: color),
     );
 
 Widget _emptyState(
@@ -632,117 +626,6 @@ class _DonorsTabState extends State<_DonorsTab> {
           ),
         ),
       ),
-    );
-  }
-}
-
-class _NoticesTab extends StatefulWidget {
-  final DisApiClient api;
-  final bool isUr;
-  final VoidCallback onPost;
-  const _NoticesTab({required this.api, required this.isUr, required this.onPost});
-
-  @override
-  State<_NoticesTab> createState() => _NoticesTabState();
-}
-
-class _NoticesTabState extends State<_NoticesTab> {
-  bool _loading = true;
-  List<Map<String, dynamic>> _items = [];
-
-  @override
-  void initState() {
-    super.initState();
-    _load();
-  }
-
-  Future<void> _load() async {
-    setState(() => _loading = true);
-    try {
-      final res = await widget.api.notices();
-      await OfflineCache.save('notices', res);
-      if (!mounted) return;
-      setState(() {
-        _items = (res['items'] as List? ?? [])
-            .map((e) => Map<String, dynamic>.from(e as Map))
-            .toList();
-        _loading = false;
-      });
-    } catch (_) {
-      final cached = await OfflineCache.load('notices');
-      if (!mounted) return;
-      setState(() {
-        _items = (cached?.data['items'] as List? ?? [])
-            .map((e) => Map<String, dynamic>.from(e as Map))
-            .toList();
-        _loading = false;
-      });
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final ur = widget.isUr;
-    final theme = Theme.of(context);
-    if (_loading) return const Center(child: CircularProgressIndicator());
-    if (_items.isEmpty) {
-      return _emptyState(
-        context,
-        icon: Icons.campaign_outlined,
-        accent: DisColors.amber,
-        title: ur ? 'کوئی اعلان موجود نہیں' : 'No active notices',
-        subtitle: ur
-            ? 'شہر کے اہم اعلانات، اجتماعات یا عوامی پیغامات یہاں شائع ہوتے ہیں۔'
-            : 'Share a community announcement, event, or public notice for D.I. Khan.',
-        actionLabel: ur ? 'اعلان کریں' : 'Post a notice',
-        onAction: widget.onPost,
-      );
-    }
-    return _postList(
-      onRefresh: _load,
-      button: _postButton(context, ur ? 'اعلان کریں' : 'Post a notice', widget.onPost),
-      count: _items.length,
-      item: (i) {
-          final n = _items[i];
-          return Card(
-            child: Padding(
-              padding: const EdgeInsets.all(15),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _tile(Icons.campaign_outlined, DisColors.amber),
-                  const SizedBox(width: 12),
-                  Expanded(child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  if (n['sponsored'] == true) ...[
-                    SponsoredTag(isUr: ur),
-                    const SizedBox(height: 6),
-                  ],
-                  Text(
-                    n['title']?.toString() ?? '',
-                    style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(n['body']?.toString() ?? ''),
-                  const SizedBox(height: 10),
-                  Text(
-                    [
-                      if (n['poster'] != null) n['poster'].toString(),
-                      if (n['expires_at'] != null)
-                        '${ur ? "آخری تاریخ" : "Until"} ${ltr(n['expires_at'])}',
-                    ].join(' • '),
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                ],
-              )),
-                ],
-              ),
-            ),
-          );
-        },
     );
   }
 }

@@ -4,7 +4,9 @@ import '../services/api_client.dart';
 import '../theme/dis_theme.dart';
 import '../widgets/business_card.dart';
 import '../widgets/entry_form.dart';
+import '../widgets/status_dot.dart';
 import 'jobs_screen.dart';
+import 'notices_screen.dart';
 
 class AccountScreen extends StatefulWidget {
   final DisApiClient api;
@@ -500,21 +502,23 @@ class _AccountScreenState extends State<AccountScreen> {
               ),
             for (final p in posts)
               entry(
-                icon: p['page'] == 'jobs' ? Icons.work_outline_rounded : Icons.campaign_outlined,
-                color: p['page'] == 'jobs' ? DisColors.blue : DisColors.amber,
+                icon: p['page'] == 'jobs' ? Icons.work_outline_rounded : noticeLook(p).$1,
+                color: p['page'] == 'jobs' ? DisColors.blue : noticeLook(p).$2,
                 title: '${p['title']}',
-                sub: '${p['page'] == 'jobs' ? (ur ? 'ملازمت' : 'Job') : (ur ? 'اعلان' : 'Notice')} · '
-                    '${ur ? 'آخری تاریخ' : 'Show until'} ${ltr(p['expires_at'])}',
+                sub: p['page'] == 'jobs'
+                    ? '${ur ? 'ملازمت' : 'Job'} · ${ur ? 'آخری تاریخ' : 'Show until'} ${ltr(p['expires_at'])}'
+                    : '${noticeKind(p, ur)} · ${noticeWhen(p, ur)}',
                 status: StatusDot.of(p, ur),
                 reason: reasonOf(p),
                 actions: [
                   if (p['status'] == 'pending' || p['status'] == 'rejected')
                     link(p['status'] == 'rejected' ? fix : edit, () => _openForm('${p['page']}', p)),
-                  if (p['page'] == 'jobs' && (p['status'] == 'filled' || p['status'] == 'removed' || (p['status'] == 'approved' && StatusDot.expired(p))))
-                    link(ur ? 'دوبارہ پوسٹ کریں' : 'Post again', () => _openForm('jobs', {...p, 'status': 'copy'})),
-                  if (p['page'] == 'jobs' && p['status'] == 'approved' && !StatusDot.expired(p)) ...[
-                    link(ur ? 'بھرتی مکمل ہو گئی' : 'Mark as filled', () => _fill(p)),
-                    if ('${p['expires_at']}'.compareTo(isoDate(_lastDate())) < 0) link(ur ? 'تاریخ بڑھائیں' : 'Extend', () => _extend(p)),
+                  if (p['status'] == 'filled' || p['status'] == 'solved' || p['status'] == 'removed' || (p['status'] == 'approved' && StatusDot.expired(p)))
+                    link(ur ? 'دوبارہ پوسٹ کریں' : 'Post again', () => _openForm('${p['page']}', {...p, 'status': 'copy'})),
+                  if (p['status'] == 'approved' && !StatusDot.expired(p)) ...[
+                    if (p['page'] == 'jobs') link(ur ? 'بھرتی مکمل ہو گئی' : 'Mark as filled', () => _fill(p)),
+                    if (p['type'] == 'lost') link(ur ? 'مل گئی / مسئلہ حل' : 'Found / solved', () => _solve(p)),
+                    if ((p['page'] == 'jobs' || noticeExtends(p) != null) && '${p['expires_at']}'.compareTo(isoDate(_lastDate())) < 0) link(ur ? 'تاریخ بڑھائیں' : 'Extend', () => _extend(p)),
                   ],
                   if (p['status'] == 'approved' && !StatusDot.expired(p))
                     link(ur ? 'ہٹا دیں' : 'Take down', () => _takeDown(p), color: DisColors.danger),
@@ -626,6 +630,12 @@ class _AccountScreenState extends State<AccountScreen> {
     await _then(() => widget.api.fillJob(p['id'] as int), ur ? 'بھرتی مکمل لکھ دی گئی۔' : 'Marked as filled.');
   }
 
+  Future<void> _solve(Map<String, dynamic> p) async {
+    final ur = widget.isUr;
+    if (!await _confirm(ur ? 'مسئلہ حل ہو گیا؟ یہ اعلان پھر نظر نہیں آئے گا۔' : 'Is it solved? The notice will no longer be shown.', ur ? 'جی ہاں' : 'Yes, solved')) return;
+    await _then(() => widget.api.solveNotice(p['id'] as int), ur ? 'مسئلہ حل لکھ دیا گیا۔' : 'Marked as solved.');
+  }
+
   /// The latest last date the server accepts.
   DateTime _lastDate() {
     final now = DateTime.now();
@@ -635,6 +645,12 @@ class _AccountScreenState extends State<AccountScreen> {
   Future<void> _extend(Map<String, dynamic> p) async {
     final ur = widget.isUr;
     final now = DateTime.parse('${p['expires_at']}');
+    final done = ur ? 'آخری تاریخ بدل دی گئی ہے۔' : 'The last date is changed.';
+    if (p['page'] == 'notices' && noticeExtends(p) == 'ends_at') {
+      final at = await pickDateTime(context, start: DateTime.parse('${p['ends_at']}').add(const Duration(hours: 1)), first: now, last: _lastDate());
+      if (at != null) await _then(() => widget.api.extendNotice(p['id'] as int, 'ends_at', at), done);
+      return;
+    }
     final d = await showDatePicker(
       context: context,
       helpText: ur ? 'نئی آخری تاریخ' : 'New last date',
@@ -643,7 +659,7 @@ class _AccountScreenState extends State<AccountScreen> {
       initialDate: _lastDate(),
     );
     if (d == null) return;
-    await _then(() => widget.api.extendJob(p['id'] as int, isoDate(d)), ur ? 'آخری تاریخ بدل دی گئی ہے۔' : 'The last date is changed.');
+    await _then(() => p['page'] == 'jobs' ? widget.api.extendJob(p['id'] as int, isoDate(d)) : widget.api.extendNotice(p['id'] as int, 'expires_at', isoDate(d)), done);
   }
 
   Future<void> _removeDonor() async {
@@ -678,7 +694,14 @@ class _AccountScreenState extends State<AccountScreen> {
           until: (f) => _until(ur, f),
           reason: _reason(old),
         ),
-      _ => _noticeForm(ur, old),
+      _ => noticeForm(
+          api: widget.api,
+          ur: ur,
+          old: old,
+          expiry: _expiry(old?['status'] == 'copy' ? null : old, 7),
+          until: (f) => _until(ur, f),
+          reason: _reason(old),
+        ),
     };
     ScaffoldMessenger.of(context).clearSnackBars(); // it would cover the form's send button
     final sent = await Navigator.of(context).push<bool>(MaterialPageRoute(builder: (_) => form));
@@ -890,55 +913,6 @@ class _AccountScreenState extends State<AccountScreen> {
   String _expiry(Map<String, dynamic>? old, int days) => old != null && !StatusDot.expired(old)
       ? '${old['expires_at']}'
       : isoDate(DateTime.now().add(Duration(days: days)));
-
-  EntryForm _noticeForm(bool ur, Map<String, dynamic>? old) => EntryForm(
-        title: old == null ? (ur ? 'اعلان کریں' : 'Post a notice') : (ur ? 'اعلان میں ترمیم' : 'Edit notice'),
-        sendLabel: ur ? 'جائزے کے لیے بھیجیں' : 'Send for review',
-        isUr: ur,
-        reason: _reason(old),
-        initial: {..._initial(old, ['title', 'body']), 'expires_at': _expiry(old, 7)},
-        parts: (f) => [
-          FormPart(
-            ur ? 'اعلان' : 'The notice',
-            help: ur ? 'اس کے ساتھ آپ کا نام دکھایا جاتا ہے۔' : 'Your name is shown with it.',
-            children: [
-              f.text('title', ur ? 'عنوان' : 'Title', min: 5, max: 150),
-              f.text('body', ur ? 'تفصیل' : 'Details', min: 10, max: 2000, lines: 4),
-              _until(ur, f),
-            ],
-          ),
-        ],
-        send: (v) => widget.api.sendNotice(v, id: old?['id'] as int?),
-      );
-}
-
-/// A coloured dot with the state of something the person sent.
-class StatusDot extends StatelessWidget {
-  final Color color;
-  final String label;
-  const StatusDot(this.color, this.label, {super.key});
-
-  static bool expired(Map<String, dynamic> row) =>
-      row['expires_at'] != null && '${row['expires_at']}'.compareTo(isoDate(DateTime.now())) < 0;
-
-  factory StatusDot.of(Map<String, dynamic> row, bool ur) => switch (row['status']) {
-        'approved' when expired(row) => StatusDot(DisColors.slate400, ur ? 'مدت ختم' : 'Expired'),
-        'approved' => StatusDot(DisColors.orb2, ur ? 'فعال' : 'Live'),
-        'rejected' => StatusDot(DisColors.danger, ur ? 'قبول نہیں ہوا' : 'Not accepted'),
-        'filled' => StatusDot(DisColors.slate400, ur ? 'بھرتی مکمل' : 'Filled'),
-        'removed' => StatusDot(DisColors.slate400, ur ? 'ہٹا دیا گیا' : 'Taken down'),
-        _ => StatusDot(DisColors.amber, ur ? 'جائزے کا منتظر' : 'Waiting for review'),
-      };
-
-  @override
-  Widget build(BuildContext context) => Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(width: 8, height: 8, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
-          const SizedBox(width: 7),
-          Text(label, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
-        ],
-      );
 }
 
 /// Explains what is removed and returns the typed password, or null when cancelled.

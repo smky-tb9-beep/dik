@@ -6,6 +6,7 @@ import 'screens/ask_screen.dart';
 import 'screens/community_screen.dart';
 import 'screens/directory_screen.dart';
 import 'screens/home_screen.dart';
+import 'screens/notices_screen.dart';
 import 'screens/prayer_screen.dart';
 import 'screens/welcome_screen.dart';
 import 'services/api_client.dart';
@@ -156,7 +157,7 @@ class DisShell extends StatefulWidget {
   State<DisShell> createState() => _DisShellState();
 }
 
-class _DisShellState extends State<DisShell> {
+class _DisShellState extends State<DisShell> with WidgetsBindingObserver {
   final _scaffoldKey = GlobalKey<ScaffoldState>();
   int _tab = 0;
   final Set<int> _visitedTabs = {0};
@@ -173,7 +174,36 @@ class _DisShellState extends State<DisShell> {
   void initState() {
     super.initState();
     _loadBootstrap();
+    WidgetsBinding.instance.addObserver(this);
+    _notices();
   }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  bool _away = false;
+
+  /// Only a real return counts: a permission question also pauses the app for a moment, but does not hide it.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused) _away = true;
+    if (state == AppLifecycleState.resumed && _away) {
+      _away = false;
+      _notices();
+    }
+  }
+
+  /// Popup for a new important notice, never over a form or another page.
+  Future<void> _notices() => showImportantNotice(
+        context,
+        api: widget.api,
+        isUr: () => widget.isUr,
+        free: () => mounted && (ModalRoute.of(context)?.isCurrent ?? false),
+        onPost: () => _openAccount('notices'),
+      );
 
   Future<void> _loadBootstrap() async {
     setState(() {

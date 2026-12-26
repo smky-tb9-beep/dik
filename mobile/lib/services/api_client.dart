@@ -156,8 +156,9 @@ class DisApiClient {
     return Map<String, dynamic>.from(data as Map);
   }
 
-  Future<Map<String, dynamic>> notices({int limit = 30}) async {
-    final data = await get('/notices.php', query: {'limit': '$limit'});
+  /// Live notices, 20 to a page. [filter]: q, type, area, tab, page; tab 'important' is what the popup shows.
+  Future<Map<String, dynamic>> notices([Map<String, String> filter = const {}]) async {
+    final data = await get('/notices.php', query: {'limit': '20', ...filter}..removeWhere((_, v) => v.isEmpty));
     return Map<String, dynamic>.from(data as Map);
   }
 
@@ -229,8 +230,9 @@ class DisApiClient {
   // ---- Submissions, Claims, Suggestions, Community Writes ----
 
   /// Sends a new advertisement, corrects the waiting or rejected one with [id], or posts the closed one [copyOf] again.
-  Future<void> sendJob(Map<String, String> fields, {int? id, int? copyOf, List<String> photoPaths = const []}) async {
-    final req = http.MultipartRequest('POST', _uri('/jobs.php'));
+  /// [page] is 'jobs' or 'notices'.
+  Future<void> sendPost(String page, Map<String, String> fields, {int? id, int? copyOf, List<String> photoPaths = const []}) async {
+    final req = http.MultipartRequest('POST', _uri('/$page.php'));
     req.headers.addAll(_headers());
     req.fields.addAll({
       ...fields,
@@ -318,10 +320,10 @@ class DisApiClient {
     await delete('/donors.php');
   }
 
-  /// With [id] it corrects one that is waiting or not accepted.
-  Future<void> sendNotice(Map<String, String> fields, {int? id}) => id == null
-      ? post('/notices.php', fields)
-      : _write('PUT', '/notices.php', {'id': id, ...fields});
+  Future<void> solveNotice(int id) => post('/notices.php', {'action': 'solve', 'id': id});
+
+  /// [key] is 'ends_at' or 'expires_at', whichever the notice ends by.
+  Future<void> extendNotice(int id, String key, String until) => post('/notices.php', {'action': 'extend', 'id': id, key: until});
 
   Future<void> removePost(String page, int id) => delete('/$page.php', body: {'id': id});
 

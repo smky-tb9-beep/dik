@@ -1,12 +1,13 @@
-import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../config.dart';
 import '../services/api_client.dart';
-import '../services/offline_cache.dart';
 import '../theme/dis_theme.dart';
 import '../widgets/business_card.dart';
 import '../widgets/entry_form.dart';
+import '../widgets/post_pictures.dart';
+import '../widgets/posts_tab.dart';
+import '../widgets/status_dot.dart';
 
 // The same choices as job_types(), job_times() … on the server (src/jobs.php).
 Map<String, String> jobKinds(bool ur) => {
@@ -329,18 +330,7 @@ class JobScreen extends StatelessWidget {
             FormPart(
               ur ? 'اشتہار' : 'Advertisement',
               children: [
-                for (final (i, f) in photos.indexed)
-                  Semantics(
-                    button: true,
-                    label: ur ? 'اشتہار کی تصویر ${i + 1}' : 'Advertisement picture ${i + 1}',
-                    child: GestureDetector(
-                      onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => _PictureScreen(api: api, file: f))),
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(12),
-                        child: ConstrainedBox(constraints: const BoxConstraints(maxHeight: 420), child: jobPicture(api, f)),
-                      ),
-                    ),
-                  ),
+                ...postPictures(context, api, photos, ur),
                 if (_s(job, 'source').isNotEmpty) Text('${ur ? 'ماخذ' : 'From'}: ${_s(job, 'source')}', style: muted),
               ],
             ),
@@ -351,233 +341,40 @@ class JobScreen extends StatelessWidget {
   }
 }
 
-/// A job picture from the server. The login goes along because a waiting job's picture is only for its poster.
-Widget jobPicture(DisApiClient api, String file, {double? size}) => Image.network(
-      api.photoUrl(file),
-      headers: api.photoHeaders,
-      width: size,
-      height: size,
-      fit: size == null ? BoxFit.contain : BoxFit.cover,
-      errorBuilder: (_, _, _) => SizedBox(width: size, height: size ?? 80, child: const Center(child: Icon(Icons.broken_image_outlined))),
-    );
-
-/// Full size, with pinch to zoom: newspaper print is small.
-class _PictureScreen extends StatelessWidget {
-  final DisApiClient api;
-  final String file;
-  const _PictureScreen({required this.api, required this.file});
-
-  @override
-  Widget build(BuildContext context) => Scaffold(
-        backgroundColor: Colors.black,
-        appBar: AppBar(backgroundColor: Colors.black, foregroundColor: Colors.white),
-        body: InteractiveViewer(maxScale: 6, child: Center(child: jobPicture(api, file))),
-      );
-}
-
-class JobsTab extends StatefulWidget {
+class JobsTab extends StatelessWidget {
   final DisApiClient api;
   final bool isUr;
   final VoidCallback onPost;
   const JobsTab({super.key, required this.api, required this.isUr, required this.onPost});
 
   @override
-  State<JobsTab> createState() => _JobsTabState();
-}
-
-class _JobsTabState extends State<JobsTab> {
-  bool _loading = true;
-  bool _offline = false;
-  List<Map<String, dynamic>> _items = [];
-  List<String> _areas = [];
-  Map<String, dynamic> _counts = {};
-  int _total = 0;
-  int _request = 0;
-  Timer? _typing;
-  final _q = TextEditingController();
-  final Map<String, String> _filter = {};
-
-  bool get _filtered => _q.text.trim().isNotEmpty || _filter.values.any((v) => v.isNotEmpty);
-
-  @override
-  void initState() {
-    super.initState();
-    _load();
-  }
-
-  @override
-  void dispose() {
-    _typing?.cancel();
-    _q.dispose();
-    super.dispose();
-  }
-
-  /// [more] adds the next page; otherwise the list starts again.
-  Future<void> _load({bool more = false}) async {
-    final mine = ++_request; // a slow older answer must not replace a newer one
-    if (!more) setState(() => _loading = true);
-    Map<String, dynamic>? res;
-    var offline = false;
-    try {
-      res = await widget.api.jobs({'q': _q.text.trim(), ..._filter, 'page': more ? '${_items.length ~/ 20 + 1}' : '1'});
-      if (!more && !_filtered) await OfflineCache.save('jobs', res);
-    } catch (_) {
-      offline = true;
-      if (!more && !_filtered) res = (await OfflineCache.load('jobs'))?.data;
-    }
-    if (!mounted || mine != _request) return;
-    setState(() {
-      _loading = false;
-      _offline = offline;
-      if (more && res == null) return;
-      final got = (res?['items'] as List? ?? []).map((e) => Map<String, dynamic>.from(e as Map));
-      final seen = {if (more) for (final j in _items) j['id']};
-      _items = [if (more) ..._items, ...got.where((j) => !seen.contains(j['id']))];
-      _total = more && got.isEmpty ? _items.length : res?['total'] as int? ?? _items.length;
-      _areas = (res?['areas'] as List? ?? _areas).map((e) => '$e').toList();
-      _counts = Map<String, dynamic>.from(res?['counts'] as Map? ?? {});
-    });
-  }
-
-  void _set(String key, String value) {
-    _filter[key] = value;
-    _load();
-  }
-
-  Widget _drop(String key, String all, Map<String, String> options) {
-    final chosen = _filter[key] ?? '';
-    final active = chosen.isNotEmpty;
-    return PopupMenuButton<String>(
-      tooltip: all,
-      onSelected: (v) => _set(key, v),
-      itemBuilder: (_) => [
-        PopupMenuItem(value: '', child: Text(all)),
-        for (final e in options.entries) PopupMenuItem(value: e.key, child: Text(e.value)),
-      ],
-      child: _pill(active ? options[chosen] ?? chosen : all, active, icon: Icons.expand_more_rounded),
-    );
-  }
-
-  Widget _pill(String label, bool active, {IconData? icon}) {
-    final theme = Theme.of(context);
-    final fg = active ? disAccent(context) : theme.colorScheme.onSurface;
-    return Container(
-      constraints: const BoxConstraints(minHeight: 40),
-      padding: const EdgeInsets.symmetric(horizontal: 12),
-      decoration: BoxDecoration(
-        color: active ? disAccent(context).withValues(alpha: 0.12) : theme.cardTheme.color ?? theme.colorScheme.surface,
-        borderRadius: BorderRadius.circular(11),
-        border: Border.all(color: active ? disAccent(context) : theme.colorScheme.outlineVariant),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(label, style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13.5, color: fg)),
-          if (icon != null) Icon(icon, size: 18, color: fg),
-        ],
-      ),
-    );
-  }
-
-  @override
   Widget build(BuildContext context) {
-    final ur = widget.isUr;
-    final theme = Theme.of(context);
-    final post = FilledButton.icon(
-      style: disPrimaryButton(context),
-      onPressed: widget.onPost,
-      icon: const Icon(Icons.add_rounded, size: 18),
-      label: Text(ur ? 'ملازمت کا اشتہار دیں' : 'Post a job'),
-    );
-    final tabs = {
-      '': ur ? 'سب' : 'All',
-      'government': ur ? 'سرکاری' : 'Government',
-      'private': ur ? 'دکانیں اور نجی' : 'Shops and private',
-      'closing': ur ? 'اس ہفتے آخری تاریخ' : 'Closing this week',
-    };
-    Widget row(List<Widget> children) => SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: Row(children: [for (final c in children) Padding(padding: const EdgeInsetsDirectional.only(end: 8), child: c)]),
-        );
-    final empty = _offline
-        ? (ur ? 'انٹرنیٹ نہیں ہے۔ دوبارہ کوشش کریں۔' : 'No internet connection. Please try again.')
-        : _filtered
-            ? (ur ? 'اس وقت ایسی کوئی ملازمت موجود نہیں۔' : 'No live job matches that right now.')
-            : (ur ? 'ابھی کوئی ملازمت پوسٹ نہیں ہوئی۔' : 'No jobs posted right now.');
-    return RefreshIndicator(
-      onRefresh: _load,
-      child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 2, 16, 24),
-        children: [
-          Align(alignment: AlignmentDirectional.centerEnd, child: post),
-          const SizedBox(height: 10),
-          TextField(
-            controller: _q,
-            maxLength: 100,
-            textInputAction: TextInputAction.search,
-            decoration: InputDecoration(
-              hintText: ur ? 'ملازمت، دکان یا دفتر' : 'Job, shop or office',
-              prefixIcon: const Icon(Icons.search_rounded),
-              counterText: '',
-            ),
-            onChanged: (_) {
-              _typing?.cancel();
-              _typing = Timer(const Duration(milliseconds: 450), _load);
-            },
-          ),
-          const SizedBox(height: 10),
-          row([
-            _drop('type', ur ? 'ہر قسم کا کام' : 'All work', jobTypes(ur)),
-            _drop('area', ur ? 'تمام علاقے' : 'All areas', {for (final a in _areas) a: a}),
-            _drop('time', ur ? 'کوئی بھی وقت' : 'Any job time', jobTimes(ur)),
-          ]),
-          const SizedBox(height: 8),
-          row([
-            for (final e in tabs.entries)
-              Semantics(
-                button: true,
-                selected: (_filter['tab'] ?? '') == e.key,
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(11),
-                  onTap: () => _set('tab', e.key),
-                  child: _pill('${e.value} ${_counts[e.key.isEmpty ? 'all' : e.key] ?? ''}'.trim(), (_filter['tab'] ?? '') == e.key),
-                ),
-              ),
-          ]),
-          const SizedBox(height: 12),
-          if (_offline && _items.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: Text(ur ? 'انٹرنیٹ نہیں ہے۔ یہ پہلے سے محفوظ ملازمتیں ہیں۔' : 'No internet. These jobs were saved earlier.', style: theme.textTheme.bodySmall),
-            ),
-          if (_loading)
-            const Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator()))
-          else if (_items.isEmpty)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 36, horizontal: 16),
-              child: Column(
-                children: [
-                  Icon(Icons.work_outline_rounded, size: 34, color: theme.colorScheme.onSurfaceVariant),
-                  const SizedBox(height: 10),
-                  Text(empty, textAlign: TextAlign.center),
-                  if (_filtered)
-                    TextButton(
-                      onPressed: () {
-                        _q.clear();
-                        _filter.clear();
-                        _load();
-                      },
-                      child: Text(ur ? 'تمام ملازمتیں دیکھیں' : 'See all jobs'),
-                    ),
-                ],
-              ),
-            )
-          else
-            for (final j in _items) Padding(padding: const EdgeInsets.only(bottom: 10), child: JobCard(job: j, api: widget.api, isUr: ur)),
-          if (!_loading && _items.length < _total)
-            OutlinedButton(onPressed: () => _load(more: true), child: Text(ur ? 'مزید دکھائیں' : 'Show more')),
-        ],
-      ),
+    final ur = isUr;
+    return PostsTab(
+      isUr: ur,
+      onPost: onPost,
+      load: api.jobs,
+      cacheKey: 'jobs',
+      stillLive: (j) => !StatusDot.expired(j),
+      card: (j) => JobCard(job: j, api: api, isUr: ur),
+      icon: Icons.work_outline_rounded,
+      postLabel: ur ? 'ملازمت کا اشتہار دیں' : 'Post a job',
+      searchHint: ur ? 'ملازمت، دکان یا دفتر' : 'Job, shop or office',
+      none: ur ? 'ابھی کوئی ملازمت پوسٹ نہیں ہوئی۔' : 'No jobs posted right now.',
+      noMatch: ur ? 'اس وقت ایسی کوئی ملازمت موجود نہیں۔' : 'No live job matches that right now.',
+      seeAll: ur ? 'تمام ملازمتیں دیکھیں' : 'See all jobs',
+      savedNote: ur ? 'انٹرنیٹ نہیں ہے۔ یہ پہلے سے محفوظ ملازمتیں ہیں۔' : 'No internet. These jobs were saved earlier.',
+      drops: [
+        ('type', ur ? 'ہر قسم کا کام' : 'All work', jobTypes(ur)),
+        ('area', ur ? 'تمام علاقے' : 'All areas', null),
+        ('time', ur ? 'کوئی بھی وقت' : 'Any job time', jobTimes(ur)),
+      ],
+      tabs: {
+        '': ur ? 'سب' : 'All',
+        'government': ur ? 'سرکاری' : 'Government',
+        'private': ur ? 'دکانیں اور نجی' : 'Shops and private',
+        'closing': ur ? 'اس ہفتے آخری تاریخ' : 'Closing this week',
+      },
     );
   }
 }
@@ -688,7 +485,7 @@ EntryForm jobForm({
               ? 'اگر چھپا ہوا یا اخبار کا اشتہار ہے تو یہاں لگائیں۔ یہ سب کو نظر آئے گا۔'
               : 'If you have a printed or newspaper advertisement, add it here. Everyone will see it.',
           children: [
-            f.photos(max: 3, saved: (file) => jobPicture(api, file, size: 84)),
+            f.photos(max: 3, saved: (file) => postPicture(api, file, size: 84)),
             f.text('source', (ur ? 'یہ اشتہار کہاں سے ہے؟' : 'Where is it from?') + optional, min: 0, max: 150, hint: ur ? 'اخبار اور تاریخ، یا ویب سائٹ' : 'Newspaper and date, or website'),
           ],
         ),
@@ -735,7 +532,8 @@ EntryForm jobForm({
       final rows = v['rows']!.split(',');
       final had = id == null ? const <String>[] : jobPhotos(old!);
       final keep = v['keep']!.split(',');
-      return api.sendJob(
+      return api.sendPost(
+        'jobs',
         {
           for (final k in ['kind', 'business_id', 'employer', 'area', 'source', 'job_time', 'open_to', 'description', 'phone', 'whatsapp', 'address', 'website', 'expires_at'])
             k: v[k] ?? '',
