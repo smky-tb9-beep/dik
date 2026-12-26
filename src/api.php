@@ -141,6 +141,21 @@ function api_post_format(array $p): array
         + array_intersect_key($p, array_flip(['title', 'employer', 'area', 'description', 'contact', 'body', 'status', 'expires_at', 'created_at']));
 }
 
+/** A job with everything about it; title, employer, area, description and contact are what app 1.2 reads. */
+function api_job_format(array $j): array
+{
+    $keys = ['title', 'employer', 'area', 'description', 'contact', 'expires_at', 'created_at', 'kind', 'job_time', 'open_to', 'phone', 'whatsapp', 'address', 'website', 'source'];
+    return ['id' => (int)$j['id'], 'sponsored' => !empty($j['sponsored']), 'shop_id' => $j['shop_id'], 'photos' => $j['photos'],
+        'posts' => array_map(function ($p) { return ['seats' => (int)$p['seats']] + array_intersect_key($p, array_flip(['name', 'type', 'education', 'needs', 'pay'])); }, $j['posts'])]
+        + array_intersect_key($j, array_flip($keys));
+}
+
+/** The person's own job: also its status, the reason, and the shop it was sent for. */
+function api_own_job_format(array $j): array
+{
+    return api_job_format($j) + ['status' => $j['status'], 'reject_reason' => api_reason($j), 'business_id' => $j['business_id'] === null ? null : (int)$j['business_id']];
+}
+
 function api_token_revoke(?string $plainToken): void
 {
     if ($plainToken === null || $plainToken === '') return;

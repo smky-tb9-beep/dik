@@ -43,8 +43,15 @@ $show = function (string $type, array $r): array {
             [t('Business'), '<a href="business.php?id=' . (int)$r['business_id'] . '" target="_blank">' . e($r['business_name']) . '</a>'], [t('Their note'), $txt($r['note']), true]], ''];
         case 'donor': return ['red', icon('droplet'), t('Blood group {group}', ['group' => "\u{2066}" . $r['blood_group'] . "\u{2069}"]), $r['user_name'] . ' · ' . $r['area'], [
             [t('Phone'), $ltr($r['phone'])], [t('Last donated'), $r['last_donated'] ? e(fmt_date($r['last_donated'])) : '—'], [t('Available'), e($r['available'] ? t('Yes') : t('No'))]], ''];
-        case 'job': return ['blue', icon('briefcase'), $r['title'], $r['employer'] . ' · ' . $r['area'], [
-            [t('How to apply'), $txt($r['contact'])], [t('Show until'), e(fmt_date($r['expires_at']))], [t('Description'), $txt($r['description']), true]], 'admin_posts.php?edit=job:' . (int)$r['id']];
+        case 'job':
+            $facts = [[t('Who is hiring'), e(job_kinds()[$r['kind']])], [t('Last date to apply'), e(fmt_date($r['expires_at']))], [t('Job time'), e(job_times()[$r['job_time']] ?? '—')], [t('Open to'), e(job_open_to()[$r['open_to']])]];
+            foreach (job_apply($r) as $k => $val) $facts[] = [['phone' => t('Phone'), 'whatsapp' => t('WhatsApp'), 'address' => t('Address'), 'website' => t('Website link'), 'text' => t('How to apply')][$k],
+                $k === 'website' ? '<a dir="ltr" href="' . e($val) . '" target="_blank" rel="noopener noreferrer nofollow">' . e($val) . '</a>' : ($k === 'phone' || $k === 'whatsapp' ? $ltr($val) : $txt($val))];
+            if ($r['source']) $facts[] = [t('Where is it from?'), $txt($r['source'])];
+            $facts[] = [t('Posts'), implode('<br>', array_map(function ($p) { return '<bdi>' . e($p['name']) . '</bdi>: ' . e(implode(' · ', array_filter([t('{n} needed', ['n' => $p['seats']]), job_types()[$p['type']] ?? '', job_education()[$p['education']] ?? '', $p['pay'], $p['needs']]))); }, $r['posts'])), true];
+            if ($r['description'] !== '') $facts[] = [t('Details'), $txt($r['description']), true];
+            if ($r['photos']) $facts[] = [t('Advertisement picture'), job_pictures($r['photos']), true];
+            return [$r['kind'] === 'government' ? 'green' : 'blue', icon($r['kind'] === 'government' ? 'landmark' : 'briefcase'), $r['title'], $r['employer'] . ' · ' . $r['area'], $facts, 'admin_posts.php?edit=job:' . (int)$r['id']];
         case 'notice': return ['amber', icon('megaphone'), $r['title'], $r['user_name'], [
             [t('Show until'), e(fmt_date($r['expires_at']))], [t('Notice text'), $txt($r['body']), true]], 'admin_posts.php?edit=notice:' . (int)$r['id']];
     }
@@ -74,6 +81,7 @@ echo admin_tabs('admin.php');
 <details class="rv"<?= $n === 0 ? ' open' : '' ?>>
   <summary><span class="ic <?= $class ?>"><?= $ic ?></span><span class="rv-t"><b dir="auto"><?= e($title) ?></b><small dir="auto"><?= e($sub) ?></small></span><span class="kind"><?= e($types[$type][0]) ?></span><time datetime="<?= e(substr($at, 0, 10)) ?>"><?= e(days_ago($at)) ?></time></summary>
   <div class="rv-body">
+    <?php if ($type === 'job' && $warn = job_warnings($r, (bool)$r['user_admin'])): ?><div class="warn"><?= icon('megaphone') ?><p><b><?= e(t('Check before you approve.')) ?></b> <?= e(implode(' ', $warn)) ?></p></div><?php endif; ?>
     <dl class="facts"><?php foreach ($facts as $f): ?><div<?= !empty($f[2]) ? ' class="full"' : '' ?>><dt><?= e($f[0]) ?></dt><dd><?= $f[1] ?></dd></div><?php endforeach; ?></dl>
     <?php if (!empty($r['user_name'])): $ticks = array_filter(explode(',', (string)$r['user_uses'])); ?>
     <div class="person"><span class="avatar" aria-hidden="true"><?= e(initials($r['user_name'])) ?></span>
@@ -88,7 +96,7 @@ echo admin_tabs('admin.php');
       <?php if ($type === 'suggestion'): ?><form method="post"><?= $hidden ?><button class="secondary" name="decision" value="reject"><?= e(t('Dismiss')) ?></button></form>
       <?php else: ?><details class="rej"><summary class="btn secondary"><?= e(t('Reject')) ?></summary>
         <form method="post"><?= $hidden ?>
-          <fieldset class="presets"><legend class="sr-only"><?= e(t('Reason')) ?></legend><?php foreach (review_reasons_en() as $en): ?><label><input type="radio" name="preset" value="<?= e($en) ?>"><?= e(t($en)) ?></label><?php endforeach; ?></fieldset>
+          <fieldset class="presets"><legend class="sr-only"><?= e(t('Reason')) ?></legend><?php foreach (review_reasons_en($type === 'job') as $en): ?><label><input type="radio" name="preset" value="<?= e($en) ?>"><?= e(t($en)) ?></label><?php endforeach; ?></fieldset>
           <label class="why"><?= e(t('Or write the reason. The person sees it.')) ?> <input name="reason" dir="auto" maxlength="300"></label>
           <button class="danger" name="decision" value="reject"><?= e(t('Reject and send reason')) ?></button>
         </form></details><?php endif; ?>

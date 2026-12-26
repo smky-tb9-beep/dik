@@ -22,6 +22,77 @@ function store_proof_photo(array $file, string $dir = PROOF_DIR): string
     return $name;
 }
 
+/** Phone photos carry the place they were taken. Drops that and every other hidden note from a picture, keeping only its rotation. */
+function photo_strip(string $file): void
+{
+    $in = (string)file_get_contents($file);
+    if (strncmp($in, "\xFF\xD8", 2) === 0) $out = jpeg_strip($in);
+    elseif (strncmp($in, "\x89PNG", 4) === 0) {
+        $out = substr($in, 0, 8);
+        for ($i = 8; $i + 12 <= strlen($in); $i += $len + 12) {
+            $len = unpack('N', $in, $i)[1];
+            $type = substr($in, $i + 4, 4);
+            if (!in_array($type, ['eXIf', 'tEXt', 'zTXt', 'iTXt', 'tIME'], true)) $out .= substr($in, $i, $len + 12);
+            if ($type === 'IEND') break;
+        }
+    } else { // WebP: RIFF header, then chunks padded to an even length
+        $body = '';
+        for ($i = 12; $i + 8 <= strlen($in); $i += 8 + $len + $len % 2) {
+            $type = substr($in, $i, 4);
+            $len = unpack('V', $in, $i + 4)[1];
+            $chunk = substr($in, $i, 8 + $len + $len % 2);
+            if ($type === 'VP8X') $chunk[8] = chr(ord($chunk[8]) & ~0x0C); // no longer has EXIF or XMP
+            if ($type !== 'EXIF' && $type !== 'XMP ') $body .= $chunk;
+        }
+        $out = 'RIFF' . pack('V', strlen($body) + 4) . 'WEBP' . $body;
+    }
+    if (file_put_contents($file, $out) !== strlen($out) || @getimagesize($file) === false) throw new InvalidArgumentException(t('This picture could not be used. Try another one.'));
+}
+
+function jpeg_strip(string $in): string
+{
+    $out = "\xFF\xD8";
+    $turn = 1;
+    $n = strlen($in);
+    for ($i = 2; $i + 4 <= $n;) {
+        if ($in[$i] !== "\xFF") return ''; // damaged: the caller refuses it
+        $m = ord($in[$i + 1]);
+        if ($m === 0xFF) { $i++; continue; } // padding
+        if ($m === 0xD9) break;
+        $len = unpack('n', $in, $i + 2)[1] + 2;
+        $seg = substr($in, $i, $len);
+        $i += $len;
+        if ($m === 0xE1 && substr($seg, 4, 6) === "Exif\0\0") $turn = exif_turn(substr($seg, 10)) ?: $turn;
+        if (!in_array($m, [0xE1, 0xED, 0xFE], true) && substr($seg, 4, 4) !== "MPF\0") $out .= $seg; // APP1 (EXIF, XMP), APP13 (IPTC), comments and the index of extra pictures stay out
+        if ($m !== 0xDA) continue;
+        for ($from = $i; ($i = strpos($in, "\xFF", $i)) !== false; $i += 2) { // picture data runs to the next real marker
+            $b = ord($in[$i + 1] ?? "\xD9");
+            if ($b !== 0 && $b !== 0xFF && ($b < 0xD0 || $b > 0xD7)) break;
+            if ($b === 0xFF) $i--;
+        }
+        if ($i === false) $i = $n;
+        $out .= substr($in, $from, $i - $from);
+    }
+    $exif = $turn > 1 ? "\xFF\xE1" . pack('n', 34) . "Exif\0\0MM\0*\0\0\0\x08\0\x01\x01\x12\0\x03\0\0\0\x01\0" . chr($turn) . "\0\0\0\0\0\0" : '';
+    return substr($out, 0, 2) . $exif . substr($out, 2) . "\xFF\xD9"; // anything after the end mark, such as a second picture, is dropped
+}
+
+/** Rotation (1-8) from the EXIF part of a JPEG, or 0. */
+function exif_turn(string $tiff): int
+{
+    if (strlen($tiff) < 10) return 0;
+    [$s, $l] = strncmp($tiff, 'II', 2) === 0 ? ['v', 'V'] : ['n', 'N'];
+    $at = unpack($l, $tiff, 4)[1];
+    if ($at + 2 > strlen($tiff)) return 0;
+    $count = unpack($s, $tiff, $at)[1];
+    for ($i = 0, $p = $at + 2; $i < $count && $p + 12 <= strlen($tiff); $i++, $p += 12) {
+        if (unpack($s, $tiff, $p)[1] !== 0x0112) continue;
+        $v = unpack($s, $tiff, $p + 8)[1];
+        return $v >= 1 && $v <= 8 ? $v : 0;
+    }
+    return 0;
+}
+
 /** Stored proof names are 32 hex chars + image extension; anything else (e.g. ../) is refused. */
 function proof_name_ok(string $name): bool
 {

@@ -2,9 +2,10 @@
 // The admin's decision on anything people send, and the reason they see on My account.
 
 /** Ready-made reasons, saved in English; t() shows each person their own language. Every one is also in lang/ur.php. */
-function review_reasons_en(): array
+function review_reasons_en(bool $job = true): array
 {
-    return ['The photo is not clear.', 'The phone number is wrong.', 'It is already listed.', 'Important details are missing.', 'This is not allowed here.'];
+    return array_merge(['The photo is not clear.', 'The phone number is wrong.', 'It is already listed.', 'Important details are missing.', 'This is not allowed here.'],
+        $job ? ['The picture cannot be read.', 'It asks for money.', 'Please add the official website.'] : []);
 }
 
 function review_reason(?string $reason): ?string
@@ -19,7 +20,9 @@ function review_set(string $table, int $id, string $status, ?string $reason = nu
     if (!in_array($status, ['approved', 'rejected'], true)) throw new InvalidArgumentException(t('Bad status.'));
     $q = db()->prepare("SELECT status FROM $table WHERE id = ?");
     $q->execute([$id]);
-    if ($q->fetchColumn() === 'removed') throw new InvalidArgumentException(t('The person who posted this has taken it down.'));
+    $now = $q->fetchColumn();
+    if ($now === 'filled') throw new InvalidArgumentException(t('This job is already filled.'));
+    if ($now === 'removed') throw new InvalidArgumentException(t('The person who posted this has taken it down.'));
     db()->prepare("UPDATE $table SET status = ?, reject_reason = ? WHERE id = ?")
         ->execute([$status, $status === 'approved' ? null : review_reason($reason), $id]);
 }

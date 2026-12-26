@@ -1,41 +1,42 @@
 <?php
-// Post a job, or with ?edit= correct the person's own one that is waiting or not accepted.
+// Post a job. ?edit= corrects the person's own one that is waiting or not accepted; ?copy= starts from a closed one.
 require __DIR__ . '/../src/app.php';
 $user = require_login();
 require_phone($user);
-$edit = null;
-if ($editId = (int)($_GET['edit'] ?? 0)) {
-    $edit = array_column(posts_by_user('jobs', (int)$user['id']), null, 'id')[$editId] ?? null;
-    if (!$edit || !in_array($edit['status'], ['pending', 'rejected'], true)) redirect('my.php');
-}
-$error = null;
+$uid = (int)$user['id'];
+$editId = (int)($_GET['edit'] ?? 0);
+$copyId = $editId ? 0 : (int)($_GET['copy'] ?? 0);
+$from = $editId || $copyId ? job_get($editId ?: $copyId) : null;
+if (($editId || $copyId) && (!$from || (int)$from['user_id'] !== $uid || !($editId ? in_array($from['status'], ['pending', 'rejected'], true) : job_closed($from)))) redirect('my.php');
+$shops = job_shops($uid);
+$shop = array_column($shops, null, 'id')[(int)($_GET['shop'] ?? 0)] ?? $shops[0] ?? null;
+$error = $again = null;
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_check();
-    try {
-        $edit ? job_resend((int)$edit['id'], (int)$user['id'], $_POST) : job_create((int)$user['id'], $_POST);
-        flash(t('Thank you! Your job will appear after review.'));
-        redirect('my.php');
-    } catch (InvalidArgumentException $e) {
-        $error = $e;
+    $again = job_form_step($_POST);
+    if (!$again) {
+        try {
+            $files = $_FILES['photos'] ?? [];
+            $editId ? job_resend($editId, $uid, $_POST, $files) : job_create($uid, $_POST, $files, $copyId ?: null);
+            flash(t('Thank you! Your job will appear after review.'));
+            redirect('my.php');
+        } catch (InvalidArgumentException $e) {
+            $error = $e;
+        }
     }
 }
-$v = function (string $k) use ($edit): string { return e($_POST[$k] ?? $edit[$k] ?? ''); };
-layout_header($edit ? t('Edit job') : t('Post a job'), 'mid');
+$v = job_form_values($from, $again ?? $_POST, $shop);
+if ($copyId && !$_POST) $v['expires_at'] = date('Y-m-d', strtotime('+14 days'));
+$title = $editId ? t('Edit job') : t('Post a job');
+layout_header($title, 'mid');
 ?>
 <p class="crumb"><a href="my.php"><?= e(t('Back to My account')) ?></a></p>
-<div class="ph"><div><h1><?= e($edit ? t('Edit job') : t('Post a job')) ?></h1></div></div>
-<?php if ($edit && $edit['status'] === 'rejected' && $edit['reject_reason']): ?><p class="claim"><?= e(t('Reason:')) ?> <span dir="auto"><?= e(t($edit['reject_reason'])) ?></span></p><?php endif; ?>
-<form class="fm" method="post">
+<div class="ph"><div><h1><?= e($title) ?></h1><p><?= e(t('One advertisement can have one post or many.')) ?></p></div></div>
+<?php if ($editId && $from['status'] === 'rejected' && $from['reject_reason']): ?><p class="claim"><?= e(t('Reason:')) ?> <span dir="auto"><?= e(t($from['reject_reason'])) ?></span></p><?php endif; ?>
+<form class="fm" method="post" enctype="multipart/form-data">
   <?= form_error($error) ?>
   <?= csrf_field() ?>
-  <?= form_part(t('The job'), t('What people see first in the list.'),
-      '<label class="full">' . e(t('Job title')) . ' <input name="title" dir="auto" required minlength="5" maxlength="150" value="' . $v('title') . '"></label>'
-      . '<label>' . e(t('Employer / shop')) . ' <input name="employer" dir="auto" required maxlength="150" value="' . $v('employer') . '"></label>'
-      . '<label>' . e(t('Area / Mohalla')) . ' <input name="area" dir="auto" required maxlength="100" value="' . $v('area') . '"></label>'
-      . '<label class="full">' . e(t('Job details (duties, timing, salary)')) . ' <textarea name="description" dir="auto" required minlength="20" maxlength="3000" rows="5">' . $v('description') . '</textarea></label>') ?>
-  <?= form_part(t('Applying'), t('Everyone can see how to apply once the job is live.'),
-      '<label>' . e(t('How to apply (phone or address)')) . ' <input name="contact" dir="auto" required maxlength="150" value="' . $v('contact') . '"></label>'
-      . '<label>' . e(t('Show until')) . ' <input type="date" name="expires_at" required min="' . date('Y-m-d') . '" max="' . date('Y-m-d', strtotime('+60 days')) . '" value="' . e($_POST['expires_at'] ?? $edit['expires_at'] ?? date('Y-m-d', strtotime('+14 days'))) . '"></label>') ?>
+  <?= job_form_parts($v, $shops, $from['photos'] ?? []) ?>
   <div class="save"><span><?= e(t('Our team checks every job')) ?></span><button><?= e(t('Send for review')) ?></button></div>
 </form>
 <?php layout_footer();

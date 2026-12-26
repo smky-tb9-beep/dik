@@ -796,15 +796,16 @@ function assistant_answer(string $q, ?array $user, bool $allowMulti = true, ?flo
         case 'jobs':
         case 'notices':
             $isJobs = $p['intent'] === 'jobs';
-            $list = $isJobs ? array_slice(jobs_active(), 0, 5) : notices_active(5);
+            [$list, $match] = $isJobs ? jobs_for_question($q, $p['terms']) : [notices_active(5), null];
             if (!$list) {
                 $html .= $say($isJobs ? t('No jobs posted right now.') : t('No notices right now.')) . assistant_more($isJobs ? 'post_job.php' : 'post_notice.php', $isJobs ? t('Post a job') : t('Post a notice'));
                 break;
             }
-            $html .= $say($isJobs ? t('Latest jobs:') : t('Latest notices')) . '<ul class="list">';
+            if ($match === false) $html .= $say(t('No live job matches that right now.'));
+            $html .= $say($isJobs ? ($match ? t('Jobs that match:') : t('Latest jobs:')) : t('Latest notices')) . '<ul class="list">';
             foreach ($list as $x) {
-                $html .= '<li class="row"><span class="main"><strong>' . e($x['title']) . '</strong><span class="meta">'
-                    . e($isJobs ? $x['employer'] . ' · ' . $x['area'] : mb_substr($x['body'], 0, 120)) . '</span></span></li>';
+                $html .= '<li class="row"><span class="main"><strong>' . ($isJobs ? '<a href="job.php?id=' . (int)$x['id'] . '">' . e($x['title']) . '</a>' : e($x['title'])) . '</strong><span class="meta">'
+                    . e($isJobs ? implode(' · ', array_filter([$x['employer'], $x['area'], count($x['posts']) === 1 ? $x['posts'][0]['pay'] : null, job_left($x)[0]])) : mb_substr($x['body'], 0, 120)) . '</span></span></li>';
             }
             $html .= '</ul>' . assistant_more($isJobs ? 'jobs.php' : 'notices.php', t('See all'));
             break;

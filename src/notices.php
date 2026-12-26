@@ -40,7 +40,8 @@ function notice_update(int $id, string $title, string $body, string $expiresAt):
 function admin_posts(string $table): array
 {
     if (!in_array($table, ['jobs', 'notices'], true)) return [];
-    return db()->query("SELECT p.*, u.name AS user_name FROM $table p JOIN users u ON u.id = p.user_id ORDER BY p.created_at DESC, p.id DESC")->fetchAll();
+    $rows = db()->query("SELECT p.*, u.name AS user_name FROM $table p JOIN users u ON u.id = p.user_id ORDER BY p.created_at DESC, p.id DESC")->fetchAll();
+    return $table === 'jobs' ? jobs_attach($rows) : $rows;
 }
 
 function notices_active(int $limit = 20): array

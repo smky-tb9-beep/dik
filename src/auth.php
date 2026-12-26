@@ -93,6 +93,9 @@ function user_delete(int $userId, string $password): void
         $q = $db->prepare("SELECT p.file FROM business_photos p JOIN businesses b ON b.id = p.business_id WHERE b.owner_id = ? AND b.source = 'owner'");
         $q->execute([$userId]);
         $public = $q->fetchAll(PDO::FETCH_COLUMN);
+        $q = $db->prepare('SELECT p.file FROM job_photos p JOIN jobs j ON j.id = p.job_id WHERE j.user_id = ?');
+        $q->execute([$userId]);
+        $public = array_merge($public, $q->fetchAll(PDO::FETCH_COLUMN));
         $mine = "SELECT id FROM businesses WHERE owner_id = ? AND source = 'owner'";
         foreach ([
             "DELETE FROM claims WHERE business_id IN ($mine)",
@@ -101,7 +104,7 @@ function user_delete(int $userId, string $password): void
             'UPDATE businesses SET owner_id = NULL WHERE owner_id = ?',
             'DELETE FROM claims WHERE user_id = ?',
             'DELETE FROM donors WHERE user_id = ?',
-            'DELETE FROM jobs WHERE user_id = ?',
+            'DELETE FROM jobs WHERE user_id = ?', // their posts and pictures go with them (ON DELETE CASCADE)
             'DELETE FROM notices WHERE user_id = ?',
             'DELETE FROM password_resets WHERE user_id = ?',
             'DELETE FROM device_push_tokens WHERE user_id = ?',

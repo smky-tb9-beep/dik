@@ -524,8 +524,8 @@ function ai_extra_context(string $q, array $history = []): array
         $or = [];
         $args = [];
         foreach (array_slice($words, 0, 6) as $w) {
-            $or[] = '(title LIKE ? OR employer LIKE ? OR area LIKE ? OR description LIKE ?)';
-            array_push($args, ...array_fill(0, 4, '%' . addcslashes($w, '\\%_') . '%'));
+            $or[] = '(title LIKE ? OR employer LIKE ? OR area LIKE ? OR description LIKE ? OR EXISTS (SELECT 1 FROM job_posts p WHERE p.job_id = jobs.id AND p.name LIKE ?))';
+            array_push($args, ...array_fill(0, 5, '%' . addcslashes($w, '\\%_') . '%'));
         }
         $st = $db->prepare("SELECT title, employer, area, contact FROM jobs WHERE status = 'approved' AND expires_at >= CURDATE() AND (" . implode(' OR ', $or) . ') ORDER BY created_at DESC LIMIT 3');
         $st->execute($args);

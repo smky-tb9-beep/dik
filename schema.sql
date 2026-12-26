@@ -285,6 +285,37 @@ ALTER TABLE notices ADD COLUMN IF NOT EXISTS reject_reason VARCHAR(300) NULL;
 ALTER TABLE jobs MODIFY status ENUM('pending','approved','rejected','removed') NOT NULL DEFAULT 'pending';
 ALTER TABLE notices MODIFY status ENUM('pending','approved','rejected','removed') NOT NULL DEFAULT 'pending';
 
+-- Jobs as advertisements (2026-12-26): one advertisement, one or many posts, up to 3 pictures.
+ALTER TABLE jobs MODIFY status ENUM('pending','approved','rejected','removed','filled') NOT NULL DEFAULT 'pending';
+ALTER TABLE jobs ADD COLUMN IF NOT EXISTS kind ENUM('shop','private','government') NOT NULL DEFAULT 'private';
+ALTER TABLE jobs ADD COLUMN IF NOT EXISTS business_id INT UNSIGNED NULL; -- the poster's shop; its label is checked again on every page
+ALTER TABLE jobs ADD COLUMN IF NOT EXISTS job_time ENUM('full','part','daily','intern') NULL;
+ALTER TABLE jobs ADD COLUMN IF NOT EXISTS open_to ENUM('any','men','women') NOT NULL DEFAULT 'any';
+ALTER TABLE jobs ADD COLUMN IF NOT EXISTS phone VARCHAR(30) NULL;
+ALTER TABLE jobs ADD COLUMN IF NOT EXISTS whatsapp VARCHAR(30) NULL;
+ALTER TABLE jobs ADD COLUMN IF NOT EXISTS address VARCHAR(200) NULL;
+ALTER TABLE jobs ADD COLUMN IF NOT EXISTS website VARCHAR(255) NULL;
+ALTER TABLE jobs ADD COLUMN IF NOT EXISTS source VARCHAR(150) NULL;
+CREATE TABLE IF NOT EXISTS job_posts (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  job_id INT UNSIGNED NOT NULL,
+  name VARCHAR(150) NOT NULL,
+  type VARCHAR(20) NOT NULL DEFAULT 'other',
+  seats SMALLINT UNSIGNED NOT NULL DEFAULT 1,
+  education VARCHAR(20) NOT NULL DEFAULT 'any',
+  needs VARCHAR(200) NULL,
+  pay VARCHAR(60) NULL,
+  FOREIGN KEY (job_id) REFERENCES jobs(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE IF NOT EXISTS job_photos (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  job_id INT UNSIGNED NOT NULL,
+  file VARCHAR(40) NOT NULL UNIQUE,
+  FOREIGN KEY (job_id) REFERENCES jobs(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+-- Jobs from before this become advertisements with one post.
+INSERT INTO job_posts (job_id, name) SELECT j.id, j.title FROM jobs j WHERE NOT EXISTS (SELECT 1 FROM job_posts p WHERE p.job_id = j.id);
+
 -- AI answers saved before the 2026-12-26 accuracy fixes may be wrong; they are only a 7-day cache. Pinned answers stay.
 DELETE FROM ai_answers WHERE pinned = 0 AND created_at < '2026-12-27 12:00:00';
 
