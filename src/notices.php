@@ -45,9 +45,9 @@ function admin_posts(string $table): array
 function notices_active(int $limit = 20): array
 {
     // today's date comes from PHP (Asia/Karachi), not the DB server's clock
-    $q = db()->prepare("SELECT n.*, u.name AS poster FROM notices n JOIN users u ON u.id = n.user_id
-        WHERE n.status = 'approved' AND n.expires_at >= ? ORDER BY n.created_at DESC, n.id DESC LIMIT " . max(1, $limit));
-    $q->execute([date('Y-m-d')]);
+    $q = db()->prepare("SELECT n.*, u.name AS poster, COALESCE(n.promoted_until >= ?, 0) AS sponsored FROM notices n JOIN users u ON u.id = n.user_id
+        WHERE n.status = 'approved' AND n.expires_at >= ? ORDER BY sponsored DESC, n.created_at DESC, n.id DESC LIMIT " . max(1, $limit));
+    $q->execute([date('Y-m-d'), date('Y-m-d')]);
     return $q->fetchAll();
 }
 

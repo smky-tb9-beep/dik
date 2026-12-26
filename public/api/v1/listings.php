@@ -19,7 +19,7 @@ if ($method === 'GET') {
     $lng = isset($_GET['lng']) && is_numeric($_GET['lng']) ? (float)$_GET['lng'] : null;
 
     [$lat, $lng, $farKm] = visitor_location($lat, $lng);
-    $res = listing_search($q, $cat, $page, $perPage, $lat, $lng);
+    $res = listing_search($q, $cat, $page, $perPage, $lat, $lng, [null, null], true);
     api_ok([
         'items' => array_map('api_listing_format', $res['items']),
         'total' => $res['total'],

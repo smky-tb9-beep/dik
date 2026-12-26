@@ -224,6 +224,9 @@ function api_listing_format(array $b): array
         'verified' => !empty($b['verified_at']),
         'has_owner' => !empty($b['owner_id']),
         'status' => $b['status'] ?? 'approved',
+        'sponsored' => !empty($b['sponsored']),
+        'photos' => paid_active($b['featured_until'] ?? null)
+            ? array_map(function ($f) { return APP_URL . '/photo.php?f=' . $f; }, listing_photos((int)$b['id'])) : [],
     ];
 }
 
@@ -271,6 +274,7 @@ function api_bootstrap_data(bool $includeRemote = true): array
             'adjustments' => $adjustments,
             'today' => $includeRemote ? prayer_all() : null,
         ],
+        'sponsor' => ($s = home_sponsor()) ? api_listing_format($s) : null,
         'weather' => $includeRemote ? weather_now() : null,
         'server_time' => date('c'),
     ];
@@ -280,7 +284,7 @@ function api_bootstrap_data(bool $includeRemote = true): array
 function api_ask_structured(string $q, ?array $user, ?float $lat = null, ?float $lng = null, array $history = []): array
 {
     [$lat, $lng, $farKm] = visitor_location($lat, $lng);
-    $a = followup_answer($q, $user, $lat, $lng, $history) ?? assistant_answer($q, $user, true, $lat, $lng);
+    $a = shop_answer($q, $lat, $lng, $history) ?? followup_answer($q, $user, $lat, $lng, $history) ?? assistant_answer($q, $user, true, $lat, $lng);
     $unanswered = $a['unanswered'] ?? [];
     $aiText = null;
     $cards = [];

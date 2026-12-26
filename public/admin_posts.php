@@ -14,6 +14,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             case 'save':
                 $type === 'job' ? job_update($id, $_POST)
                     : notice_update($id, (string)($_POST['title'] ?? ''), (string)($_POST['body'] ?? ''), (string)($_POST['expires_at'] ?? ''));
+                post_promote($type === 'job' ? 'jobs' : 'notices', $id, (string)($_POST['promoted_until'] ?? ''));
                 flash(t('Saved.'));
                 redirect('admin_posts.php');
             case 'hide':
@@ -69,6 +70,7 @@ if ($editId && in_array($editType, ['job', 'notice'], true)) {
   <label><?= e(t('Notice text')) ?> <textarea name="body" required maxlength="2000" rows="5" dir="auto"><?= $v('body') ?></textarea></label>
   <?php endif; ?>
   <label><?= e(t('Show until')) ?> <input type="date" name="expires_at" required min="<?= date('Y-m-d') ?>" max="<?= $max ?>" value="<?= $v('expires_at') ?>"></label>
+  <label><?= e(t('Promoted until (paid: shown first, marked Sponsored)')) ?> <input type="date" name="promoted_until" value="<?= $v('promoted_until') ?>"></label>
   <p class="muted"><?= e(t('The end date must be between today and 60 days from now.')) ?></p>
   <button><?= e(t('Save')) ?></button>
 </form>
@@ -86,7 +88,7 @@ if ($editId && in_array($editType, ['job', 'notice'], true)) {
   <tr><th><?= e(t('Title')) ?></th><th><?= e(t('Posted by')) ?></th><th><?= e(t('Status')) ?></th><th><?= e(t('Show until')) ?></th><th></th></tr>
   <?php foreach ($rows as $p): ?>
   <tr>
-    <td dir="auto"><?= e($p['title']) ?></td>
+    <td dir="auto"><?= e($p['title']) ?><?php if (paid_active($p['promoted_until'])): ?><br><span class="tag"><?= e(t('Sponsored')) ?> · <?= e(fmt_date($p['promoted_until'])) ?></span><?php endif; ?></td>
     <td dir="auto"><?= e($p['user_name']) ?></td>
     <td><?= e($statusLabel($p)) ?></td>
     <td><?= e(fmt_date($p['expires_at'])) ?></td>

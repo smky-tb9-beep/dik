@@ -56,8 +56,10 @@ function listing_word_variants(string $w): array
     return array_values(array_unique($out));
 }
 
-function listing_search(?string $q, ?string $category, int $page = 1, int $perPage = 20, ?float $lat = null, ?float $lng = null, array $kind = [null, null]): array
+function listing_search(?string $q, ?string $category, int $page = 1, int $perPage = 20, ?float $lat = null, ?float $lng = null, array $kind = [null, null], bool $paidFirst = false): array
 {
+    // $paidFirst: Featured listings lead and carry 'sponsored' = 1. For browsing only, never for Lehar or a text search.
+    $paid = $paidFirst && trim((string)$q) === '' ? "COALESCE(featured_until >= '" . date('Y-m-d') . "', 0)" : '0';
     $where = ["status = 'approved'"];
     $args = [];
     $q = trim((string)$q);
@@ -97,17 +99,17 @@ function listing_search(?string $q, ?string $category, int $page = 1, int $perPa
     $near = $lat !== null && $lng !== null && abs($lat) <= 90 && abs($lng) <= 180;
     if ($near) {
         $distExpr = '(6371 * ACOS(LEAST(1, COS(RADIANS(?)) * COS(RADIANS(lat)) * COS(RADIANS(lng) - RADIANS(?)) + SIN(RADIANS(?)) * SIN(RADIANS(lat)))))';
-        $sql = "SELECT *, CASE WHEN lat IS NOT NULL AND lng IS NOT NULL THEN $distExpr ELSE NULL END AS distance_km
+        $sql = "SELECT *, $paid AS sponsored, CASE WHEN lat IS NOT NULL AND lng IS NOT NULL THEN $distExpr ELSE NULL END AS distance_km
                 FROM businesses WHERE $sqlWhere
-                ORDER BY (lat IS NULL OR lng IS NULL) ASC, distance_km ASC, name, id
+                ORDER BY sponsored DESC, (lat IS NULL OR lng IS NULL) ASC, distance_km ASC, name, id
                 LIMIT $perPage OFFSET $offset";
         $items = db()->prepare($sql);
         $items->execute(array_merge([$lat, $lng, $lat], $args));
     } else {
-        $items = db()->prepare("SELECT b.* FROM businesses b
+        $items = db()->prepare("SELECT b.*, $paid AS sponsored FROM businesses b
                 LEFT JOIN listing_rewards lr ON lr.business_id = b.id
                 WHERE $sqlWhere
-                ORDER BY (COALESCE(lr.clicks, 0) / (COALESCE(lr.impressions, 0) + 10)) DESC, b.name, b.id
+                ORDER BY sponsored DESC, (COALESCE(lr.clicks, 0) / (COALESCE(lr.impressions, 0) + 10)) DESC, b.name, b.id
                 LIMIT $perPage OFFSET $offset");
         $items->execute($args);
     }

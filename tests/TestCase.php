@@ -5,7 +5,7 @@ abstract class TestCase extends PHPUnit\Framework\TestCase
     {
         $db = db();
         $db->exec('SET FOREIGN_KEY_CHECKS=0');
-        foreach (['device_push_tokens', 'api_tokens', 'listing_stats', 'listing_rewards', 'assistant_feedback', 'settings', 'suggestions', 'ai_answers', 'ai_usage', 'assistant_hits', 'assistant_log', 'mandi_rates', 'donors', 'jobs', 'password_resets', 'claims', 'notices', 'businesses', 'users'] as $t) $db->exec("TRUNCATE $t");
+        foreach (['device_push_tokens', 'api_tokens', 'business_photos', 'listing_stats', 'listing_rewards', 'assistant_feedback', 'settings', 'suggestions', 'ai_answers', 'ai_usage', 'assistant_hits', 'assistant_log', 'mandi_rates', 'donors', 'jobs', 'password_resets', 'claims', 'notices', 'businesses', 'users'] as $t) $db->exec("TRUNCATE $t");
         $db->exec('SET FOREIGN_KEY_CHECKS=1');
         $db->exec('DELETE FROM categories');
         categories_seed_defaults();

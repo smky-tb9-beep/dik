@@ -138,6 +138,10 @@ function admin_listings(array $f, int $page = 1, int $perPage = 25): array
     }
     if (!empty($f['no_phone'])) $where[] = "(phone IS NULL OR phone = '')";
     if (!empty($f['unverified'])) $where[] = 'verified_at IS NULL';
+    if (!empty($f['paid'])) {
+        $where[] = '(featured_until >= ? OR sponsor_until >= ? OR lehar_until >= ?)';
+        array_push($args, date('Y-m-d'), date('Y-m-d'), date('Y-m-d'));
+    }
     $sql = implode(' AND ', $where);
     $count = db()->prepare("SELECT COUNT(*) FROM businesses WHERE $sql");
     $count->execute($args);

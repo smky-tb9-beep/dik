@@ -39,6 +39,7 @@ define('OSM_BBOX', '31.75,70.80,31.92,71.00'); // south,west,north,east
 
 defined('CACHE_DIR') || define('CACHE_DIR', __DIR__ . '/storage/cache');
 defined('PROOF_DIR') || define('PROOF_DIR', __DIR__ . '/storage/proofs');
+defined('PHOTO_DIR') || define('PHOTO_DIR', __DIR__ . '/storage/photos'); // public listing photos, served by photo.php
 defined('UPLOAD_TEST_MODE') || define('UPLOAD_TEST_MODE', false);
 
 define('CATEGORIES', [

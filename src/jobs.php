@@ -36,8 +36,8 @@ function job_update(int $id, array $d): void
 
 function jobs_active(int $limit = 50): array
 {
-    $q = db()->prepare("SELECT * FROM jobs WHERE status = 'approved' AND expires_at >= ? ORDER BY created_at DESC, id DESC LIMIT " . max(1, $limit));
-    $q->execute([date('Y-m-d')]);
+    $q = db()->prepare("SELECT *, COALESCE(promoted_until >= ?, 0) AS sponsored FROM jobs WHERE status = 'approved' AND expires_at >= ? ORDER BY sponsored DESC, created_at DESC, id DESC LIMIT " . max(1, $limit));
+    $q->execute([date('Y-m-d'), date('Y-m-d')]);
     return $q->fetchAll();
 }
 

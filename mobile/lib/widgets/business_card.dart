@@ -37,6 +37,32 @@ class DisLauncher {
   }
 }
 
+/// Marks every paid place, job or notice.
+class SponsoredTag extends StatelessWidget {
+  final bool isUr;
+  const SponsoredTag({super.key, required this.isUr});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(6),
+        border: Border.all(color: theme.colorScheme.outlineVariant),
+      ),
+      child: Text(
+        isUr ? 'اشتہار' : 'Sponsored',
+        style: theme.textTheme.bodySmall?.copyWith(
+          fontSize: 11,
+          fontWeight: FontWeight.w700,
+          color: theme.colorScheme.onSurfaceVariant,
+        ),
+      ),
+    );
+  }
+}
+
 class BusinessCard extends StatelessWidget {
   final Map<String, dynamic> item;
   final bool isUr;
@@ -145,6 +171,7 @@ class BusinessCard extends StatelessWidget {
                           runSpacing: 4,
                           crossAxisAlignment: WrapCrossAlignment.center,
                           children: [
+                            if (item['sponsored'] == true) SponsoredTag(isUr: isUr),
                             Text(
                               catLabel,
                               style: theme.textTheme.bodySmall?.copyWith(
@@ -388,6 +415,7 @@ class BusinessCard extends StatelessWidget {
     final desc = item['description']?.toString();
     final lat = item['lat'] as num?;
     final lng = item['lng'] as num?;
+    final photos = (item['photos'] as List? ?? []).cast<String>();
 
     showModalBottomSheet<void>(
       context: context,
@@ -441,6 +469,28 @@ class BusinessCard extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 18),
+              if (photos.isNotEmpty) ...[
+                SizedBox(
+                  height: 130,
+                  child: ListView.separated(
+                    scrollDirection: Axis.horizontal,
+                    itemCount: photos.length,
+                    separatorBuilder: (_, _) => const SizedBox(width: 8),
+                    itemBuilder: (_, i) => ClipRRect(
+                      borderRadius: BorderRadius.circular(14),
+                      child: Image.network(
+                        photos[i],
+                        width: 173,
+                        height: 130,
+                        fit: BoxFit.cover,
+                        semanticLabel: name,
+                        errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 14),
+              ],
               if (address != null && address.isNotEmpty)
                 _detailRow(Icons.location_on_outlined, address),
               if (phone != null && phone.isNotEmpty)

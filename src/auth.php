@@ -54,6 +54,9 @@ function user_delete(int $userId, string $password): void
         $q = $db->prepare("SELECT proof_photo FROM businesses WHERE owner_id = ? AND source = 'owner' AND proof_photo IS NOT NULL");
         $q->execute([$userId]);
         $photos = $q->fetchAll(PDO::FETCH_COLUMN);
+        $q = $db->prepare("SELECT p.file FROM business_photos p JOIN businesses b ON b.id = p.business_id WHERE b.owner_id = ? AND b.source = 'owner'");
+        $q->execute([$userId]);
+        $public = $q->fetchAll(PDO::FETCH_COLUMN);
         $mine = "SELECT id FROM businesses WHERE owner_id = ? AND source = 'owner'";
         foreach ([
             "DELETE FROM claims WHERE business_id IN ($mine)",
@@ -76,6 +79,7 @@ function user_delete(int $userId, string $password): void
     foreach ($photos as $p) {
         if (proof_name_ok($p) && is_file(PROOF_DIR . "/$p") && !unlink(PROOF_DIR . "/$p")) error_log("user_delete: could not remove proof photo $p");
     }
+    foreach ($public as $p) if (proof_name_ok($p) && is_file(PHOTO_DIR . "/$p") && !unlink(PHOTO_DIR . "/$p")) error_log("user_delete: could not remove photo $p");
 }
 
 /** Short fingerprint of the password hash: changing the password ends every session opened with the old one. */

@@ -30,7 +30,7 @@ layout_header(t('Notice board'));
 <ul class="cards">
 <?php foreach ($list as $n): ?>
   <li class="card">
-    <strong><?= e($n['title']) ?></strong>
+    <strong><?= e($n['title']) ?></strong><?php if ($n['sponsored']): ?> <span class="tag"><?= e(t('Sponsored')) ?></span><?php endif; ?>
     <div><?= nl2br(e($n['body'])) ?></div>
     <div class="muted"><?= e(t('Posted by {name} · until {date}', ['name' => $n['poster'], 'date' => fmt_date($n['expires_at'])])) ?></div>
     <?php if ($user && ((int)$n['user_id'] === (int)$user['id'] || $user['is_admin'])): ?>

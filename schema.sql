@@ -226,6 +226,21 @@ CREATE TABLE IF NOT EXISTS listing_stats (
   FOREIGN KEY (business_id) REFERENCES businesses(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- Paid extras (src/paid.php): each runs through its last day. facts = the owner's details that Lehar may answer from.
+ALTER TABLE businesses ADD COLUMN IF NOT EXISTS featured_until DATE NULL;
+ALTER TABLE businesses ADD COLUMN IF NOT EXISTS sponsor_until DATE NULL;
+ALTER TABLE businesses ADD COLUMN IF NOT EXISTS lehar_until DATE NULL;
+ALTER TABLE businesses ADD COLUMN IF NOT EXISTS other_names VARCHAR(200) NULL;
+ALTER TABLE businesses ADD COLUMN IF NOT EXISTS facts TEXT NULL;
+ALTER TABLE jobs ADD COLUMN IF NOT EXISTS promoted_until DATE NULL;
+ALTER TABLE notices ADD COLUMN IF NOT EXISTS promoted_until DATE NULL;
+CREATE TABLE IF NOT EXISTS business_photos (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  business_id INT UNSIGNED NOT NULL,
+  file VARCHAR(100) NOT NULL UNIQUE,
+  FOREIGN KEY (business_id) REFERENCES businesses(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- Mobile API Bearer tokens (hashed SHA-256; pw_version invalidates tokens on password change).
 CREATE TABLE IF NOT EXISTS api_tokens (
   id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,

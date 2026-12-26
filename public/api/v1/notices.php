@@ -13,6 +13,7 @@ if ($method === 'GET') {
             'body' => $n['body'],
             'poster' => $n['poster'] ?? null,
             'expires_at' => $n['expires_at'],
+            'sponsored' => (bool)$n['sponsored'],
             'created_at' => $n['created_at'],
         ];
     }, notices_active($limit));

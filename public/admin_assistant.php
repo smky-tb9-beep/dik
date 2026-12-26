@@ -39,6 +39,8 @@ $rlStats = rl_stats(30);
 $rlFix = rl_needs_fixing(25);
 $unanswered = assistant_unanswered(50);
 $saved = ai_saved(100);
+$demand = assistant_demand();
+$listed = listing_category_counts();
 layout_header(t('Assistant'));
 echo admin_tabs('admin_assistant.php');
 ?>
@@ -69,6 +71,16 @@ echo admin_tabs('admin_assistant.php');
     <td class="actions"><a class="btn secondary sm" href="admin_assistant.php?q=<?= e(rawurlencode($f['question'])) ?>#add"><?= e(t('Answer it')) ?></a></td>
   </tr>
   <?php endforeach; ?>
+</table></div>
+<?php endif; ?>
+
+<h2><?= e(t('What people ask Lehar for')) ?></h2>
+<p class="muted"><?= e(t('Questions in the last 30 days, not people. Show this to owners in the same business.')) ?></p>
+<?php if (!$demand['category'] && !$demand['specialty']): ?><p class="muted"><?= e(t('None yet.')) ?></p><?php else: ?>
+<div class="table-wrap"><table class="queue">
+  <tr><th><?= e(t('Asked for')) ?></th><th><?= e(t('Questions')) ?></th><th><?= e(t('Places listed')) ?></th></tr>
+  <?php foreach ($demand['category'] as $k => $n): ?><tr><td><?= e(category_label($k)) ?></td><td><?= $n ?></td><td><?= $listed[$k] ?? 0 ?></td></tr><?php endforeach; ?>
+  <?php foreach ($demand['specialty'] as $k => $n): ?><tr><td><?= e(category_label('doctor')) ?>: <?= e(specialty_label($k)) ?></td><td><?= $n ?></td><td><?= count(specialty_ids($k)) ?></td></tr><?php endforeach; ?>
 </table></div>
 <?php endif; ?>
 

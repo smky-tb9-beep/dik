@@ -31,7 +31,7 @@ layout_header(t('Jobs'));
 <ul class="cards">
 <?php foreach ($jobs as $j): ?>
   <li class="card">
-    <strong><?= e($j['title']) ?></strong>
+    <strong><?= e($j['title']) ?></strong><?php if ($j['sponsored']): ?> <span class="tag"><?= e(t('Sponsored')) ?></span><?php endif; ?>
     <div class="muted"><?= e($j['employer']) ?> · <?= e($j['area']) ?></div>
     <p><?= nl2br(e($j['description'])) ?></p>
     <div><?= e(t('How to apply:')) ?> <span dir="auto"><?= e($j['contact']) ?></span></div>

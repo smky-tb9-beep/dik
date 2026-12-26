@@ -9,6 +9,7 @@ $counts = listing_category_counts();
 $total = array_sum($counts);
 $recent = listings_recent(6);
 $notices = notices_active(3);
+$sponsor = home_sponsor();
 $jobCount = count(jobs_active());
 $donorCount = count(donors_search(null, null));
 $quick = ['pharmacy', 'doctor', 'hospital', 'transport', 'bank', 'restaurant'];
@@ -85,6 +86,17 @@ layout_header(t('Home'), 'none');
       <?php endif; ?>
     </div>
   </section>
+
+  <?php if ($sponsor): $photo = listing_photos((int)$sponsor['id'])[0] ?? null; ?>
+  <section class="section sponsor" data-biz-id="<?= (int)$sponsor['id'] ?>" aria-label="<?= e(t('Sponsored')) ?>">
+    <?php if ($photo): ?><img src="photo.php?f=<?= e($photo) ?>" alt=""><?php endif; ?>
+    <div><span class="tag"><?= e(t('Sponsored')) ?></span>
+      <h2><a href="business.php?id=<?= (int)$sponsor['id'] ?>"><?= e($sponsor['name']) ?></a></h2>
+      <p class="muted"><?= e(category_label($sponsor['category'])) ?><?= $sponsor['area'] ? ' · ' . e($sponsor['area']) : '' ?></p>
+      <?php if ($sponsor['description']): ?><p dir="auto"><?= e(mb_strimwidth(preg_replace('/\s+/u', ' ', $sponsor['description']), 0, 140, '…')) ?></p><?php endif; ?>
+      <?php if ($sponsor['phone']): ?><a class="btn" href="tel:<?= e(preg_replace('/[^\d+]/', '', $sponsor['phone'])) ?>"><?= icon('phone') ?><?= e(t('Call')) ?></a><?php endif; ?></div>
+  </section>
+  <?php endif; ?>
 
   <section class="section">
     <div class="section-head">

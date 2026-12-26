@@ -1,6 +1,6 @@
 <?php
-/** Validates an uploaded proof photo and moves it into PROOF_DIR (not web-served). Returns the stored filename. */
-function store_proof_photo(array $file): string
+/** Validates an uploaded proof photo and moves it into $dir (PROOF_DIR is not web-served). Returns the stored filename. */
+function store_proof_photo(array $file, string $dir = PROOF_DIR): string
 {
     if (in_array($file['error'] ?? null, [UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE], true)) {
         throw new InvalidArgumentException(t('Photo is too large (max 5 MB).'));
@@ -14,10 +14,10 @@ function store_proof_photo(array $file): string
     if (!isset($types[$mime]) || @getimagesize($file['tmp_name']) === false) {
         throw new InvalidArgumentException(t('The photo must be a JPG, PNG or WebP image.'));
     }
-    if (!is_dir(PROOF_DIR)) mkdir(PROOF_DIR, 0775, true);
+    if (!is_dir($dir)) mkdir($dir, 0775, true);
     $name = bin2hex(random_bytes(16)) . '.' . $types[$mime];
     // shortcut: tests can't produce real HTTP uploads, so test mode uses rename(); production always uses move_uploaded_file().
-    $ok = UPLOAD_TEST_MODE ? rename($file['tmp_name'], PROOF_DIR . "/$name") : move_uploaded_file($file['tmp_name'], PROOF_DIR . "/$name");
+    $ok = UPLOAD_TEST_MODE ? rename($file['tmp_name'], "$dir/$name") : move_uploaded_file($file['tmp_name'], "$dir/$name");
     if (!$ok) throw new RuntimeException('Could not save the photo.');
     return $name;
 }

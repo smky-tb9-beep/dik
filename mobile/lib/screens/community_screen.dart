@@ -679,6 +679,10 @@ class _JobsTabState extends State<_JobsTab> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  if (j['sponsored'] == true) ...[
+                    SponsoredTag(isUr: ur),
+                    const SizedBox(height: 6),
+                  ],
                   Text(
                     j['title']?.toString() ?? '',
                     style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
@@ -801,6 +805,10 @@ class _NoticesTabState extends State<_NoticesTab> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  if (n['sponsored'] == true) ...[
+                    SponsoredTag(isUr: ur),
+                    const SizedBox(height: 6),
+                  ],
                   Text(
                     n['title']?.toString() ?? '',
                     style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),

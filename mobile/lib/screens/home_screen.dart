@@ -828,6 +828,19 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             ),
 
+            // Paid home banner, labelled "Sponsored" by the card
+            if (widget.bootstrap?['sponsor'] is Map) ...[
+              const SizedBox(height: 22),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: BusinessCard(
+                  item: Map<String, dynamic>.from(widget.bootstrap!['sponsor'] as Map),
+                  isUr: ur,
+                  api: widget.api,
+                ),
+              ),
+            ],
+
             // 8. Live Popular Places Carousel
             if (_featured.isNotEmpty) ...[
               const SizedBox(height: 22),
@@ -873,6 +886,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                     ),
                                   ),
                                 ),
+                                if (b['sponsored'] == true) SponsoredTag(isUr: ur),
                                 if (b['verified'] == true)
                                   Icon(
                                     Icons.verified_rounded,

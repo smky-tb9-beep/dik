@@ -228,7 +228,7 @@ class DisDrawer extends StatelessWidget {
               child: Row(
                 children: [
                   Text(
-                    'Apna Dera v1.1.1',
+                    'Apna Dera v1.2.0',
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: theme.colorScheme.onSurfaceVariant,
                       fontWeight: FontWeight.w600,

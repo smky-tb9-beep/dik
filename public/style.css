@@ -534,3 +534,11 @@ html[data-theme="dark"] .ask{box-shadow:0 24px 60px rgba(0,0,0,.6);border:1px so
 html[data-theme="dark"] .msg.user{color:#042419;font-weight:500}
 html[data-theme="dark"] .btn:hover,html[data-theme="dark"] button:hover{color:#042419}
 html[data-theme="dark"] button.secondary:hover,html[data-theme="dark"] .btn.secondary:hover{color:var(--ink)}
+
+/* paid extras */
+.photos{list-style:none;margin:0 0 var(--s5);padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:var(--s2)}
+.photos li{margin:0}.photos img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:var(--r-lg);border:1px solid var(--line)}
+.sponsor{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s5);background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:var(--s5)}
+.sponsor img{flex:0 1 260px;min-width:0;width:260px;aspect-ratio:4/3;object-fit:cover;border-radius:var(--r-lg)}.sponsor>div{flex:1 1 240px;min-width:0}.sponsor h2{margin:var(--s2) 0 0}
+@media(max-width:600px){.sponsor img{flex-basis:100%}}
+table.queue .tag{white-space:nowrap}

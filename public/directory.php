@@ -8,7 +8,7 @@ $lat = isset($_GET['lat']) && is_numeric($_GET['lat']) ? (float)$_GET['lat'] : n
 $lng = isset($_GET['lng']) && is_numeric($_GET['lng']) ? (float)$_GET['lng'] : null;
 [$lat, $lng, $farKm] = visitor_location($lat, $lng);
 $near = $lat !== null;
-$r = listing_search($q, $cat, $page, 20, $near ? $lat : null, $near ? $lng : null);
+$r = listing_search($q, $cat, $page, 20, $near ? $lat : null, $near ? $lng : null, [null, null], true);
 $pages = (int)ceil($r['total'] / 20);
 $counts = listing_category_counts();
 $chev = function (string $dir) { return icon(text_dir() === 'rtl' ? ($dir === 'next' ? 'chevron-left' : 'chevron-right') : ($dir === 'next' ? 'chevron-right' : 'chevron-left')); };
@@ -47,7 +47,7 @@ layout_header($cat ? category_label($cat) : t('Directory'));
     <span class="ic <?= category_class($b['category']) ?>"><?= category_icon($b['category']) ?></span>
     <span class="main">
       <a href="business.php?id=<?= (int)$b['id'] ?>"><?= e($b['name']) ?></a>
-      <span class="meta"><span><?= e(category_label($b['category'])) ?></span><?php if ($b['area'] || $b['address']): ?><span><?= icon('map-pin') ?> <?= e($b['area'] ?: $b['address']) ?></span><?php endif; ?><?php if (isset($b['distance_km']) && $b['distance_km'] !== null): ?><span dir="ltr"><?= e(number_format((float)$b['distance_km'], 1)) ?> km</span><?php endif; ?></span>
+      <span class="meta"><?php if ($b['sponsored']): ?><span class="tag"><?= e(t('Sponsored')) ?></span><?php endif; ?><span><?= e(category_label($b['category'])) ?></span><?php if ($b['area'] || $b['address']): ?><span><?= icon('map-pin') ?> <?= e($b['area'] ?: $b['address']) ?></span><?php endif; ?><?php if (isset($b['distance_km']) && $b['distance_km'] !== null): ?><span dir="ltr"><?= e(number_format((float)$b['distance_km'], 1)) ?> km</span><?php endif; ?></span>
     </span>
     <?php if ($b['phone']): ?><span class="end"><?php if ($wa): ?><a class="btn secondary sm" target="_blank" rel="noopener" href="<?= e($wa) ?>" aria-label="<?= e(t('WhatsApp {name}', ['name' => $b['name']])) ?>"><?= icon('message-circle') ?></a><?php endif; ?><a class="btn secondary sm" href="tel:<?= e(preg_replace('/[^\d+]/', '', $b['phone'])) ?>" aria-label="<?= e(t('Call {name}', ['name' => $b['name']])) ?>"><?= icon('phone') ?><span class="label"><?= e(t('Call')) ?></span></a></span><?php endif; ?>
   </li>

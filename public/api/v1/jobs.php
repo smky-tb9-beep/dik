@@ -15,6 +15,7 @@ if ($method === 'GET') {
             'description' => $j['description'],
             'contact' => $j['contact'],
             'expires_at' => $j['expires_at'],
+            'sponsored' => (bool)$j['sponsored'],
             'created_at' => $j['created_at'],
         ];
     }, jobs_active($limit));

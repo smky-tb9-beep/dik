@@ -32,6 +32,9 @@ layout_header($b['name'], 'narrow');
   <?php if ($map): ?><a class="btn secondary" target="_blank" rel="noopener" href="<?= e($map) ?>"><?= icon('map-pin') ?><?= e(t('Open in map')) ?></a><?php endif; ?>
 </div>
 <?php endif; ?>
+<?php if (paid_active($b['featured_until']) && $photos = listing_photos((int)$b['id'])): ?>
+<ul class="photos"><?php foreach ($photos as $i => $f): ?><li><a href="photo.php?f=<?= e($f) ?>"><img src="photo.php?f=<?= e($f) ?>" loading="lazy" alt="<?= e(t('Photo {n} of {name}', ['n' => $i + 1, 'name' => $b['name']])) ?>"></a></li><?php endforeach; ?></ul>
+<?php endif; ?>
 <div class="panel">
   <dl class="details">
     <dt><?= icon('phone') ?><?= e(t('Phone')) ?></dt><dd><?= $b['phone'] ? '<span dir="ltr">' . e($b['phone']) . '</span>' : '<span class="muted">' . e(t('Not added yet')) . '</span>' ?></dd>
