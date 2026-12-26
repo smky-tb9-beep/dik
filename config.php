@@ -32,7 +32,7 @@ define('AI_CACHE_DAYS', (int)(getenv('AI_CACHE_DAYS') ?: 7));
 // Optional Azure Neural TTS for natural Pakistani Urdu (ur-PK-UzmaNeural) & English on all browsers.
 defined('TTS_KEY') || define('TTS_KEY', getenv('TTS_KEY') ?: '');
 defined('TTS_REGION') || define('TTS_REGION', getenv('TTS_REGION') ?: 'eastus');
-define('SITE_NAME', 'DIS — D.I. Khan Directory');
+define('SITE_NAME', 'Apna Dera');
 define('DIK_LAT', 31.8313);
 define('DIK_LNG', 70.9017);
 define('OSM_BBOX', '31.75,70.80,31.92,71.00'); // south,west,north,east

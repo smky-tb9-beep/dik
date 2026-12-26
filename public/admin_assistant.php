@@ -1,5 +1,5 @@
 <?php
-// Admin: the Ask AI assistant — AI usage, questions it could not answer, and saved AI answers (fix = pin).
+// Admin: the Lehar assistant — AI usage, questions it could not answer, and saved AI answers (fix = pin).
 require __DIR__ . '/../src/app.php';
 require_admin();
 $error = null;
@@ -56,7 +56,7 @@ echo admin_tabs('admin_assistant.php');
 <h2><?= e(t('Feedback & learning (last 30 days)')) ?></h2>
 <p><?= $rlStats['total'] > 0
     ? e(t('{rate}% helpful ({up} thumbs up, {down} thumbs down). Downvoted AI answers are automatically removed from cache; pin good ones yourself below.', $rlStats))
-    : e(t('No visitor feedback yet. Thumbs up/down buttons appear on every Ask DIS reply.')) ?></p>
+    : e(t('No visitor feedback yet. Thumbs up/down buttons appear on every Lehar reply.')) ?></p>
 <?php if ($rlFix): ?>
 <div class="table-wrap"><table class="queue">
   <tr><th><?= e(t('Downvoted question')) ?></th><th><?= e(t('Thumbs up')) ?></th><th><?= e(t('Thumbs down')) ?></th><th><?= e(t('Last rated')) ?></th><th></th></tr>

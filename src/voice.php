@@ -15,9 +15,16 @@ function voice_parse(?array $json): ?string
     return mb_substr($text, 0, 300);
 }
 
+/** Pure: true when Whisper itself heard English. Forcing Urdu on English speech gives nonsense Urdu. */
+function voice_is_english(array $json): bool
+{
+    $info = $json['result']['transcription_info'] ?? [];
+    return ($info['language'] ?? '') === 'en' && (float)($info['language_probability'] ?? 0) >= 0.6;
+}
+
 /**
  * Clip -> text. Null when AI is off, today's cap is reached, or nothing usable came back.
- * One clip is one request toward AI_DAILY_CAP. $request(array $body): ?array is for tests.
+ * An English clip is one request toward AI_DAILY_CAP, any other is two. $request(array $body): ?array is for tests.
  */
 function voice_transcribe(string $audio, ?callable $request = null): ?string
 {
@@ -25,8 +32,14 @@ function voice_transcribe(string $audio, ?callable $request = null): ?string
         if (AI_TOKEN === '' || AI_ACCOUNT === '') return null;
         $request = 'voice_request';
     }
+    $clip = ['audio' => base64_encode($audio)];
     if (!ai_count('calls')) return null;
-    return voice_parse($request(['audio' => base64_encode($audio), 'language' => 'ur', 'initial_prompt' => VOICE_PROMPT]));
+    $auto = $request($clip);
+    if ($auto === null) return null;
+    if (voice_is_english($auto)) return voice_parse($auto);
+    // Urdu, Saraiki, mixed or unsure: ask again with the Urdu settings, which keep the text in Urdu script
+    if (!ai_count('calls')) return null;
+    return voice_parse($request($clip + ['language' => 'ur', 'initial_prompt' => VOICE_PROMPT]));
 }
 
 /** Raw Whisper JSON, or null on an HTTP or network failure. */

@@ -50,6 +50,7 @@ html[data-theme="dark"] .theme-toggle .i-sun{display:block;color:#fbbf24}
 .brand .name{display:grid;line-height:1.15;white-space:nowrap}
 .brand .name b{font-size:1rem;font-weight:700}
 .brand .name small{font-size:.75rem;color:var(--ink-3);font-weight:500}
+html[lang=ur] .brand .name{line-height:1.7}
 .primary-nav{display:flex;align-items:center;gap:2px;margin-inline-start:var(--s2)}
 .primary-nav a{color:var(--ink-2);text-decoration:none;font-size:.9375rem;font-weight:500;padding:var(--s2) var(--s3);border-radius:var(--r-sm);min-height:44px;display:inline-flex;align-items:center;white-space:nowrap;transition:background-color .15s,color .15s}
 .primary-nav a:hover{background:var(--bg);color:var(--ink)}

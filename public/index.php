@@ -38,7 +38,7 @@ layout_header(t('Home'), 'none');
       <ul id="hero-suggest" class="suggest" role="listbox" aria-label="<?= e(t('Suggestions')) ?>" hidden></ul>
     </form>
     <nav class="chips" aria-label="<?= e(t('Popular')) ?>">
-      <a class="chip-ai" href="#ask"><?= icon('sparkles') ?><?= e(t('Ask DIS AI')) ?></a>
+      <a class="chip-ai" href="#ask"><?= icon('sparkles') ?><?= e(t('Ask Lehar')) ?></a>
       <?php foreach ($quick as $k): ?><a href="directory.php?category=<?= e($k) ?>"><?= category_icon($k) ?><?= e(category_label($k)) ?></a><?php endforeach; ?>
     </nav>
   </div>
@@ -139,7 +139,7 @@ layout_header(t('Home'), 'none');
       </div>
       <div class="cta" id="app">
         <h3><?= e(t('Get the Android app')) ?></h3>
-        <p><?= e(t('Directory, prayer times and Ask DIS on your phone. If Android asks, allow installs from your browser.')) ?></p>
+        <p><?= e(t('Directory, prayer times and Lehar on your phone. If Android asks, allow installs from your browser.')) ?></p>
         <a class="btn" href="download/dis.apk" download><?= icon('smartphone') ?><?= e(t('Download app')) ?></a>
       </div>
     </section>

@@ -1,6 +1,6 @@
 {
-  "name": "DIS — D.I. Khan Directory",
-  "short_name": "DIS",
+  "name": "Apna Dera",
+  "short_name": "Apna Dera",
   "description": "Shops, doctors, blood donors, mandi rates, prayer times, jobs and AI assistant for Dera Ismail Khan.",
   "start_url": "./index.php",
   "scope": "./",

@@ -256,7 +256,7 @@ function api_bootstrap_data(bool $includeRemote = true): array
 
     return [
         'app' => [
-            'name' => 'DIS — D.I. Khan Directory',
+            'name' => 'Apna Dera',
             'min_version' => API_MIN_APP_VERSION,
             'city' => 'Dera Ismail Khan',
             'lat' => DIK_LAT,

@@ -19,6 +19,16 @@ class AssistantWidgetTest extends PHPUnit\Framework\TestCase
         }
     }
 
+    public function test_pages_use_the_new_names_only(): void
+    {
+        foreach (['index.php?lang=en' => 'Ask Lehar', 'index.php?lang=ur' => 'لہر سے پوچھیں'] as $p => $ask) {
+            $h = $this->page($p);
+            $this->assertStringContainsString($ask, $h, $p);
+            $text = strip_tags(preg_replace('~<(script|style)\b.*?</\1>~s', '', $h));
+            $this->assertDoesNotMatchRegularExpression('/\bDIS\b|Ask AI|D\.I\. Khan Directory/', $text, $p);
+        }
+    }
+
     public function test_welcome_orb_and_progress_steps(): void
     {
         $h = $this->page('index.php?lang=ur');

@@ -103,7 +103,7 @@ class _DisAppState extends State<DisApp> {
   Widget build(BuildContext context) {
     final isUr = _lang == 'ur';
     return MaterialApp(
-      title: 'DIS — D.I. Khan Directory',
+      title: 'Apna Dera',
       debugShowCheckedModeBanner: false,
       theme: DisTheme.light(isUr: isUr),
       darkTheme: DisTheme.dark(isUr: isUr),
@@ -241,12 +241,12 @@ class _DisShellState extends State<DisShell> {
   Widget build(BuildContext context) {
     final ur = widget.isUr;
     final titles = ur
-        ? ['ہوم', 'تلاش کریں', 'ڈی آئی ایس اے آئی', 'شہر و کمیونٹی', 'نماز اور ترتیبات']
-        : ['Home', 'Explore', 'Ask DIS', 'City & Rates', 'Prayer & More'];
+        ? ['ہوم', 'تلاش کریں', 'لہر سے پوچھیں', 'شہر و کمیونٹی', 'نماز اور ترتیبات']
+        : ['Home', 'Explore', 'Ask Lehar', 'City & Rates', 'Prayer & More'];
 
     return Scaffold(
       key: _scaffoldKey,
-      extendBody: _tab != 2,
+      extendBody: true,
       backgroundColor: widget.isDark ? const Color(0xFF0A111F) : const Color(0xFFF4F7FA),
       drawer: DisDrawer(
         isUr: ur,

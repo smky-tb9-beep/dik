@@ -160,7 +160,7 @@ class DisApiClient {
       'action': 'login',
       'email': email,
       'password': password,
-      'device_name': 'DIS Flutter App',
+      'device_name': 'Apna Dera app',
     });
     final m = Map<String, dynamic>.from(data as Map);
     bearerToken = m['token']?.toString();
@@ -179,7 +179,7 @@ class DisApiClient {
       'email': email,
       'password': password,
       'area': area,
-      'device_name': 'DIS Flutter App',
+      'device_name': 'Apna Dera app',
     });
     final m = Map<String, dynamic>.from(data as Map);
     bearerToken = m['token']?.toString();

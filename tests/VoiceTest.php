@@ -34,7 +34,37 @@ class VoiceTest extends TestCase
     public function test_transcribe_counts_call(): void
     {
         voice_transcribe('abc', function () { return ['result' => ['text' => 'ok']]; });
+        $this->assertSame(2, ai_usage_today()['calls']); // detect, then the Urdu pass
+    }
+
+    public function test_english_speech_stays_english(): void
+    {
+        $bodies = [];
+        $text = voice_transcribe('abc', function (array $body) use (&$bodies) {
+            $bodies[] = $body;
+            return ['result' => ['text' => 'Hi, how are you?', 'transcription_info' => ['language' => 'en', 'language_probability' => 0.99]]];
+        });
+        $this->assertSame('Hi, how are you?', $text);
+        $this->assertCount(1, $bodies);
+        $this->assertArrayNotHasKey('language', $bodies[0]);
         $this->assertSame(1, ai_usage_today()['calls']);
+    }
+
+    public function test_unsure_english_goes_to_the_urdu_pass(): void
+    {
+        $text = voice_transcribe('abc', function (array $body) {
+            return isset($body['language'])
+                ? ['result' => ['text' => 'ٹماٹر کی قیمت']]
+                : ['result' => ['text' => 'Tomato key', 'transcription_info' => ['language' => 'en', 'language_probability' => 0.4]]];
+        });
+        $this->assertSame('ٹماٹر کی قیمت', $text);
+    }
+
+    public function test_no_second_request_after_a_failed_one(): void
+    {
+        $n = 0;
+        $this->assertNull(voice_transcribe('abc', function () use (&$n) { $n++; return null; }));
+        $this->assertSame(1, $n);
     }
 
     public function test_transcribe_stops_at_cap(): void

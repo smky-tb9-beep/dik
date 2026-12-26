@@ -1,6 +1,22 @@
 <?php
 class AssistantAnswerTest extends TestCase
 {
+    public function test_small_talk_is_answered_in_its_own_language(): void
+    {
+        foreach ([
+            'Hi, how are you?' => 'I am doing well', 'hello Lehar' => 'Hello!', 'hi' => 'Hello!', 'What is your name?' => 'I am Lehar',
+            'salam kya haal hai' => 'Main theek hoon', 'aap kaise hain' => 'Main theek hoon',
+            'آپ کیسے ہیں؟' => 'میں ٹھیک ہوں', 'السلام علیکم، کیا حال ہے؟' => 'میں ٹھیک ہوں', 'thanks' => 'You are welcome',
+        ] as $q => $reply) {
+            $a = assistant_answer($q, null);
+            $this->assertSame('greeting', $a['intent'], $q);
+            $this->assertStringContainsString($reply, $a['html'], $q);
+        }
+        foreach (['Hi, where is a pharmacy?', 'how are you open today pharmacy', 'salam, NADRA kahan hai'] as $q) {
+            $this->assertNotSame('greeting', assistant_answer($q, null)['intent'], $q);
+        }
+    }
+
     protected function tearDown(): void
     {
         set_lang('en');

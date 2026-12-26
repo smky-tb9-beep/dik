@@ -22,7 +22,7 @@ function send_mail(string $to, string $subject, string $text, ?string $host = nu
         $m->SMTPSecure = MAIL_PORT === 465 ? 'ssl' : 'tls';
         $m->Timeout = 10;
         $m->CharSet = 'UTF-8';
-        $m->setFrom(MAIL_FROM, t('D.I. Khan Directory'));
+        $m->setFrom(MAIL_FROM, t('Apna Dera'));
         $m->addAddress($to);
         $m->Subject = $subject;
         $m->Body = $text;

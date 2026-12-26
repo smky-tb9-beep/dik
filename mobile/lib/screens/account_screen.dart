@@ -178,7 +178,7 @@ class _AccountScreenState extends State<AccountScreen> {
         Text(
           _isRegister
               ? (ur ? 'نیا اکاؤنٹ بنائیں' : 'Create an account')
-              : (ur ? 'ڈی آئی ایس میں لاگ ان کریں' : 'Sign in to DIS'),
+              : (ur ? 'اپنا ڈیرہ میں لاگ ان کریں' : 'Sign in to Apna Dera'),
           style: theme.textTheme.headlineSmall?.copyWith(
             fontWeight: FontWeight.w800,
           ),

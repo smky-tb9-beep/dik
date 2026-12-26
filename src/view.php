@@ -51,7 +51,7 @@ function layout_header(string $title, string $layout = 'page'): void
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title><?= e($title) ?> · <?= e(t('D.I. Khan Directory')) ?></title>
+<title><?= e($title) ?> · <?= e(t('Apna Dera')) ?></title>
 <meta name="theme-color" content="#06392a">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -68,9 +68,9 @@ function layout_header(string $title, string $layout = 'page'): void
 <a class="skip" href="#main"><?= e(t('Skip to content')) ?></a>
 <header class="site-header<?= $layout === 'none' ? ' at-top' : '' ?>">
   <div class="wrap bar">
-    <a class="brand" href="index.php" aria-label="<?= e(t('D.I. Khan Directory')) ?>">
+    <a class="brand" href="index.php" aria-label="<?= e(t('Apna Dera')) ?>">
       <span class="mark" aria-hidden="true">DIK</span>
-      <span class="name"><b><?= e(t('D.I. Khan')) ?></b><small><?= e(t('City directory')) ?></small></span>
+      <span class="name"><b><?= e(t('Apna Dera')) ?></b><small><?= e(t('D.I. Khan')) ?></small></span>
     </a>
     <nav class="primary-nav" aria-label="<?= e(t('Main')) ?>">
       <?php foreach ($sections as [$href, $label]): ?><?= nav_link($href, $label) ?><?php endforeach; ?>
@@ -123,7 +123,7 @@ function layout_footer(): void
 <footer class="site-footer">
   <div class="wrap foot">
     <div>
-      <a class="brand" href="index.php"><span class="mark" aria-hidden="true">DIK</span><span class="name"><b><?= e(t('D.I. Khan')) ?></b><small><?= e(t('City directory')) ?></small></span></a>
+      <a class="brand" href="index.php"><span class="mark" aria-hidden="true">DIK</span><span class="name"><b><?= e(t('Apna Dera')) ?></b><small><?= e(t('D.I. Khan')) ?></small></span></a>
       <p style="margin-top:var(--s3)"><?= e(t('Shops, doctors, schools, jobs and community notices for Dera Ismail Khan, in Urdu and English.')) ?></p>
     </div>
     <div>
@@ -136,15 +136,15 @@ function layout_footer(): void
     </div>
   </div>
   <div class="wrap foot-base">
-    <span>© <?= date('Y') ?> <?= e(t('D.I. Khan Directory')) ?> · <a href="privacy.php"><?= e(t('Privacy policy')) ?></a></span>
+    <span>© <?= date('Y') ?> <?= e(t('Apna Dera')) ?> · <a href="privacy.php"><?= e(t('Privacy policy')) ?></a></span>
     <span><?= e(t('Directory data partly © OpenStreetMap contributors (ODbL) and Overture Maps Foundation (CDLA-Permissive-2.0).')) ?></span>
   </div>
 </footer>
-<button class="ask-fab" type="button" aria-haspopup="dialog" aria-controls="ask" aria-label="<?= e(t('Ask AI')) ?>"><span class="orb" aria-hidden="true"></span><span><?= e(t('Ask AI')) ?></span></button>
+<button class="ask-fab" type="button" aria-haspopup="dialog" aria-controls="ask" aria-label="<?= e(t('Ask Lehar')) ?>"><span class="orb" aria-hidden="true"></span><span><?= e(t('Ask Lehar')) ?></span></button>
 <dialog id="ask" class="ask" aria-labelledby="ask-title" data-steps="<?= e(json_encode([t('Reading your question…'), t('Searching D.I. Khan data…'), t('Still working…')])) ?>" data-error="<?= e(t('Something went wrong. Please try again.')) ?>" data-fb-up="<?= e(t('Helpful')) ?>" data-fb-down="<?= e(t('Not helpful')) ?>" data-fb-thanks="<?= e(t('Thanks for the feedback!')) ?>">
   <div class="ask-head">
     <span class="orb" aria-hidden="true"></span>
-    <div><h2 id="ask-title"><?= e(t('Ask DIS')) ?></h2><small class="ask-status" data-state="idle" data-idle="<?= e(t('AI assistant for D.I. Khan')) ?>" data-thinking="<?= e(t('Thinking…')) ?>" data-listening="<?= e(t('Listening…')) ?>" data-speaking="<?= e(t('Replying…')) ?>"><?= e(t('AI assistant for D.I. Khan')) ?></small></div>
+    <div><h2 id="ask-title"><?= e(t('Lehar')) ?></h2><small class="ask-status" data-state="idle" data-idle="<?= e(t('Your D.I. Khan guide')) ?>" data-thinking="<?= e(t('Thinking…')) ?>" data-listening="<?= e(t('Listening…')) ?>" data-speaking="<?= e(t('Replying…')) ?>"><?= e(t('Your D.I. Khan guide')) ?></small></div>
     <button type="button" class="ask-close secondary" aria-label="<?= e(t('Close')) ?>"><?= icon('x') ?></button>
   </div>
   <div class="ask-log" aria-live="polite">

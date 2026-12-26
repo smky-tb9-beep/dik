@@ -252,7 +252,7 @@ class _WelcomeScreenState extends State<WelcomeScreen>
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'dis',
+                            ur ? 'اپنا ڈیرہ' : 'Apna Dera',
                             style: TextStyle(
                               fontSize: 22,
                               fontWeight: FontWeight.w800,

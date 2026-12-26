@@ -70,7 +70,7 @@ class DisDrawer extends StatelessWidget {
                         ),
                         alignment: Alignment.center,
                         child: const Text(
-                          'DIS',
+                          'DIK',
                           style: TextStyle(
                             color: Colors.white,
                             fontWeight: FontWeight.w900,
@@ -84,7 +84,7 @@ class DisDrawer extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              ur ? 'ڈی آئی خان ڈائریکٹری' : 'D.I. Khan Directory',
+                              ur ? 'اپنا ڈیرہ' : 'Apna Dera',
                               style: const TextStyle(
                                 color: Colors.white,
                                 fontWeight: FontWeight.w800,
@@ -136,7 +136,7 @@ class DisDrawer extends StatelessWidget {
                   _navTile(
                     context,
                     icon: Icons.auto_awesome_rounded,
-                    label: ur ? 'ڈی آئی ایس اے آئی' : 'Ask DIS AI',
+                    label: ur ? 'لہر سے پوچھیں' : 'Ask Lehar',
                     selected: currentTab == 2,
                     accent: DisColors.brand,
                     onTap: () => _go(context, 2),
@@ -228,7 +228,7 @@ class DisDrawer extends StatelessWidget {
               child: Row(
                 children: [
                   Text(
-                    'DIS Mobile v1.0.0',
+                    'Apna Dera v1.0.0',
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: theme.colorScheme.onSurfaceVariant,
                       fontWeight: FontWeight.w600,

@@ -127,7 +127,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   Icon(Icons.cloud_off_rounded, size: 48, color: inkMuted),
                   const SizedBox(height: 12),
                   Text(
-                    ur ? 'سرور سے رابطہ نہیں ہو سکا' : 'Could not reach DIS',
+                    ur ? 'سرور سے رابطہ نہیں ہو سکا' : 'Could not reach Apna Dera',
                     style: TextStyle(color: ink, fontWeight: FontWeight.w700, fontSize: 16),
                   ),
                   const SizedBox(height: 8),
@@ -683,7 +683,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                 children: [
                                   Expanded(
                                     child: Text(
-                                      ur ? 'ڈی آئی ایس اسسٹنٹ' : 'Ask DIS Assistant',
+                                      ur ? 'لہر سے پوچھیں' : 'Ask Lehar',
                                       style: const TextStyle(
                                         color: Colors.white,
                                         fontWeight: FontWeight.w800,

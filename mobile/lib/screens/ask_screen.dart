@@ -9,6 +9,8 @@ import 'package:record/record.dart';
 import '../services/api_client.dart';
 import '../theme/dis_theme.dart';
 import '../widgets/business_card.dart';
+import '../widgets/ai_orb.dart' show AiOrbState;
+import '../widgets/lehar_orb.dart';
 
 class _ChatTurn {
   final bool isUser;
@@ -81,6 +83,18 @@ class _AskScreenState extends State<AskScreen> {
     _tts.setErrorHandler((_) {
       if (mounted) setState(() => _speakingText = null);
     });
+  }
+
+  @override
+  void setState(VoidCallback fn) {
+    super.setState(fn);
+    leharState.value = _recording
+        ? AiOrbState.listening
+        : (_sending || _transcribing)
+            ? AiOrbState.thinking
+            : _speakingText != null
+                ? AiOrbState.speaking
+                : AiOrbState.idle;
   }
 
   @override
@@ -354,7 +368,6 @@ class _AskScreenState extends State<AskScreen> {
     return ColoredBox(
       color: isDark ? DisColors.darkBg : Colors.white,
       child: SafeArea(
-        bottom: false,
         child: Column(
           children: [
             // 1. Grok-style Minimal Top Bar
@@ -384,7 +397,7 @@ class _AskScreenState extends State<AskScreen> {
                       ),
                       const SizedBox(width: 7),
                       Text(
-                        ur ? 'ڈی آئی ایس اے آئی' : 'DIS AI',
+                        ur ? 'لہر' : 'Lehar',
                         style: theme.textTheme.titleMedium?.copyWith(
                           fontWeight: FontWeight.w800,
                           fontSize: 16.5,
@@ -863,8 +876,8 @@ class _AskScreenState extends State<AskScreen> {
               const SizedBox(width: 6),
               Text(
                 isAi
-                    ? (widget.isUr ? 'ڈی آئی ایس اے آئی' : 'DIS AI')
-                    : (widget.isUr ? 'مقامی ڈیٹا' : 'DIS Verified'),
+                    ? (widget.isUr ? 'لہر' : 'Lehar')
+                    : (widget.isUr ? 'مقامی ڈیٹا' : 'Local data'),
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w700,

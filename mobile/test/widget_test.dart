@@ -9,7 +9,7 @@ class _FakeApiClient extends DisApiClient {
   @override
   Future<Map<String, dynamic>> bootstrap({bool includeRemote = true}) async {
     return {
-      'app': {'name': 'DIS', 'min_version': '1.0.0'},
+      'app': {'name': 'Apna Dera', 'min_version': '1.0.0'},
       'categories': [
         {
           'slug': 'pharmacy',
