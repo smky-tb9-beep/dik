@@ -39,6 +39,11 @@ class DisApiClient {
     return h;
   }
 
+  /// Picture of a job. It needs [photoHeaders] while the job is not live.
+  String photoUrl(String file) => '${baseUrl.replaceFirst(RegExp(r'/api/v1/?$'), '')}/photo.php?f=$file';
+
+  Map<String, String> get photoHeaders => isLoggedIn ? {'Authorization': 'Bearer $bearerToken'} : const {};
+
   Uri _uri(String path, [Map<String, String>? query]) {
     final cleanBase = baseUrl.endsWith('/')
         ? baseUrl.substring(0, baseUrl.length - 1)
@@ -145,8 +150,9 @@ class DisApiClient {
     return Map<String, dynamic>.from(data as Map);
   }
 
-  Future<Map<String, dynamic>> jobs({int limit = 50}) async {
-    final data = await get('/jobs.php', query: {'limit': '$limit'});
+  /// Live jobs, 20 to a page. [filter]: q, type, area, time, tab, page; empty ones are left out.
+  Future<Map<String, dynamic>> jobs([Map<String, String> filter = const {}]) async {
+    final data = await get('/jobs.php', query: {'limit': '20', ...filter}..removeWhere((_, v) => v.isEmpty));
     return Map<String, dynamic>.from(data as Map);
   }
 
@@ -222,6 +228,27 @@ class DisApiClient {
 
   // ---- Submissions, Claims, Suggestions, Community Writes ----
 
+  /// Sends a new advertisement, corrects the waiting or rejected one with [id], or posts the closed one [copyOf] again.
+  Future<void> sendJob(Map<String, String> fields, {int? id, int? copyOf, List<String> photoPaths = const []}) async {
+    final req = http.MultipartRequest('POST', _uri('/jobs.php'));
+    req.headers.addAll(_headers());
+    req.fields.addAll({
+      ...fields,
+      'action': id == null ? 'create' : 'resend',
+      if (id != null) 'id': '$id',
+      if (copyOf != null) 'copy_of': '$copyOf',
+    });
+    for (final p in photoPaths) {
+      req.files.add(await http.MultipartFile.fromPath('photos[]', p));
+    }
+    final streamed = await _client.send(req).timeout(const Duration(seconds: 90)); // three pictures on a slow line
+    _decode(await http.Response.fromStream(streamed));
+  }
+
+  Future<void> fillJob(int id) => post('/jobs.php', {'action': 'fill', 'id': id});
+
+  Future<void> extendJob(int id, String until) => post('/jobs.php', {'action': 'extend', 'id': id, 'expires_at': until});
+
   /// Sends a new business, or with [id] corrects one that is waiting or not accepted.
   Future<void> sendBusiness(Map<String, String> fields, {int? id, String? photoPath}) async {
     final req = http.MultipartRequest(
@@ -291,10 +318,10 @@ class DisApiClient {
     await delete('/donors.php');
   }
 
-  /// [page] is 'jobs' or 'notices'. With [id] it corrects one that is waiting or not accepted.
-  Future<void> sendPost(String page, Map<String, String> fields, {int? id}) => id == null
-      ? post('/$page.php', fields)
-      : _write('PUT', '/$page.php', {'id': id, ...fields});
+  /// With [id] it corrects one that is waiting or not accepted.
+  Future<void> sendNotice(Map<String, String> fields, {int? id}) => id == null
+      ? post('/notices.php', fields)
+      : _write('PUT', '/notices.php', {'id': id, ...fields});
 
   Future<void> removePost(String page, int id) => delete('/$page.php', body: {'id': id});
 

@@ -5,6 +5,7 @@ import '../services/offline_cache.dart';
 import '../theme/dis_theme.dart';
 import '../widgets/business_card.dart';
 import '../widgets/entry_form.dart';
+import 'jobs_screen.dart';
 
 class CommunityScreen extends StatefulWidget {
   final DisApiClient api;
@@ -154,7 +155,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
                     onOpenAccount: widget.onOpenAccount,
                     onPost: () => widget.onPost?.call('donor'),
                   ),
-                  _JobsTab(
+                  JobsTab(
                     api: widget.api,
                     isUr: ur,
                     onPost: () => widget.onPost?.call('jobs'),
@@ -631,135 +632,6 @@ class _DonorsTabState extends State<_DonorsTab> {
           ),
         ),
       ),
-    );
-  }
-}
-
-class _JobsTab extends StatefulWidget {
-  final DisApiClient api;
-  final bool isUr;
-  final VoidCallback onPost;
-  const _JobsTab({required this.api, required this.isUr, required this.onPost});
-
-  @override
-  State<_JobsTab> createState() => _JobsTabState();
-}
-
-class _JobsTabState extends State<_JobsTab> {
-  bool _loading = true;
-  List<Map<String, dynamic>> _items = [];
-
-  @override
-  void initState() {
-    super.initState();
-    _load();
-  }
-
-  Future<void> _load() async {
-    setState(() => _loading = true);
-    try {
-      final res = await widget.api.jobs();
-      await OfflineCache.save('jobs', res);
-      if (!mounted) return;
-      setState(() {
-        _items = (res['items'] as List? ?? [])
-            .map((e) => Map<String, dynamic>.from(e as Map))
-            .toList();
-        _loading = false;
-      });
-    } catch (_) {
-      final cached = await OfflineCache.load('jobs');
-      if (!mounted) return;
-      setState(() {
-        _items = (cached?.data['items'] as List? ?? [])
-            .map((e) => Map<String, dynamic>.from(e as Map))
-            .toList();
-        _loading = false;
-      });
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final ur = widget.isUr;
-    final theme = Theme.of(context);
-    if (_loading) return const Center(child: CircularProgressIndicator());
-    if (_items.isEmpty) {
-      return _emptyState(
-        context,
-        icon: Icons.work_outline_rounded,
-        accent: DisColors.blue,
-        title: ur ? 'ابھی کوئی ملازمت پوسٹ نہیں ہوئی' : 'No active jobs right now',
-        subtitle: ur
-            ? 'اگر آپ کو عملے کی ضرورت ہے تو اپنے اکاؤنٹ سے مفت ملازمت پوسٹ کریں۔'
-            : 'Hiring in D.I. Khan? Post a local job opening for free from your account.',
-        actionLabel: ur ? 'ملازمت کا اشتہار دیں' : 'Post a job',
-        onAction: widget.onPost,
-      );
-    }
-    return _postList(
-      onRefresh: _load,
-      button: _postButton(context, ur ? 'ملازمت کا اشتہار دیں' : 'Post a job', widget.onPost),
-      count: _items.length,
-      item: (i) {
-          final j = _items[i];
-          final contact = j['contact']?.toString() ?? '';
-          final hasDigits = RegExp(r'\d{7,}').hasMatch(contact);
-          return Card(
-            child: Padding(
-              padding: const EdgeInsets.all(15),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _tile(Icons.work_outline_rounded, DisColors.blue),
-                  const SizedBox(width: 12),
-                  Expanded(child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  if (j['sponsored'] == true) ...[
-                    SponsoredTag(isUr: ur),
-                    const SizedBox(height: 6),
-                  ],
-                  Text(
-                    j['title']?.toString() ?? '',
-                    style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
-                  ),
-                  const SizedBox(height: 3),
-                  Text(
-                    '${j['employer'] ?? ''} • ${j['area'] ?? ''}',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    j['description']?.toString() ?? '',
-                  ),
-                  const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          '$contact\n${ur ? "آخری تاریخ" : "Open until"} ${ltr(j['expires_at'])}',
-                          style: theme.textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w600, height: 1.5),
-                        ),
-                      ),
-                      if (hasDigits)
-                        FilledButton.tonalIcon(
-                          onPressed: () => DisLauncher.call(contact),
-                          icon: const Icon(Icons.call_rounded, size: 16),
-                          label: Text(ur ? 'رابطہ' : 'Call'),
-                          style: FilledButton.styleFrom(visualDensity: VisualDensity.compact),
-                        ),
-                    ],
-                  ),
-                ],
-              )),
-                ],
-              ),
-            ),
-          );
-        },
     );
   }
 }

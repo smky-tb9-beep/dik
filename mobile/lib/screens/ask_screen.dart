@@ -9,6 +9,7 @@ import 'package:record/record.dart';
 import '../services/api_client.dart';
 import '../theme/dis_theme.dart';
 import '../widgets/business_card.dart';
+import 'jobs_screen.dart';
 import '../widgets/lehar_orb.dart';
 
 class _ChatTurn {
@@ -18,6 +19,7 @@ class _ChatTurn {
   final String? intent;
   final String? source;
   final List<Map<String, dynamic>> cards;
+  final List<Map<String, dynamic>> jobs;
   final List<String> followups;
   int? feedback; // 1 or -1
 
@@ -28,6 +30,7 @@ class _ChatTurn {
     this.intent,
     this.source,
     this.cards = const [],
+    this.jobs = const [],
     this.followups = const [],
   });
 }
@@ -311,6 +314,7 @@ class _AskScreenState extends State<AskScreen> {
             intent: res['intent']?.toString(),
             source: res['source']?.toString(),
             cards: cards,
+            jobs: (res['jobs'] as List? ?? []).map((e) => Map<String, dynamic>.from(e as Map)).toList(),
             followups: followups,
           ),
         );
@@ -970,6 +974,7 @@ class _AskScreenState extends State<AskScreen> {
               ),
             ),
           ],
+          for (final j in t.jobs) Padding(padding: const EdgeInsets.only(top: 8), child: JobCard(job: j, api: widget.api, isUr: widget.isUr)),
           if (t.followups.isNotEmpty) ...[
             const SizedBox(height: 10),
             SingleChildScrollView(

@@ -262,6 +262,15 @@ class JobAdsTest extends TestCase
         $this->assertCount(1, jobs_search(['q' => 'old job'])['items']);
     }
 
+    public function test_lehar_gives_the_app_jobs_it_can_open(): void
+    {
+        $u = $this->makeUser();
+        $id = $this->live($u, $this->ad());
+        $this->assertSame([$id], array_column(api_ask_structured('latest jobs', null)['jobs'], 'id'));
+        job_fill($id, $u);
+        $this->assertSame([], api_ask_structured('latest jobs', null)['jobs']);
+    }
+
     public function test_lehar_finds_jobs_by_work_and_area(): void
     {
         $u = $this->makeUser();

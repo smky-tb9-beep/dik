@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:image_picker/image_picker.dart';
@@ -141,7 +142,15 @@ class EntryFormState extends State<EntryForm> {
   bool get _ur => widget.isUr;
 
   TextEditingController _controller(String key) =>
-      _ctrl.putIfAbsent(key, () => TextEditingController(text: widget.initial[key] ?? ''));
+      _ctrl.putIfAbsent(key, () => TextEditingController(text: _picked[key] ?? ''));
+
+  /// What a field holds now.
+  String value(String key) => _ctrl[key]?.text ?? _picked[key] ?? '';
+
+  void set(String key, String v) => setState(() {
+        _picked[key] = v;
+        _ctrl[key]?.text = v;
+      });
 
   @override
   void dispose() {
@@ -166,7 +175,7 @@ class EntryFormState extends State<EntryForm> {
         minLines: lines,
         maxLines: lines == 1 ? 1 : lines + 4,
         keyboardType: keyboard ?? (lines > 1 ? TextInputType.multiline : null),
-        textDirection: keyboard == TextInputType.phone ? TextDirection.ltr : null,
+        textDirection: keyboard == TextInputType.phone || keyboard == TextInputType.url ? TextDirection.ltr : null,
         decoration: InputDecoration(labelText: label, hintText: hint, counterText: '', alignLabelWithHint: true),
         validator: (v) {
           final n = (v ?? '').trim().length;
@@ -184,13 +193,18 @@ class EntryFormState extends State<EntryForm> {
         keyboard: TextInputType.phone,
       );
 
-  Widget pick(String key, String label, Map<String, String> options) => DropdownButtonFormField<String>(
+  /// [onPicked] gets the choice before and after.
+  Widget pick(String key, String label, Map<String, String> options, {void Function(String was, String now)? onPicked}) => DropdownButtonFormField<String>(
         initialValue: options.containsKey(_picked[key]) ? _picked[key] : null,
         isExpanded: true,
         decoration: InputDecoration(labelText: label),
         items: [for (final e in options.entries) DropdownMenuItem(value: e.key, child: Text(e.value))],
         validator: (v) => v == null ? (_ur ? 'ایک منتخب کریں' : 'Please choose one') : null,
-        onChanged: (v) => setState(() => _picked[key] = v ?? ''),
+        onChanged: (v) {
+          final was = _picked[key] ?? '';
+          setState(() => _picked[key] = v ?? '');
+          onPicked?.call(was, v ?? '');
+        },
       );
 
   Widget date(String key, String label, {required DateTime first, required DateTime last, bool optional = false}) {
@@ -239,6 +253,49 @@ class EntryFormState extends State<EntryForm> {
     return UsesPicker(selected: set, isUr: _ur, onChanged: () => setState(() => _picked['uses'] = set.join(',')));
   }
 
+  List<String> _split(String key, String by) => value(key).split(by).where((s) => s.isNotEmpty).toList();
+
+  bool get hasPhotos => value('keep').isNotEmpty || value('photos').isNotEmpty;
+
+  /// Several pictures: 'keep' holds the names already on the server, 'photos' the new files. [saved] draws one from the server.
+  Widget photos({required int max, required Widget Function(String file) saved}) {
+    final keep = _split('keep', ',');
+    final added = _split('photos', '\n');
+    Future<void> take(ImageSource source) async {
+      // larger than a shop photo: small print must stay readable
+      final x = await ImagePicker().pickImage(source: source, maxWidth: 2200, maxHeight: 3000, imageQuality: 82);
+      if (x != null && mounted) set('photos', [...added, x.path].join('\n'));
+    }
+
+    Widget thumb(Widget image, VoidCallback remove) => Column(
+          children: [
+            ClipRRect(borderRadius: BorderRadius.circular(10), child: image),
+            TextButton(onPressed: remove, child: Text(_ur ? 'ہٹائیں' : 'Remove')),
+          ],
+        );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (keep.length + added.length < max)
+          _photoButtons(take)
+        else
+          Text(_ur ? 'زیادہ سے زیادہ $max تصویریں لگ چکی ہیں۔' : 'You have added $max pictures, the most allowed.'),
+        if (hasPhotos)
+          Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: Wrap(
+              spacing: 12,
+              children: [
+                for (final f in keep) thumb(saved(f), () => set('keep', ([...keep]..remove(f)).join(','))),
+                for (final p in added)
+                  thumb(Image.file(File(p), width: 84, height: 84, fit: BoxFit.cover), () => set('photos', ([...added]..remove(p)).join('\n'))),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+
   Widget photo() {
     Future<void> take(ImageSource source) async {
       final x = await ImagePicker().pickImage(source: source, maxWidth: 1600, imageQuality: 80);
@@ -248,7 +305,17 @@ class EntryFormState extends State<EntryForm> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
+        _photoButtons(take),
+        if ((_picked['photo'] ?? '').isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: _done(_ur ? 'تصویر شامل ہو گئی' : 'Photo added'),
+          ),
+      ],
+    );
+  }
+
+  Widget _photoButtons(void Function(ImageSource) take) => Row(
           children: [
             Expanded(
               child: OutlinedButton.icon(
@@ -266,15 +333,7 @@ class EntryFormState extends State<EntryForm> {
               ),
             ),
           ],
-        ),
-        if ((_picked['photo'] ?? '').isNotEmpty)
-          Padding(
-            padding: const EdgeInsets.only(top: 8),
-            child: _done(_ur ? 'تصویر شامل ہو گئی' : 'Photo added'),
-          ),
-      ],
-    );
-  }
+        );
 
   Widget _done(String text) => Row(
         children: [

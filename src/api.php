@@ -349,6 +349,9 @@ function api_ask_structured(string $q, ?array $user, ?float $lat = null, ?float 
         }
     }
 
+    $jobs = [];
+    if (preg_match_all('/job\.php\?id=(\d+)/', (string)$a['html'], $m)) $jobs = array_values(array_filter(array_map('job_get', array_unique(array_map('intval', $m[1]))), 'job_live'));
+
     listing_stat_add(array_column($cards, 'id'), 'shown');
     assistant_log($q, $a['intent'], $a['understood'], $aiText !== null);
 
@@ -371,6 +374,7 @@ function api_ask_structured(string $q, ?array $user, ?float $lat = null, ?float 
         'understood' => (bool)$a['understood'],
         'source' => $aiText !== null ? 'ai' : 'local',
         'cards' => $cards,
+        'jobs' => array_map('api_job_format', $jobs),
         'followups' => array_values($followups),
     ];
 }

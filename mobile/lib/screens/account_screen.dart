@@ -4,6 +4,7 @@ import '../services/api_client.dart';
 import '../theme/dis_theme.dart';
 import '../widgets/business_card.dart';
 import '../widgets/entry_form.dart';
+import 'jobs_screen.dart';
 
 class AccountScreen extends StatefulWidget {
   final DisApiClient api;
@@ -464,7 +465,7 @@ class _AccountScreenState extends State<AccountScreen> {
                   reason: reasonOf(b),
                   actions: [
                     link(b['status'] == 'rejected' ? fix : edit, () => _openForm('business', b)),
-                    if (b['status'] == 'approved') link(ur ? 'ملازمت کا اشتہار دیں' : 'Post a job', () => _openForm('jobs')),
+                    if (b['status'] == 'approved') link(ur ? 'ملازمت کا اشتہار دیں' : 'Post a job', () => _openForm('jobs', {'business_id': b['id']})),
                   ],
                 ),
             ]),
@@ -509,6 +510,12 @@ class _AccountScreenState extends State<AccountScreen> {
                 actions: [
                   if (p['status'] == 'pending' || p['status'] == 'rejected')
                     link(p['status'] == 'rejected' ? fix : edit, () => _openForm('${p['page']}', p)),
+                  if (p['page'] == 'jobs' && (p['status'] == 'filled' || p['status'] == 'removed' || (p['status'] == 'approved' && StatusDot.expired(p))))
+                    link(ur ? 'دوبارہ پوسٹ کریں' : 'Post again', () => _openForm('jobs', {...p, 'status': 'copy'})),
+                  if (p['page'] == 'jobs' && p['status'] == 'approved' && !StatusDot.expired(p)) ...[
+                    link(ur ? 'بھرتی مکمل ہو گئی' : 'Mark as filled', () => _fill(p)),
+                    if ('${p['expires_at']}'.compareTo(isoDate(_lastDate())) < 0) link(ur ? 'تاریخ بڑھائیں' : 'Extend', () => _extend(p)),
+                  ],
                   if (p['status'] == 'approved' && !StatusDot.expired(p))
                     link(ur ? 'ہٹا دیں' : 'Take down', () => _takeDown(p), color: DisColors.danger),
                 ],
@@ -613,6 +620,32 @@ class _AccountScreenState extends State<AccountScreen> {
     await _then(() => widget.api.removePost('${p['page']}', p['id'] as int), ur ? 'ہٹا دیا گیا۔' : 'Removed.');
   }
 
+  Future<void> _fill(Map<String, dynamic> p) async {
+    final ur = widget.isUr;
+    if (!await _confirm(ur ? 'بھرتی مکمل ہو گئی؟ یہ ملازمت پھر نظر نہیں آئے گی۔' : 'Is this job filled? It will no longer be shown.', ur ? 'جی ہاں' : 'Yes, filled')) return;
+    await _then(() => widget.api.fillJob(p['id'] as int), ur ? 'بھرتی مکمل لکھ دی گئی۔' : 'Marked as filled.');
+  }
+
+  /// The latest last date the server accepts.
+  DateTime _lastDate() {
+    final now = DateTime.now();
+    return DateTime(now.year, now.month, now.day + 60);
+  }
+
+  Future<void> _extend(Map<String, dynamic> p) async {
+    final ur = widget.isUr;
+    final now = DateTime.parse('${p['expires_at']}');
+    final d = await showDatePicker(
+      context: context,
+      helpText: ur ? 'نئی آخری تاریخ' : 'New last date',
+      firstDate: DateTime(now.year, now.month, now.day + 1),
+      lastDate: _lastDate(),
+      initialDate: _lastDate(),
+    );
+    if (d == null) return;
+    await _then(() => widget.api.extendJob(p['id'] as int, isoDate(d)), ur ? 'آخری تاریخ بدل دی گئی ہے۔' : 'The last date is changed.');
+  }
+
   Future<void> _removeDonor() async {
     final ur = widget.isUr;
     if (!await _confirm(
@@ -636,7 +669,15 @@ class _AccountScreenState extends State<AccountScreen> {
       'donor' => _donorForm(ur),
       'claim' => _claimForm(ur, old!),
       'business' => old?['status'] == 'approved' ? _liveBusinessForm(ur, old!) : _businessForm(ur, old),
-      'jobs' => _jobForm(ur, old),
+      'jobs' => jobForm(
+          api: widget.api,
+          ur: ur,
+          shops: _list('listings').where((b) => b['status'] == 'approved').toList(),
+          old: old,
+          expiry: _expiry(old?['status'] == 'copy' ? null : old, 14),
+          until: (f) => _until(ur, f),
+          reason: _reason(old),
+        ),
       _ => _noticeForm(ur, old),
     };
     ScaffoldMessenger.of(context).clearSnackBars(); // it would cover the form's send button
@@ -850,40 +891,6 @@ class _AccountScreenState extends State<AccountScreen> {
       ? '${old['expires_at']}'
       : isoDate(DateTime.now().add(Duration(days: days)));
 
-  EntryForm _jobForm(bool ur, Map<String, dynamic>? old) => EntryForm(
-        title: old == null ? (ur ? 'ملازمت کا اشتہار دیں' : 'Post a job') : (ur ? 'ملازمت میں ترمیم' : 'Edit job'),
-        sendLabel: ur ? 'جائزے کے لیے بھیجیں' : 'Send for review',
-        isUr: ur,
-        reason: _reason(old),
-        initial: {
-          ..._initial(old, ['title', 'employer', 'area', 'description', 'contact']),
-          'expires_at': _expiry(old, 14),
-        },
-        parts: (f) => [
-          FormPart(
-            ur ? 'ملازمت' : 'The job',
-            help: ur ? 'فہرست میں لوگ سب سے پہلے یہی دیکھتے ہیں۔' : 'What people see first in the list.',
-            children: [
-              f.text('title', ur ? 'ملازمت کا عنوان' : 'Job title', min: 5, max: 150),
-              f.text('employer', ur ? 'ادارہ / دکان' : 'Employer / shop', max: 150),
-              f.text('area', ur ? 'علاقہ / محلہ' : 'Area / Mohalla', max: 100),
-              f.text('description', ur ? 'تفصیل (کام، اوقات، تنخواہ)' : 'Job details (duties, timing, salary)', min: 20, max: 3000, lines: 4),
-            ],
-          ),
-          FormPart(
-            ur ? 'درخواست' : 'Applying',
-            help: ur
-                ? 'ملازمت شائع ہونے کے بعد درخواست کا طریقہ سب کو نظر آتا ہے۔'
-                : 'Everyone can see how to apply once the job is live.',
-            children: [
-              f.text('contact', ur ? 'درخواست کا طریقہ (فون یا پتہ)' : 'How to apply (phone or address)', max: 150),
-              _until(ur, f),
-            ],
-          ),
-        ],
-        send: (v) => widget.api.sendPost('jobs', v, id: old?['id'] as int?),
-      );
-
   EntryForm _noticeForm(bool ur, Map<String, dynamic>? old) => EntryForm(
         title: old == null ? (ur ? 'اعلان کریں' : 'Post a notice') : (ur ? 'اعلان میں ترمیم' : 'Edit notice'),
         sendLabel: ur ? 'جائزے کے لیے بھیجیں' : 'Send for review',
@@ -901,7 +908,7 @@ class _AccountScreenState extends State<AccountScreen> {
             ],
           ),
         ],
-        send: (v) => widget.api.sendPost('notices', v, id: old?['id'] as int?),
+        send: (v) => widget.api.sendNotice(v, id: old?['id'] as int?),
       );
 }
 
@@ -918,6 +925,7 @@ class StatusDot extends StatelessWidget {
         'approved' when expired(row) => StatusDot(DisColors.slate400, ur ? 'مدت ختم' : 'Expired'),
         'approved' => StatusDot(DisColors.orb2, ur ? 'فعال' : 'Live'),
         'rejected' => StatusDot(DisColors.danger, ur ? 'قبول نہیں ہوا' : 'Not accepted'),
+        'filled' => StatusDot(DisColors.slate400, ur ? 'بھرتی مکمل' : 'Filled'),
         'removed' => StatusDot(DisColors.slate400, ur ? 'ہٹا دیا گیا' : 'Taken down'),
         _ => StatusDot(DisColors.amber, ur ? 'جائزے کا منتظر' : 'Waiting for review'),
       };
