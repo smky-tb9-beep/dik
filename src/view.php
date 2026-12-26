@@ -140,7 +140,7 @@ function layout_footer(): void
     <span><?= e(t('Directory data partly © OpenStreetMap contributors (ODbL) and Overture Maps Foundation (CDLA-Permissive-2.0).')) ?></span>
   </div>
 </footer>
-<button class="ask-fab" type="button" aria-haspopup="dialog" aria-controls="ask" aria-label="<?= e(t('Ask Lehar')) ?>"><span class="orb" aria-hidden="true"></span><span><?= e(t('Ask Lehar')) ?></span></button>
+<button class="ask-fab" type="button" aria-haspopup="dialog" aria-controls="ask" aria-label="<?= e(t('Ask Lehar')) ?>"><span class="orb" aria-hidden="true"></span><span class="ask-name"><?= e(t('Ask Lehar')) ?></span></button>
 <dialog id="ask" class="ask" aria-labelledby="ask-title" data-steps="<?= e(json_encode([t('Reading your question…'), t('Searching D.I. Khan data…'), t('Still working…')])) ?>" data-error="<?= e(t('Something went wrong. Please try again.')) ?>" data-fb-up="<?= e(t('Helpful')) ?>" data-fb-down="<?= e(t('Not helpful')) ?>" data-fb-thanks="<?= e(t('Thanks for the feedback!')) ?>">
   <div class="ask-head">
     <span class="orb" aria-hidden="true"></span>

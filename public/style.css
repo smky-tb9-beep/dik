@@ -363,7 +363,12 @@ html .hero-pause.hero-pause:hover{background:var(--surface);border-color:var(--b
 }
 
 /* ---------- Ask DIS chat ---------- */
-.ask-fab{position:fixed;inset-inline-end:var(--s5);inset-block-end:var(--s5);z-index:15;border-radius:999px;padding-inline:var(--s4) var(--s5);min-height:52px;box-shadow:0 6px 20px rgba(6,57,42,.28)}
+/* only the blob floats; its name slides out for 5 of every 24 seconds, and on hover or keyboard focus */
+.ask-fab,.ask-fab:hover{position:fixed;inset-inline-end:var(--s5);inset-block-end:var(--s5);z-index:15;padding:0;border:0;border-radius:50%;background:none}
+.ask-fab .ask-name{position:absolute;inset-inline-end:calc(100% + 10px);padding:6px 14px;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--ink);box-shadow:0 4px 14px rgba(16,24,40,.12);font-size:.875rem;white-space:nowrap;visibility:hidden;opacity:0;animation:ask-name 24s ease-in-out infinite}
+.ask-fab:hover .ask-name,.ask-fab:focus-visible .ask-name{animation:none;visibility:visible;opacity:1}
+@keyframes ask-name{0%,12%{visibility:hidden;opacity:0;translate:var(--slide,8px) 0}14%,33%{visibility:visible;opacity:1;translate:0 0}35%,100%{visibility:hidden;opacity:0;translate:var(--slide,8px) 0}}
+html[dir=rtl] .ask-fab{--slide:-8px}
 body{padding-block-end:var(--s7)}
 .ask{border:0;padding:0;margin:auto var(--s5) var(--s5) auto;width:min(460px,calc(100vw - 2*var(--s5)));height:min(700px,calc(100vh - 2*var(--s5)));overflow:hidden;border-radius:var(--r-lg);box-shadow:0 20px 50px rgba(16,24,40,.25);background:var(--surface);color:var(--ink)}
 html[dir=rtl] .ask{margin:auto auto var(--s5) var(--s5)}
@@ -376,7 +381,7 @@ html[dir=rtl] .ask{margin:auto auto var(--s5) var(--s5)}
 .ask-status[data-state="thinking"]::before{background:#fbbf24;box-shadow:0 0 10px #fbbf24;animation:orb-breathe .8s ease-in-out infinite}
 .ask-status[data-state="listening"]::before{background:#22d3ee;box-shadow:0 0 10px #22d3ee;animation:orb-breathe .7s ease-in-out infinite}
 .ask-status[data-state="speaking"]::before{background:#6ee7b7;box-shadow:0 0 10px #6ee7b7;animation:orb-breathe .9s ease-in-out infinite}
-.ask-head .orb,.ask-fab .orb{background-color:rgba(255,255,255,.9);box-shadow:0 0 0 2px rgba(255,255,255,.9)}
+.ask-head .orb{background-color:rgba(255,255,255,.9);box-shadow:0 0 0 2px rgba(255,255,255,.9)}
 .ask-head .orb{width:42px;height:42px}
 .ask-head > div{flex:1}
 .orb{position:relative;flex:none;display:inline-block;width:36px;height:36px;border-radius:50%;background:url(img/lehar.webp) center/100%}
@@ -384,7 +389,7 @@ html[dir=rtl] .ask{margin:auto auto var(--s5) var(--s5)}
 .orb.orb-lg{cursor:pointer}
 @keyframes orb-breathe{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
 .orb canvas{position:absolute;inset:0;width:100%;height:100%;border-radius:50%}
-.ask-fab .orb{width:36px;height:36px}
+.ask-fab .orb{width:64px;height:64px;background-color:color-mix(in srgb,var(--surface) 70%,transparent);box-shadow:0 6px 18px rgba(6,57,42,.28)}
 .ask-close{min-height:44px;width:44px;padding:0;border-radius:999px}
 .ask-head .ask-close{background:transparent;color:#fff;border-color:rgba(255,255,255,.25)}
 .ask-head .ask-close:hover{background:rgba(255,255,255,.1)}
@@ -450,9 +455,7 @@ html[dir=rtl] .ask{margin:auto auto var(--s5) var(--s5)}
 html[dir=rtl] .ask-form button .icon{transform:scaleX(-1)}
 @media (max-width:560px){
   .ask,html[dir=rtl] .ask{margin:0;width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;border-radius:0}
-  .ask-fab span:not(.orb){display:none}
-  .ask-fab{padding:0;width:56px;min-height:56px}
-  .ask-fab .orb{width:46px;height:46px}
+  .ask-fab .orb{width:58px;height:58px}
 }
 
 /* Numbers, phones, ranges marked dir=ltr stay in order inside RTL text, even as flex items */
@@ -493,7 +496,7 @@ html[dir=rtl] .shimmer{animation-direction:reverse}
 .ask-welcome .ask-hello{font-size:1.25rem;font-weight:600;margin:0}
 .ask-welcome .muted{margin:0;max-width:30ch;font-size:.875rem}
 .ask-welcome .ask-chips{justify-content:center}
-@media (prefers-reduced-motion:reduce){.shimmer,.msg,.msg.bot.typing p:first-of-type::after{animation:none}.shimmer{background:none;color:var(--ink-3)}}
+@media (prefers-reduced-motion:reduce){.ask-fab,html[dir=rtl] .ask-fab{--slide:0px}.shimmer,.msg,.msg.bot.typing p:first-of-type::after{animation:none}.shimmer{background:none;color:var(--ink-3)}}
 
 /* ---------- Home search suggestions ---------- */
 .suggest{position:absolute;inset-inline:0;inset-block-start:calc(100% + 4px);z-index:20;list-style:none;margin:0;padding:var(--s1);background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:0 10px 30px rgba(16,24,40,.18)}
@@ -504,8 +507,8 @@ html[dir=rtl] .shimmer{animation-direction:reverse}
 
 /* ---------- Chat polish & follow-up chips ---------- */
 .ask-head{background:linear-gradient(135deg,#06392a 0%,#0a543f 100%)}
-.ask-fab{transition:transform .16s ease,box-shadow .16s ease,background-color .15s}
-.ask-fab:hover{transform:translateY(-2px);box-shadow:0 10px 26px rgba(6,57,42,.36)}
+.ask-fab{transition:transform .16s ease}
+.ask-fab:hover{transform:translateY(-2px)}
 .a-followups .chip{min-height:36px;padding:var(--s1) var(--s3);font-size:.8125rem;transition:background-color .14s,border-color .14s,transform .14s}
 .a-followups .chip:hover{transform:translateY(-1px)}
 
