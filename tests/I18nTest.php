@@ -63,6 +63,7 @@ class I18nTest extends PHPUnit\Framework\TestCase
                 if (!isset($ur[$s])) $missing[] = basename($f) . ': ' . $s;
             }
         }
+        foreach (review_reasons_en() as $r) if (!isset($ur[$r])) $missing[] = "reason: $r";
         foreach (CATEGORIES as $label) if (!isset($ur[$label])) $missing[] = "category: $label";
         $this->assertSame([], array_values(array_unique($missing)));
     }

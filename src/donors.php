@@ -5,14 +5,14 @@ const BLOOD_GROUPS = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
 function donor_save(int $userId, array $d): void
 {
     $group = (string)($d['blood_group'] ?? '');
-    if (!in_array($group, BLOOD_GROUPS, true)) throw new InvalidArgumentException(t('Please choose your blood group.'));
+    if (!in_array($group, BLOOD_GROUPS, true)) throw new FieldException('blood_group', t('Please choose your blood group.'));
     $area = trim((string)($d['area'] ?? ''));
-    if ($area === '' || mb_strlen($area) > 100) throw new InvalidArgumentException(t('Please enter the area.'));
+    if ($area === '' || mb_strlen($area) > 100) throw new FieldException('area', t('Please enter the area.'));
     $phone = phone_clean((string)($d['phone'] ?? ''));
     $last = trim((string)($d['last_donated'] ?? ''));
     if ($last !== '') {
         $dt = DateTime::createFromFormat('!Y-m-d', $last);
-        if (!$dt || $dt->format('Y-m-d') !== $last || $last > date('Y-m-d')) throw new InvalidArgumentException(t('Last donation date cannot be in the future.'));
+        if (!$dt || $dt->format('Y-m-d') !== $last || $last > date('Y-m-d')) throw new FieldException('last_donated', t('Last donation date cannot be in the future.'));
     }
     $available = !empty($d['available']) ? 1 : 0;
     $old = donor_get($userId);

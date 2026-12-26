@@ -1,10 +1,10 @@
 <?php
 // The admin's decision on anything people send, and the reason they see on My account.
 
-/** Ready-made reasons, saved in English so each person reads them in their own language. */
-function review_reasons(): array
+/** Ready-made reasons, saved in English; t() shows each person their own language. Every one is also in lang/ur.php. */
+function review_reasons_en(): array
 {
-    return [t('The photo is not clear.'), t('The phone number is wrong.'), t('It is already listed.'), t('Important details are missing.'), t('This is not allowed here.')];
+    return ['The photo is not clear.', 'The phone number is wrong.', 'It is already listed.', 'Important details are missing.', 'This is not allowed here.'];
 }
 
 function review_reason(?string $reason): ?string

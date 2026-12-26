@@ -17,7 +17,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         flash(t('Thank you! We will check it.'));
         redirect('business.php?id=' . (int)$b['id']);
     } catch (InvalidArgumentException $e) {
-        $error = $e->getMessage();
+        $error = $e;
     }
 }
 $v = function (string $k): string { return e($_POST[$k] ?? ''); };
@@ -25,7 +25,7 @@ layout_header(t('Suggest a correction'), 'narrow');
 ?>
 <h1><?= e(t('Suggest a correction')) ?></h1>
 <p><?= e(t('For “{name}”. Fill in only what is wrong or missing. We check every suggestion before changing anything.', ['name' => $b['name']])) ?></p>
-<?php if ($error): ?><p class="error" role="alert"><?= e($error) ?></p><?php endif; ?>
+<?= form_error($error) ?>
 <form class="stack" method="post">
   <?= csrf_field() ?>
   <label><?= e(t('Phone')) ?> <?= phone_input($_POST['phone'] ?? '', false, $b['phone'] ?: '0300-1234567') ?></label>

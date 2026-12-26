@@ -6,7 +6,7 @@ function store_proof_photo(array $file, string $dir = PROOF_DIR): string
         throw new InvalidArgumentException(t('Photo is too large (max 5 MB).'));
     }
     if (($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK || empty($file['tmp_name'])) {
-        throw new InvalidArgumentException(t('Please attach a photo of your shop front or signboard.'));
+        throw new FieldException('proof', t('Please attach a photo of your shop front or signboard.'));
     }
     if ($file['size'] > 5 * 1024 * 1024) throw new InvalidArgumentException(t('Photo is too large (max 5 MB).'));
     $types = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp'];

@@ -191,18 +191,22 @@ function admin_waiting(): int
         + (SELECT COUNT(*) FROM suggestions WHERE status = 'pending')")->fetchColumn();
 }
 
-/** Tab row shown on every admin page. */
+/** Side menu of every admin page; it also opens the content column, which layout_footer() closes. */
 function admin_tabs(string $current): string
 {
-    $tabs = ['admin.php' => t('Review queue'), 'admin_manage.php' => t('Listings'), 'admin_posts.php' => t('Jobs & notices'), 'admin_mandi.php' => t('Mandi'),
-        'admin_assistant.php' => t('Assistant'), 'admin_donors.php' => t('Donors'), 'admin_categories.php' => t('Categories'), 'admin_prayer.php' => t('Prayer & calendar')];
+    $GLOBALS['__admin'] = true;
+    $groups = [t('Daily work') => ['admin.php' => [t('Review queue'), 'check'], 'admin_manage.php' => [t('Listings'), 'store'], 'admin_posts.php' => [t('Jobs & notices'), 'briefcase'], 'admin_donors.php' => [t('Donors'), 'droplet']],
+        t('Content') => ['admin_mandi.php' => [t('Mandi'), 'wheat'], 'admin_categories.php' => [t('Categories'), 'shopping-basket'], 'admin_prayer.php' => [t('Prayer & calendar'), 'moon-star'], 'admin_assistant.php' => [t('Assistant'), 'sparkles']]];
     $waiting = admin_waiting();
-    $html = '<nav class="admin-tabs" aria-label="' . e(t('Admin')) . '">';
-    foreach ($tabs as $href => $label) {
-        $html .= '<a href="' . $href . '"' . ($href === $current ? ' aria-current="page"' : '') . '>' . e($label)
-            . ($href === 'admin.php' && $waiting ? ' <span class="count">' . $waiting . '</span>' : '') . '</a>';
+    $html = '<nav class="side" aria-label="' . e(t('Admin')) . '">';
+    foreach ($groups as $name => $tabs) {
+        $html .= '<p>' . e($name) . '</p>';
+        foreach ($tabs as $href => [$label, $ic]) {
+            $html .= '<a href="' . $href . '"' . ($href === $current ? ' aria-current="page"' : '') . '>' . icon($ic) . e($label)
+                . ($href === 'admin.php' && $waiting ? '<span class="n">' . $waiting . '</span>' : '') . '</a>';
+        }
     }
-    return $html . '</nav>';
+    return $html . '</nav><div class="admin-body">';
 }
 
 /** The business fields shared by the add and edit pages. $v returns the escaped value of a field. */

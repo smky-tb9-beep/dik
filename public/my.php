@@ -1,73 +1,69 @@
 <?php
+// My account: roles, businesses, claims, jobs and notices, each with the result of its review.
 require __DIR__ . '/../src/app.php';
 $user = require_login();
-$error = null;
-$draft = []; // [listing id => description written by AI, not saved yet]
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    csrf_check();
-    try {
-        $id = (int)($_POST['id'] ?? 0);
-        if (($_POST['action'] ?? '') === 'describe') {
-            $own = array_column(listings_owned_by((int)$user['id']), null, 'id')[$id] ?? null;
-            if (!$own) throw new InvalidArgumentException(t('You can only edit your own business.'));
-            if (!rate_ok('describe', 'user:' . $user['id'], $_SERVER['REMOTE_ADDR'] ?? '', 5, 20)) throw new InvalidArgumentException(t('Please wait a while and try again.'));
-            $draft = [$id => ai_describe(array_intersect_key(hours_post($_POST), array_flip(['address', 'hours', 'description', 'facts'])) + $own)];
-        } else {
-        $post = hours_post($_POST);
-        if (isset($_POST['facts'])) listing_facts_update($id, (int)$user['id'], (string)$_POST['facts']);
-        listing_owner_update($id, (int)$user['id'], $post);
-        flash(t('Saved.'));
-        redirect('my.php');
-        }
-    } catch (InvalidArgumentException $e) {
-        $error = $e->getMessage();
-    }
+$uid = (int)$user['id'];
+$mine = listings_owned_by($uid);
+$claims = claims_open($uid);
+$donor = donor_get($uid);
+$posts = [];
+foreach (['jobs' => ['briefcase', 'blue', t('Job')], 'notices' => ['megaphone', 'amber', t('Notice')]] as $page => $look) {
+    foreach (posts_by_user($page, $uid) as $p) $posts[] = $p + ['page' => $page, 'look' => $look];
 }
-$mine = listings_owned_by((int)$user['id']);
+usort($posts, function ($a, $b) { return strcmp($b['created_at'], $a['created_at']); });
 $stats = listing_stats(array_column($mine, 'id'));
 $demand = $mine ? assistant_demand()['category'] : [];
-$statusLabel = ['pending' => t('Waiting for review'), 'approved' => t('Published'), 'rejected' => t('Not accepted')];
-layout_header(t('My businesses'), 'narrow');
+$count = array_count_values(array_column($mine, 'status'));
+$waiting = ($count['pending'] ?? 0) + count(array_filter($claims, function ($c) { return $c['status'] === 'pending'; }));
+$reason = function (array $row): string { return $row['status'] === 'rejected' && $row['reject_reason'] ? '<p class="reason">' . e(t('Reason:')) . ' <span dir="auto">' . e(t($row['reject_reason'])) . '</span></p>' : ''; };
+layout_header(t('My account'), 'mid');
 ?>
-<div class="edit-bar"><h1><?= e(t('My businesses')) ?></h1>
-  <?php if ($mine): ?><a class="btn secondary" href="add.php"><?= icon('plus') ?><?= e(t('Add business')) ?></a><?php endif; ?></div>
-<?php if ($error): ?><p class="error" role="alert"><?= e($error) ?></p><?php endif; ?>
-<?php if (!$mine): ?><p><?= e(t('You have no businesses yet.')) ?> <a href="add.php"><?= e(t('Add one')) ?></a> · <a href="directory.php"><?= e(t('Find yours in the directory and claim it')) ?></a></p><?php endif; ?>
-<?php foreach ($mine as $b):
-  $sent = (int)($_POST['id'] ?? 0) === (int)$b['id'] ? $_POST : []; // after an error or an AI draft: keep what was typed
-  $b = (isset($draft[$b['id']]) ? ['description' => $draft[$b['id']]] : []) + array_intersect_key($sent, array_flip(['phone', 'address', 'description', 'facts'])) + $b; ?>
-  <section class="card">
-    <div class="edit-bar biz-bar">
-      <span class="ic <?= category_class($b['category']) ?>"><?= category_icon($b['category']) ?></span>
-      <div><h2 dir="auto"><?= e($b['name']) ?></h2>
-        <span class="muted"><?= e(category_label($b['category'])) ?></span> <span class="tag<?= $b['status'] === 'approved' ? ' on' : '' ?>"><?= e($statusLabel[$b['status']]) ?></span></div>
-      <?php if ($b['status'] === 'approved'): ?><a class="btn secondary sm" href="business.php?id=<?= (int)$b['id'] ?>"><?= e(t('View public page')) ?></a><?php endif; ?>
-    </div>
-    <?php if ($b['status'] === 'approved'): $st = $stats[$b['id']]; ?>
-    <ul class="quality stats">
-      <li><?= e(t('Button taps this month')) ?><b><?= $st['now'][0] ?></b><small><?= e(t('Call, WhatsApp, Directions')) ?> · <?= e(t('Last month: {n}', ['n' => $st['last'][0]])) ?></small></li>
-      <li><?= e(t('Shown by Lehar this month')) ?><b><?= $st['now'][1] ?></b><small><?= e(t('Last month: {n}', ['n' => $st['last'][1]])) ?></small></li>
-      <li><?= e(t('Questions about {category}', ['category' => category_label($b['category'])])) ?><b><?= (int)($demand[$b['category']] ?? 0) ?></b><small><?= e(t('Asked to Lehar in the last 30 days')) ?></small></li>
-    </ul>
+<header class="me"><span class="avatar xl" aria-hidden="true"><?= e(initials($user['name'])) ?></span>
+  <div><h1 dir="auto"><?= e($user['name']) ?></h1><p><bdi><?= e($user['area']) ?></bdi><?php if ($user['phone']): ?> · <span dir="ltr"><?= e($user['phone']) ?></span><?php endif; ?></p></div>
+  <a class="btn secondary" href="account.php"><?= e(t('Edit details')) ?></a></header>
+<?php if (!$user['phone']): ?><p class="claim"><?= e(t('Add your phone number first. Only our team sees it, to check what you send.')) ?> <a href="account.php"><?= e(t('Add phone number')) ?></a></p><?php endif; ?>
+<div class="acc">
+<div>
+  <h2 class="lab"><?= e(t('My businesses')) ?> <a href="add.php"><?= e(t('Add business')) ?></a></h2>
+  <?php if (!$mine && !$claims): ?><div class="empty"><?= icon('store') ?><p><?= e(t('You have no businesses yet.')) ?></p><a class="btn secondary" href="directory.php"><?= e(t('Find yours in the directory and claim it')) ?></a></div><?php endif; ?>
+  <?php foreach ($mine as $b): $live = $b['status'] === 'approved'; ?>
+  <article class="biz">
+    <header><span class="ic <?= category_class($b['category']) ?>"><?= category_icon($b['category']) ?></span><div><h3 dir="auto"><?= e($b['name']) ?></h3><small><?= e(category_label($b['category'])) ?></small></div><?= status_own($b) ?></header>
+    <?= $reason($b) ?>
+    <?php if ($live): $st = $stats[$b['id']]; ?>
+    <dl class="nums">
+      <div><dt><?= e(t('Button taps this month')) ?></dt><dd><?= $st['now'][0] ?><small><?= e(t('Last month: {n}', ['n' => $st['last'][0]])) ?></small></dd></div>
+      <div><dt><?= e(t('Shown by Lehar this month')) ?></dt><dd><?= $st['now'][1] ?><small><?= e(t('Last month: {n}', ['n' => $st['last'][1]])) ?></small></dd></div>
+      <div><dt><?= e(t('Questions about {category}', ['category' => category_label($b['category'])])) ?></dt><dd><?= (int)($demand[$b['category']] ?? 0) ?><small><?= e(t('Last 30 days')) ?></small></dd></div>
+    </dl>
     <?php endif; ?>
-    <details<?= count($mine) === 1 || $sent ? ' open' : '' ?>><summary><?= e(t('Business details')) ?></summary>
-    <form class="fields" method="post">
-      <?= csrf_field() ?>
-      <input type="hidden" name="id" value="<?= (int)$b['id'] ?>">
-      <label><?= e(t('Phone')) ?> <?= phone_input($b['phone']) ?></label>
-      <label><?= e(t('Address')) ?> <input name="address" maxlength="255" value="<?= e($b['address']) ?>"></label>
-      <?= hours_fields($b['hours'], $sent) ?>
-      <label class="full"><?= e(t('Description')) ?> <textarea name="description" placeholder="<?= e(t('For a doctor, write the specialty: heart, skin, child…')) ?>" maxlength="2000" rows="6" dir="auto"><?= e($b['description']) ?></textarea></label>
-      <?php if (isset($draft[$b['id']])): ?><p class="flash full" role="status"><?= e(t('Lehar wrote this. Check that every word is true, change what you like, then save.')) ?></p><?php endif; ?>
-      <?php if (AI_TOKEN !== ''): ?><div class="full"><button class="secondary sm" name="action" value="describe" formnovalidate><?= icon('sparkles') ?><?= e(t('Write the description with AI')) ?></button></div><?php endif; ?>
-      <?php if (paid_active($b['lehar_until'])): ?>
-      <label class="full"><?= e(t('Details for Lehar')) ?> <textarea name="facts" dir="auto" maxlength="3000" rows="6" placeholder="<?= e(t('Prices, menu, fees, delivery, timings… one per line')) ?>"><?= e($b['facts']) ?></textarea></label>
-      <p class="muted full"><?= e(t('Lehar answers customers from these details until {date}. Everyone can see them, so write only what is public and correct.', ['date' => fmt_date($b['lehar_until'])])) ?></p>
-      <?php endif; ?>
-      <div class="full"><button><?= e(t('Save changes')) ?></button></div>
-    </form>
-    </details>
-  </section>
-<?php endforeach; ?>
-<p class="muted"><a href="account_delete.php"><?= e(t('Delete my account')) ?></a></p>
+    <footer><a class="btn sm" href="business_edit.php?id=<?= (int)$b['id'] ?>"><?= e($b['status'] === 'rejected' ? t('Fix and resend') : t('Edit business')) ?></a>
+      <?php if ($live): ?><a class="btn secondary sm" href="business.php?id=<?= (int)$b['id'] ?>"><?= e(t('View public page')) ?></a><a class="btn secondary sm" href="jobs.php#post"><?= e(t('Post a job')) ?></a><?php endif; ?></footer>
+  </article>
+  <?php endforeach; ?>
+  <?php if ($claims): ?><h2 class="lab"><?= e(t('My claims')) ?></h2><div class="sheet"><?php foreach ($claims as $c): ?>
+    <div class="line"><span class="ic <?= category_class($c['category']) ?>"><?= category_icon($c['category']) ?></span><div><b dir="auto"><?= e($c['business_name']) ?></b>
+      <?php if ($c['status'] === 'rejected' && $c['owner_id'] !== null): ?><p class="reason"><?= e(t('This business already has an owner.')) ?></p>
+      <?php elseif ($c['status'] === 'rejected'): ?><?= $reason($c) ?><p class="reason"><a href="claim.php?id=<?= (int)$c['business_id'] ?>"><?= e(t('Fix and resend')) ?></a></p><?php endif; ?></div><?= status_own($c) ?></div>
+  <?php endforeach; ?></div><?php endif; ?>
+
+  <h2 class="lab"><?= e(t('My jobs and notices')) ?></h2>
+  <?php if (!$posts): ?><div class="empty"><?= icon('megaphone') ?><p><?= e(t('Nothing posted yet.')) ?></p><a class="btn secondary" href="jobs.php#post"><?= e(t('Post a job')) ?></a> <a class="btn secondary" href="notices.php#post"><?= e(t('Post a notice')) ?></a></div>
+  <?php else: ?><div class="sheet"><?php foreach ($posts as $p): $open = in_array($p['status'], ['pending', 'rejected'], true); ?>
+    <div class="line"><span class="ic <?= $p['look'][1] ?>"><?= icon($p['look'][0]) ?></span><div><b dir="auto"><?= e($p['title']) ?></b><small><?= e($p['look'][2]) ?> · <?= e(t('Show until')) ?> <?= e(fmt_date($p['expires_at'])) ?></small><?= $reason($p) ?>
+      <?php if ($open): ?><p class="reason"><a href="<?= $p['page'] ?>.php?edit=<?= (int)$p['id'] ?>#post"><?= e($p['status'] === 'rejected' ? t('Fix and resend') : t('Edit')) ?></a></p>
+      <?php elseif ($p['status'] === 'approved' && $p['expires_at'] >= date('Y-m-d')): ?><form method="post" action="<?= $p['page'] ?>.php" class="inline"><?= csrf_field() ?><input type="hidden" name="action" value="remove"><input type="hidden" name="id" value="<?= (int)$p['id'] ?>"><button class="secondary sm"><?= e(t('Take down')) ?></button></form><?php endif; ?></div><?= status_own($p) ?></div>
+  <?php endforeach; ?></div><?php endif; ?>
+</div>
+<aside>
+  <h2 class="lab"><?= e(t('My roles')) ?></h2>
+  <div class="sheet">
+    <div class="line"><?= icon('store') ?><div><b><?= e(t('Business owner')) ?></b><small><?= e(!empty($count['approved']) ? t('Approved shops: {n}', ['n' => $count['approved']]) : t('Each shop needs our approval')) ?></small></div>
+      <?= !empty($count['approved']) ? status_dot('on', t('Approved')) : ($waiting ? status_dot('wait', t('Waiting for review')) : '<a class="act" href="add.php">' . e(t('Add business')) . '</a>') ?></div>
+    <div class="line"><?= icon('droplet') ?><div><b><?= e(t('Blood donor')) ?></b><small><?= $donor ? '<span dir="ltr">' . e($donor['blood_group']) . '</span> · <a href="donors.php#join">' . e($donor['status'] === 'rejected' ? t('Fix and resend') : t('Edit')) . '</a>' : e(t('Our team checks every donor')) ?></small><?= $donor ? $reason($donor) : '' ?></div>
+      <?= !$donor ? '<a class="act" href="donors.php#join">' . e(t('Become a donor')) . '</a>' : ($donor['hidden'] ? status_dot('off', t('Hidden by our team')) : ($donor['status'] === 'approved' ? status_dot('on', t('Approved')) : status_own($donor))) ?></div>
+    <div class="line"><?= icon('briefcase') ?><div><b><?= e(t('Hiring')) ?></b><small><?= e(t('Our team checks every job')) ?></small></div><a class="act" href="jobs.php#post"><?= e(t('Post a job')) ?></a></div>
+  </div>
+</aside>
+</div>
 <?php layout_footer();

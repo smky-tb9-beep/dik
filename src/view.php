@@ -36,7 +36,7 @@ function nav_link(string $href, string $label, string $icon = ''): string
     return '<a href="' . e($href) . '"' . $current . '>' . ($icon ? icon($icon) : '') . e($label) . '</a>';
 }
 
-/** $layout: 'page' (centered content), 'narrow' (forms), 'none' (page draws its own sections, e.g. home). */
+/** $layout: 'page' (centered content), 'mid' (cards, sectioned forms), 'narrow' (reading, short forms), 'none' (page draws its own sections, e.g. home). */
 function layout_header(string $title, string $layout = 'page'): void
 {
     $GLOBALS['__layout'] = $layout;
@@ -79,7 +79,7 @@ function layout_header(string $title, string $layout = 'page'): void
       <button type="button" class="theme-toggle plain" aria-label="<?= e(t('Toggle dark mode')) ?>" title="<?= e(t('Toggle dark mode')) ?>"><?= icon('moon', 'i-moon') ?><?= icon('sun', 'i-sun') ?></button>
       <?= $langLink ?>
       <?php if ($user): ?>
-        <a class="plain hide-sm" href="my.php"><?= icon('user') ?><?= e(t('My businesses')) ?></a>
+        <a class="plain hide-sm" href="my.php"><?= icon('user') ?><?= e(t('My account')) ?></a>
         <?php if ($user['is_admin']): ?><a class="plain hide-sm" href="admin.php"><?= e(t('Admin')) ?></a><?php endif; ?>
         <form method="post" action="logout.php" class="inline hide-sm"><?= csrf_field() ?><button class="link plain"><?= e(t('Log out')) ?></button></form>
       <?php else: ?>
@@ -95,7 +95,7 @@ function layout_header(string $title, string $layout = 'page'): void
         <a href="add.php"><?= icon('plus') ?><?= e(t('Add business')) ?></a>
         <a href="index.php#app"><?= icon('smartphone') ?><?= e(t('Download app')) ?></a>
         <?php if ($user): ?>
-          <a href="my.php"><?= icon('user') ?><?= e(t('My businesses')) ?></a>
+          <a href="my.php"><?= icon('user') ?><?= e(t('My account')) ?></a>
           <?php if ($user['is_admin']): ?><a href="admin.php"><?= icon('check') ?><?= e(t('Admin')) ?></a><?php endif; ?>
           <form method="post" action="logout.php" class="inline"><?= csrf_field() ?><button class="link"><?= icon('log-in') ?><?= e(t('Log out')) ?></button></form>
         <?php else: ?>
@@ -109,7 +109,7 @@ function layout_header(string $title, string $layout = 'page'): void
 <?php if ($layout === 'none'): ?>
 <?php if ($msg): ?><div class="flash-wrap"><p class="flash" role="status"><?= e($msg) ?></p></div><?php endif; ?>
 <?php else: ?>
-<div class="page<?= $layout === 'narrow' ? ' narrow' : '' ?>">
+<div class="page<?= $layout === 'page' ? '' : ' ' . $layout ?>">
 <?php if ($msg): ?><p class="flash" role="status"><?= e($msg) ?></p><?php endif; ?>
 <?php endif; ?>
 <?php
@@ -118,7 +118,8 @@ function layout_header(string $title, string $layout = 'page'): void
 function layout_footer(): void
 {
     $layout = $GLOBALS['__layout'] ?? 'page';
-    ?><?= $layout === 'none' ? '' : '</div>' ?>
+    $admin = !empty($GLOBALS['__admin']); // admin_tabs() opened the content column; Lehar's button would cover the row buttons there
+    ?><?= $admin ? '</div>' : '' ?><?= $layout === 'none' ? '' : '</div>' ?>
 </main>
 <footer class="site-footer">
   <div class="wrap foot">
@@ -140,6 +141,8 @@ function layout_footer(): void
     <span><?= e(t('Directory data partly © OpenStreetMap contributors (ODbL) and Overture Maps Foundation (CDLA-Permissive-2.0).')) ?></span>
   </div>
 </footer>
+<script src="<?= e(asset('forms.js')) ?>" defer></script>
+<?php if (!$admin): ?>
 <button class="ask-fab" type="button" aria-haspopup="dialog" aria-controls="ask" aria-label="<?= e(t('Ask Lehar')) ?>"><span class="orb" aria-hidden="true"></span><span class="ask-name"><?= e(t('Ask Lehar')) ?></span></button>
 <dialog id="ask" class="ask" aria-labelledby="ask-title" data-steps="<?= e(json_encode([t('Reading your question…'), t('Searching D.I. Khan data…'), t('Still working…')])) ?>" data-error="<?= e(t('Something went wrong. Please try again.')) ?>" data-fb-up="<?= e(t('Helpful')) ?>" data-fb-down="<?= e(t('Not helpful')) ?>" data-fb-thanks="<?= e(t('Thanks for the feedback!')) ?>">
   <div class="ask-head">
@@ -170,6 +173,7 @@ function layout_footer(): void
 <script src="<?= e(asset('orb.js')) ?>" defer></script>
 <script src="<?= e(asset('feedback.js')) ?>" defer></script>
 <?php if (AI_TOKEN !== ''): ?><template id="speak-icon"><?= icon('volume-2') ?></template><script src="<?= e(asset('voice.js')) ?>" defer></script><?php endif; ?>
+<?php endif; ?>
 <script>if('serviceWorker'in navigator){navigator.serviceWorker.register('sw.js').catch(function(){});}
 (function(){var b=document.querySelector('.theme-toggle');if(!b)return;b.addEventListener('click',function(){var d=document.documentElement;var dark=d.dataset.theme==='dark';if(dark){delete d.dataset.theme;try{localStorage.setItem('dis-theme','light');}catch(e){}}else{d.dataset.theme='dark';try{localStorage.setItem('dis-theme','dark');}catch(e){}}});})();</script>
 </body>

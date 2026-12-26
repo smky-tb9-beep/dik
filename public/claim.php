@@ -1,6 +1,7 @@
 <?php
 require __DIR__ . '/../src/app.php';
 $user = require_login();
+require_phone($user);
 $b = listing_get((int)($_GET['id'] ?? 0));
 if (!$b) {
     http_response_code(404);
@@ -14,7 +15,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         flash(t('Your claim was sent. We will review it and contact you.'));
         redirect('claim.php?id=' . (int)$b['id']);
     } catch (InvalidArgumentException $e) {
-        $error = $e->getMessage();
+        $error = $e;
     }
 }
 $existing = claim_for_user((int)$b['id'], (int)$user['id']);
@@ -28,9 +29,9 @@ layout_header(t('Claim {name}', ['name' => $b['name']]), 'narrow');
 <?php elseif ($b['owner_id'] !== null): ?>
   <p><?= e(t('This business already has an owner.')) ?></p>
 <?php else: ?>
-  <?php if ($existing): ?><p class="error"><?= e(t('Your earlier claim was not accepted. You can send a new one with more detail.')) ?></p><?php endif; ?>
-  <?php if ($error): ?><p class="error" role="alert"><?= e($error) ?></p><?php endif; ?>
-  <form class="stack" method="post">
+  <?php if ($existing): ?><p class="error"><?= e(t('Your earlier claim was not accepted. You can send a new one with more detail.')) ?><?= $existing['reject_reason'] ? ' ' . e(t($existing['reject_reason'])) : '' ?></p><?php endif; ?>
+  <?= form_error($error) ?>
+  <form class="stack panel" method="post">
     <?= csrf_field() ?>
     <label><?= e(t('How can we verify it is yours? (e.g. since when you run it, a landmark nearby, your shop phone number)')) ?>
       <textarea name="note" required minlength="20" maxlength="2000" rows="4"><?= e($_POST['note'] ?? '') ?></textarea>

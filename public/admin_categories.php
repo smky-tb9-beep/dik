@@ -36,7 +36,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             redirect('admin_categories.php');
         }
     } catch (InvalidArgumentException $e) {
-        $error = $e->getMessage();
+        $error = $e;
         if ($action === 'update') $editSlug = (string)($_POST['slug'] ?? '');
     }
 }
@@ -50,7 +50,7 @@ layout_header(t('Categories'));
 echo admin_tabs('admin_categories.php');
 ?>
 <h1><?= e(t('Categories')) ?> <span class="muted">(<?= count($cats) ?>)</span></h1>
-<?php if ($error): ?><p class="error" role="alert"><?= e($error) ?></p><?php endif; ?>
+<?= form_error($error) ?>
 
 <?php if ($editing): ?>
 <section class="panel" id="edit" style="margin-bottom:var(--s5)">

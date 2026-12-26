@@ -25,7 +25,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 redirect('admin_posts.php');
         }
     } catch (InvalidArgumentException $e) {
-        $error = $e->getMessage();
+        $error = $e;
         [$editType, $editId] = [$type, $id];
     }
 }
@@ -35,9 +35,8 @@ $post = function (string $action, string $type, int $id, string $label): string 
         . '<button class="secondary sm">' . e($label) . '</button></form>';
 };
 $statusLabel = function (array $p): string {
-    if ($p['status'] === 'pending') return t('Waiting for review');
-    if ($p['status'] === 'rejected') return t('Taken down');
-    return $p['expires_at'] < date('Y-m-d') ? t('Expired') : t('Live');
+    if ($p['status'] === 'rejected') return status_dot('no', t('Not accepted'));
+    return $p['status'] === 'removed' ? status_dot('off', t('Taken down by the poster')) : status_own($p);
 };
 layout_header(t('Jobs & notices'));
 echo admin_tabs('admin_posts.php');
@@ -56,8 +55,8 @@ if ($editId && in_array($editType, ['job', 'notice'], true)) {
     ?>
 <h1><?= e($editType === 'job' ? t('Edit job') : t('Edit notice')) ?></h1>
 <p><a href="admin_posts.php"><?= e(t('Back to jobs & notices')) ?></a></p>
-<?php if ($error): ?><p class="error" role="alert"><?= e($error) ?></p><?php endif; ?>
-<form class="stack" method="post">
+<?= form_error($error) ?>
+<form class="stack panel" method="post">
   <?= csrf_field() ?>
   <input type="hidden" name="action" value="save"><input type="hidden" name="type" value="<?= e($editType) ?>"><input type="hidden" name="id" value="<?= (int)$p['id'] ?>">
   <label><?= e(t('Title')) ?> <input name="title" required maxlength="150" dir="auto" value="<?= $v('title') ?>"></label>
@@ -80,21 +79,21 @@ if ($editId && in_array($editType, ['job', 'notice'], true)) {
 }
 ?>
 <h1><?= e(t('Jobs & notices')) ?></h1>
-<?php if ($error): ?><p class="error" role="alert"><?= e($error) ?></p><?php endif; ?>
+<?= form_error($error) ?>
 <?php foreach (['job' => [t('Jobs'), admin_posts('jobs')], 'notice' => [t('Notices'), admin_posts('notices')]] as $type => [$heading, $rows]): ?>
 <h2><?= e($heading) ?> <span class="muted">(<?= count($rows) ?>)</span></h2>
 <?php if (!$rows): ?><p class="muted"><?= e(t('None yet.')) ?></p><?php else: ?>
-<div class="table-wrap"><table class="queue">
+<div class="table-wrap"><table class="queue stackable">
   <tr><th><?= e(t('Title')) ?></th><th><?= e(t('Posted by')) ?></th><th><?= e(t('Status')) ?></th><th><?= e(t('Show until')) ?></th><th></th></tr>
   <?php foreach ($rows as $p): ?>
   <tr>
-    <td dir="auto"><?= e($p['title']) ?><?php if (paid_active($p['promoted_until'])): ?><br><span class="tag"><?= e(t('Sponsored')) ?> · <?= e(fmt_date($p['promoted_until'])) ?></span><?php endif; ?></td>
+    <td dir="auto"><b><?= e($p['title']) ?></b><?php if (paid_active($p['promoted_until'])): ?><br><span class="tag"><?= e(t('Sponsored')) ?> · <?= e(fmt_date($p['promoted_until'])) ?></span><?php endif; ?></td>
     <td dir="auto"><?= e($p['user_name']) ?></td>
-    <td><?= e($statusLabel($p)) ?></td>
+    <td><?= $statusLabel($p) ?><?php if ($p['reject_reason']): ?><br><small class="muted" dir="auto"><?= e(t($p['reject_reason'])) ?></small><?php endif; ?></td>
     <td><?= e(fmt_date($p['expires_at'])) ?></td>
     <td class="actions">
       <a class="btn secondary sm" href="admin_posts.php?edit=<?= $type ?>:<?= (int)$p['id'] ?>"><?= e(t('Edit')) ?></a>
-      <?= $p['status'] === 'rejected' ? $post('restore', $type, (int)$p['id'], t('Restore')) : $post('hide', $type, (int)$p['id'], t('Take down')) ?>
+      <?= $p['status'] === 'removed' ? '' : ($p['status'] === 'rejected' ? $post('restore', $type, (int)$p['id'], t('Restore')) : $post('hide', $type, (int)$p['id'], t('Take down'))) ?>
     </td>
   </tr>
   <?php endforeach; ?>

@@ -138,13 +138,13 @@ function listing_clean(array $d, array $keys): array
         $v = isset($d[$k]) ? trim((string)$d[$k]) : '';
         switch ($k) {
             case 'name':
-                if ($v === '' || mb_strlen($v) > 200) throw new InvalidArgumentException(t('Please enter the business name.'));
+                if ($v === '' || mb_strlen($v) > 200) throw new FieldException('name', t('Please enter the business name.'));
                 break;
             case 'category':
-                if (!category_exists($v)) throw new InvalidArgumentException(t('Please choose a category.'));
+                if (!category_exists($v)) throw new FieldException('category', t('Please choose a category.'));
                 break;
             case 'area':
-                if ($v === '' || mb_strlen($v) > 100) throw new InvalidArgumentException(t('Please enter the area.'));
+                if ($v === '' || mb_strlen($v) > 100) throw new FieldException('area', t('Please enter the area.'));
                 break;
             case 'phone':
                 $v = phone_clean($v);
@@ -218,7 +218,7 @@ function listing_resend(int $id, int $userId, array $data, array $file = []): vo
     $c['phone_norm'] = normalize_phone($c['phone']);
     $dup = db()->prepare("SELECT 1 FROM businesses WHERE phone_norm = ? AND id <> ? AND status <> 'rejected'");
     $dup->execute([$c['phone_norm'], $id]);
-    if ($dup->fetch()) throw new InvalidArgumentException(t('This phone number is already listed.'));
+    if ($dup->fetch()) throw new FieldException('phone', t('This phone number is already listed.'));
     $photo = ($file['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE ? null : store_proof_photo($file);
     if ($photo) $c['proof_photo'] = $photo;
     try {

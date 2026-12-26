@@ -30,6 +30,11 @@ class HttpGuardTest extends PHPUnit\Framework\TestCase
         $this->assertSame(200, $this->status('public/login.php'));
     }
 
+    public function test_account_pages_send_guests_to_login(): void
+    {
+        foreach (['my.php', 'account.php', 'business_edit.php?id=1', 'add.php', 'claim.php?id=1'] as $p) $this->assertSame(302, $this->status("public/$p"), $p);
+    }
+
     public function test_cli_scripts_refuse_web_sapi(): void
     {
         foreach (['bin/import_osm.php', 'bin/make_admin.php', 'tests/bootstrap.php'] as $f) {

@@ -16,7 +16,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             flash(t('Your account and its data have been deleted.'));
             redirect('index.php');
         } catch (InvalidArgumentException $e) {
-            $error = $e->getMessage();
+            $error = $e;
         }
     }
 }
@@ -24,10 +24,10 @@ layout_header(t('Delete account'), 'narrow');
 ?>
 <div class="panel auth">
 <h1><?= e(t('Delete account')) ?></h1>
-<?php if ($error): ?><p class="error" role="alert"><?= e($error) ?></p><?php endif; ?>
+<?= form_error($error) ?>
 <p><?= e(t('This deletes, at once and for good:')) ?></p>
 <ul>
-  <li><?= e(t('your name, email, area and password')) ?></li>
+  <li><?= e(t('your name, email, phone, area and password')) ?></li>
   <li><?= e(t('your blood donor details')) ?></li>
   <li><?= e(t('your jobs, notices and business claims')) ?></li>
   <li><?= e(t('businesses you added, with their photos')) ?></li>

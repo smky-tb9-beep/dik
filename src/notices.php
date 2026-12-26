@@ -11,10 +11,10 @@ function notice_clean(string $title, string $body, string $expiresAt): array
 {
     $title = trim($title);
     $body = trim($body);
-    if (mb_strlen($title) < 5 || mb_strlen($title) > 150) throw new InvalidArgumentException(t('Title must be 5–150 characters.'));
-    if (mb_strlen($body) < 10 || mb_strlen($body) > 2000) throw new InvalidArgumentException(t('Notice text must be 10–2000 characters.'));
+    if (mb_strlen($title) < 5 || mb_strlen($title) > 150) throw new FieldException('title', t('Title must be 5–150 characters.'));
+    if (mb_strlen($body) < 10 || mb_strlen($body) > 2000) throw new FieldException('body', t('Notice text must be 10–2000 characters.'));
     if (!expiry_ok($expiresAt)) {
-        throw new InvalidArgumentException(t('Choose an end date between today and 60 days from now.'));
+        throw new FieldException('expires_at', t('Choose an end date between today and 60 days from now.'));
     }
     return ['title' => $title, 'body' => $body, 'expires_at' => $expiresAt];
 }

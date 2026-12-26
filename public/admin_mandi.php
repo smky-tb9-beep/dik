@@ -14,7 +14,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         flash(t('Rates saved.'));
         redirect('admin_mandi.php?date=' . urlencode($date));
     } catch (InvalidArgumentException $e) {
-        $error = $e->getMessage();
+        $error = $e;
     }
 }
 // prefill: that day's rates if any, otherwise the latest day's, so only changes need typing
@@ -27,7 +27,7 @@ echo admin_tabs('admin_mandi.php');
 ?>
 <h1><?= e(t('Enter mandi rates')) ?></h1>
 <p><a href="mandi.php"><?= e(t('View public page')) ?></a></p>
-<?php if ($error): ?><p class="error" role="alert"><?= e($error) ?></p><?php endif; ?>
+<?= form_error($error) ?>
 <?php if (!$rows && $source): ?><p class="muted"><?= e(t('Filled in from the last saved day. Change what is different and save.')) ?></p><?php endif; ?>
 <form method="post">
   <?= csrf_field() ?>

@@ -4,7 +4,7 @@ require __DIR__ . '/../src/app.php';
 $policy = [
     'en' => [
         ['What you give us', [
-            'Account: your name, email, area and password. The password is stored only as a one-way hash, so we cannot read it.',
+            'Account: your name, email, area, phone number, what you ticked at sign-up, and password. This phone number is seen only by you and our admins. The password is stored only as a one-way hash, so we cannot read it.',
             'Blood donor details: your name, blood group, area and last donation date are shown to everyone. Your phone number is shown only to logged-in members.',
             'Businesses, jobs and notices: once approved, what you write, including contact details, is public. A notice also shows your name.',
             'Business photo proof and claim notes: seen only by our admins.',
@@ -33,7 +33,7 @@ $policy = [
     ],
     'ur' => [
         ['آپ ہمیں کیا دیتے ہیں', [
-            'اکاؤنٹ: آپ کا نام، ای میل، علاقہ اور پاس ورڈ۔ پاس ورڈ صرف ناقابلِ واپسی کوڈ کی صورت میں محفوظ ہوتا ہے، ہم اسے پڑھ نہیں سکتے۔',
+            'اکاؤنٹ: آپ کا نام، ای میل، علاقہ، فون نمبر، اکاؤنٹ بناتے وقت آپ کا انتخاب، اور پاس ورڈ۔ یہ فون نمبر صرف آپ اور ہمارے ایڈمن دیکھ سکتے ہیں۔ پاس ورڈ صرف ناقابلِ واپسی کوڈ کی صورت میں محفوظ ہوتا ہے، ہم اسے پڑھ نہیں سکتے۔',
             'خون کے عطیہ دہندہ کی تفصیلات: آپ کا نام، بلڈ گروپ، علاقہ اور آخری عطیے کی تاریخ سب کو نظر آتی ہے۔ آپ کا فون نمبر صرف لاگ ان ارکان کو نظر آتا ہے۔',
             'کاروبار، ملازمتیں اور اعلانات: منظوری کے بعد آپ کی لکھی ہوئی معلومات، رابطہ نمبر سمیت، سب کو نظر آتی ہیں۔ اعلان کے ساتھ آپ کا نام بھی نظر آتا ہے۔',
             'کاروبار کی تصویری تصدیق اور دعوے کی تفصیل: صرف ہمارے ایڈمن دیکھتے ہیں۔',
@@ -64,7 +64,7 @@ $policy = [
 layout_header(t('Privacy policy'), 'narrow');
 ?>
 <h1><?= e(t('Privacy policy')) ?></h1>
-<p class="muted"><?= e(t('Last updated {date}', ['date' => fmt_date('2026-12-25')])) ?></p>
+<p class="muted"><?= e(t('Last updated {date}', ['date' => fmt_date('2026-12-26')])) ?></p>
 <?php foreach ($policy[lang()] as [$heading, $items]): ?>
 <h2 class="section"><?= e($heading) ?></h2>
 <ul><?php foreach ($items as $i): ?><li><?= e($i) ?></li><?php endforeach; ?></ul>

@@ -9,10 +9,10 @@ function job_clean(array $d): array
     foreach ($rules as $k => [$min, $max, $msg]) {
         $f[$k] = trim((string)($d[$k] ?? ''));
         $len = mb_strlen($f[$k]);
-        if ($len < $min || $len > $max) throw new InvalidArgumentException($msg);
+        if ($len < $min || $len > $max) throw new FieldException($k, $msg);
     }
     $f['expires_at'] = (string)($d['expires_at'] ?? '');
-    if (!expiry_ok($f['expires_at'])) throw new InvalidArgumentException(t('Choose an end date between today and 60 days from now.'));
+    if (!expiry_ok($f['expires_at'])) throw new FieldException('expires_at', t('Choose an end date between today and 60 days from now.'));
     return $f;
 }
 

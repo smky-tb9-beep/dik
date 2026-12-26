@@ -21,7 +21,7 @@ function phone_format(?string $raw): ?string
 function phone_clean(string $raw): string
 {
     $phone = phone_format($raw);
-    if ($phone === null) throw new InvalidArgumentException(t('Please enter a valid phone number, like 0300-1234567 or 0966-123456.'));
+    if ($phone === null) throw new FieldException('phone', t('Please enter a valid phone number, like 0300-1234567 or 0966-123456.'));
     return $phone;
 }
 

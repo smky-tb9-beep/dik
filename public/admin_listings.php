@@ -17,7 +17,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             redirect(isset($_POST['another']) ? 'admin_listings.php' : 'admin_manage.php?edit=' . $id);
         }
     } catch (InvalidArgumentException $e) {
-        $error = $e->getMessage();
+        $error = $e;
     }
 }
 $v = function (string $k): string { return ($_POST['action'] ?? '') === 'one' ? e($_POST[$k] ?? '') : ''; };
@@ -26,7 +26,7 @@ echo admin_tabs('admin_manage.php');
 ?>
 <p class="crumb"><a href="admin_manage.php"><?= e(t('Back to listings')) ?></a></p>
 <h1><?= e(t('Add business')) ?></h1>
-<?php if ($error): ?><p class="error" role="alert"><?= e($error) ?></p><?php endif; ?>
+<?= form_error($error) ?>
 <?php if ($result): ?>
   <p class="flash" role="status"><?= e(t('Added {n} listing(s).', ['n' => $result['added']])) ?>
   <?= $result['skipped'] ? e(t('{n} row(s) skipped:', ['n' => count($result['skipped'])])) : '' ?></p>

@@ -1,122 +1,101 @@
 <?php
+// Admin: everything waiting for a decision, oldest first, with who sent it and what is proven about them.
 require __DIR__ . '/../src/app.php';
 require_admin();
+$types = ['business' => [t('Business'), 'store'], 'claim' => [t('Claim'), 'check'], 'donor' => [t('Donor'), 'droplet'], 'job' => [t('Job'), 'briefcase'], 'notice' => [t('Notice'), 'megaphone'], 'suggestion' => [t('Correction'), 'wrench']];
+$only = isset($types[$_GET['type'] ?? '']) ? $_GET['type'] : '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_check();
     $id = (int)($_POST['id'] ?? 0);
+    $type = $_POST['type'] ?? '';
     $approve = ($_POST['decision'] ?? '') === 'approve';
+    $status = $approve ? 'approved' : 'rejected';
+    $reason = trim(($_POST['reason'] ?? '')) !== '' ? $_POST['reason'] : ($_POST['preset'] ?? '');
     try {
-        switch ($_POST['type'] ?? '') {
-            case 'business': listing_set_status($id, $approve ? 'approved' : 'rejected'); break;
-            case 'claim': claim_decide($id, $approve); break;
-            case 'notice': notice_set_status($id, $approve ? 'approved' : 'rejected'); break;
-            case 'job': job_set_status($id, $approve ? 'approved' : 'rejected'); break;
+        switch ($type) {
+            case 'business': listing_set_status($id, $status, $reason); break;
+            case 'claim': claim_decide($id, $approve, $reason); break;
+            case 'notice': notice_set_status($id, $status, $reason); break;
+            case 'job': job_set_status($id, $status, $reason); break;
+            case 'donor': donor_set_status($id, $status, $reason); break;
             case 'suggestion': $approve ? suggestion_apply($id) : suggestion_dismiss($id); break;
         }
-        flash($_POST['type'] === 'suggestion' ? ($approve ? t('Applied.') : t('Dismissed.')) : ($approve ? t('Approved.') : t('Rejected.')));
+        flash($type === 'suggestion' ? ($approve ? t('Applied.') : t('Dismissed.')) : ($approve ? t('Approved.') : t('Rejected.')));
     } catch (InvalidArgumentException $e) {
         flash($e->getMessage());
     }
-    redirect('admin.php');
+    redirect('admin.php' . ($only ? "?type=$only" : ''));
 }
-$q = admin_queue();
-$corrections = suggestions_pending();
-$qc = admin_quality_counts();
-$buttons = function (string $type, int $id, ?string $yes = null, ?string $no = null): string {
-    $f = '<form method="post" class="inline">' . csrf_field() . '<input type="hidden" name="type" value="' . $type . '">'
-        . '<input type="hidden" name="id" value="' . $id . '">';
-    return $f . '<button name="decision" value="approve">' . e($yes ?? t('Approve')) . '</button></form> '
-        . $f . '<button name="decision" value="reject" class="secondary">' . e($no ?? t('Reject')) . '</button></form>';
+$all = admin_inbox();
+$counts = array_count_values(array_column($all, 'type'));
+$list = $only ? array_values(array_filter($all, function ($i) use ($only) { return $i['type'] === $only; })) : $all;
+
+/** Icon, title, line under it, facts [[label, ready HTML, wide?]], edit link. */
+$show = function (string $type, array $r): array {
+    $txt = function (?string $s): string { return '<span dir="auto">' . nl2br(e((string)$s !== '' ? $s : '—')) . '</span>'; };
+    $ltr = function (?string $s): string { return '<span dir="ltr">' . e((string)$s !== '' ? $s : '—') . '</span>'; };
+    switch ($type) {
+        case 'business': return [category_class($r['category']), category_icon($r['category']), $r['name'], category_label($r['category']) . ' · ' . $r['area'], [
+            [t('Phone'), $ltr($r['phone'])], [t('Address'), $txt($r['address'])], [t('Opening hours'), $r['hours'] ? implode('<br>', array_map('e', hours_lines($r['hours']))) : '—'],
+            [t('Proof'), $r['proof_photo'] ? '<a href="proof.php?f=' . e($r['proof_photo']) . '" target="_blank"><img class="thumb" loading="lazy" src="proof.php?f=' . e($r['proof_photo']) . '" alt="' . e(t('Proof photo for {name}', ['name' => $r['name']])) . '"></a>' : '—'],
+            [t('Description'), $txt($r['description']), true]], 'admin_manage.php?edit=' . (int)$r['id']];
+        case 'claim': return ['green', icon('check'), $r['business_name'], t('Wants to own this listing'), [
+            [t('Business'), '<a href="business.php?id=' . (int)$r['business_id'] . '" target="_blank">' . e($r['business_name']) . '</a>'], [t('Their note'), $txt($r['note']), true]], ''];
+        case 'donor': return ['red', icon('droplet'), t('Blood group {group}', ['group' => "\u{2066}" . $r['blood_group'] . "\u{2069}"]), $r['user_name'] . ' · ' . $r['area'], [
+            [t('Phone'), $ltr($r['phone'])], [t('Last donated'), $r['last_donated'] ? e(fmt_date($r['last_donated'])) : '—'], [t('Available'), e($r['available'] ? t('Yes') : t('No'))]], ''];
+        case 'job': return ['blue', icon('briefcase'), $r['title'], $r['employer'] . ' · ' . $r['area'], [
+            [t('How to apply'), $txt($r['contact'])], [t('Show until'), e(fmt_date($r['expires_at']))], [t('Description'), $txt($r['description']), true]], 'admin_posts.php?edit=job:' . (int)$r['id']];
+        case 'notice': return ['amber', icon('megaphone'), $r['title'], $r['user_name'], [
+            [t('Show until'), e(fmt_date($r['expires_at']))], [t('Notice text'), $txt($r['body']), true]], 'admin_posts.php?edit=notice:' . (int)$r['id']];
+    }
+    $facts = [];
+    foreach (['phone' => t('Phone'), 'hours' => t('Opening hours'), 'address' => t('Address')] as $k => $label) {
+        if ($r[$k] !== null) $facts[] = [$label, ((string)$r["current_$k"] !== '' ? '<s dir="auto">' . e($r["current_$k"]) . '</s><br>' : '') . $txt($r[$k])];
+    }
+    if ($r['closed']) $facts[] = [t('Status'), e(t('Closed permanently'))];
+    if ($r['note']) $facts[] = [t('Their note'), $txt($r['note']), true];
+    return ['green', icon('wrench'), $r['business_name'], t('A visitor suggested a correction'), $facts, 'admin_manage.php?edit=' . (int)$r['business_id']];
 };
-layout_header(t('Admin'));
+layout_header(t('Review queue'));
 echo admin_tabs('admin.php');
 ?>
-<h1><?= e(t('Review queue')) ?></h1>
-<ul class="quality" aria-label="<?= e(t('Data quality')) ?>">
-  <li><a href="admin_manage.php?no_phone=1&amp;status=live"><b><?= $qc['no_phone'] ?></b> <?= e(t('listings have no phone')) ?></a></li>
-  <li><a href="admin_manage.php?category=other&amp;status=live"><b><?= $qc['other'] ?></b> <?= e(t('in category Other')) ?></a></li>
-  <li><a href="admin_manage.php?unverified=1&amp;status=live"><b><?= $qc['unverified'] ?></b> <?= e(t('not verified')) ?></a></li>
-  <li><a href="#corrections"><b><?= $qc['corrections'] ?></b> <?= e(t('corrections waiting')) ?></a></li>
-</ul>
-<p class="row-btns"><a class="btn" href="admin_listings.php"><?= icon('plus') ?><?= e(t('Add business')) ?></a> <a class="btn secondary" href="admin_mandi.php"><?= icon('wheat') ?><?= e(t('Enter mandi rates')) ?></a></p>
-<?php if (!$corrections && !array_filter($q)): ?><p class="empty"><?= e(t('All done. Nothing is waiting for you.')) ?></p><?php endif; ?>
-
-<?php if ($corrections): ?>
-<h2 id="corrections"><?= e(t('Corrections ({n})', ['n' => count($corrections)])) ?></h2>
-<div class="table-wrap"><table class="queue">
-  <tr><th><?= e(t('Business')) ?></th><th><?= e(t('Now')) ?></th><th><?= e(t('Suggested')) ?></th><th></th></tr>
-  <?php foreach ($corrections as $s): $rows = [];
-    foreach (['phone' => t('Phone'), 'hours' => t('Opening hours'), 'address' => t('Address')] as $k => $label) {
-        if ($s[$k] !== null) $rows[] = [$label, $s['current_' . $k], $s[$k]];
-    }
-    if ($s['closed']) $rows[] = [t('Status'), t('Open'), t('Closed permanently')]; ?>
-  <tr>
-    <td dir="auto"><a href="business.php?id=<?= (int)$s['business_id'] ?>"><?= e($s['business_name']) ?></a><?php if ($s['current_status'] !== 'approved'): ?> <span class="tag"><?= e(t('Hidden')) ?></span><?php endif; ?>
-      <?php if ($s['note']): ?><br><small class="muted" dir="auto"><?= e($s['note']) ?></small><?php endif; ?></td>
-    <td><?php foreach ($rows as [$l, $now]): ?><div><small class="muted"><?= e($l) ?>:</small> <span dir="auto"><?= $now !== null && $now !== '' ? e($now) : '—' ?></span></div><?php endforeach; ?></td>
-    <td><?php foreach ($rows as [$l, , $new]): ?><div><small class="muted"><?= e($l) ?>:</small> <strong dir="auto"><?= e($new) ?></strong></div><?php endforeach; ?></td>
-    <td><?= $buttons('suggestion', (int)$s['id'], t('Apply'), t('Dismiss')) ?></td>
-  </tr>
-  <?php endforeach; ?>
-</table></div>
+<header class="ph"><div><h1><?= e(t('Review queue')) ?></h1><p><?= e($all ? t('{n} waiting, oldest first', ['n' => count($all)]) : t('All done. Nothing is waiting for you.')) ?></p></div></header>
+<?php if ($all): ?>
+<nav class="seg" aria-label="<?= e(t('Filter')) ?>">
+  <a href="admin.php"<?= $only === '' ? ' aria-current="true"' : '' ?>><?= e(t('All')) ?><i><?= count($all) ?></i></a>
+  <?php foreach ($types as $k => [$label]): if (empty($counts[$k]) && $k !== $only) continue; ?><a href="admin.php?type=<?= $k ?>"<?= $only === $k ? ' aria-current="true"' : '' ?>><?= e($label) ?><i><?= $counts[$k] ?? 0 ?></i></a><?php endforeach; ?>
+</nav>
 <?php endif; ?>
-
-<?php if ($q['businesses']): ?>
-<h2><?= e(t('New businesses ({n})', ['n' => count($q['businesses'])])) ?></h2>
-<div class="table-wrap"><table class="queue">
-  <tr><th><?= e(t('Business')) ?></th><th><?= e(t('Submitted by')) ?></th><th><?= e(t('Proof')) ?></th><th></th></tr>
-  <?php foreach ($q['businesses'] as $b): ?>
-  <tr>
-    <td><strong><?= e($b['name']) ?></strong><br><?= e(category_label($b['category'])) ?> · <?= e($b['area']) ?><br><span dir="ltr"><?= e($b['phone']) ?></span><br><?= e($b['address']) ?></td>
-    <td><?= e($b['user_name']) ?><br><?= e($b['user_email']) ?></td>
-    <td><?php if ($b['proof_photo']): ?><a href="proof.php?f=<?= e($b['proof_photo']) ?>" target="_blank"><img class="thumb" src="proof.php?f=<?= e($b['proof_photo']) ?>" alt="<?= e(t('Proof photo for {name}', ['name' => $b['name']])) ?>"></a><?php endif; ?></td>
-    <td><?= $buttons('business', (int)$b['id']) ?></td>
-  </tr>
-  <?php endforeach; ?>
-</table></div>
-<?php endif; ?>
-
-<?php if ($q['claims']): ?>
-<h2><?= e(t('Claims ({n})', ['n' => count($q['claims'])])) ?></h2>
-<div class="table-wrap"><table class="queue">
-  <tr><th><?= e(t('Business')) ?></th><th><?= e(t('Claimed by')) ?></th><th><?= e(t('Their note')) ?></th><th></th></tr>
-  <?php foreach ($q['claims'] as $c): ?>
-  <tr>
-    <td><a href="business.php?id=<?= (int)$c['business_id'] ?>" target="_blank"><?= e($c['business_name']) ?></a></td>
-    <td><?= e($c['user_name']) ?><br><?= e($c['user_email']) ?></td>
-    <td><?= nl2br(e($c['note'])) ?></td>
-    <td><?= $buttons('claim', (int)$c['id']) ?></td>
-  </tr>
-  <?php endforeach; ?>
-</table></div>
-<?php endif; ?>
-
-<?php if ($q['notices']): ?>
-<h2><?= e(t('Notices ({n})', ['n' => count($q['notices'])])) ?></h2>
-<div class="table-wrap"><table class="queue">
-  <tr><th><?= e(t('Notice')) ?></th><th><?= e(t('Posted by')) ?></th><th><?= e(t('Until')) ?></th><th></th></tr>
-  <?php foreach ($q['notices'] as $n): ?>
-  <tr>
-    <td><strong><?= e($n['title']) ?></strong><br><?= nl2br(e($n['body'])) ?></td>
-    <td><?= e($n['user_name']) ?><br><?= e($n['user_email']) ?></td>
-    <td dir="ltr"><?= e($n['expires_at']) ?></td>
-    <td><?= $buttons('notice', (int)$n['id']) ?></td>
-  </tr>
-  <?php endforeach; ?>
-</table></div>
-<?php endif; ?>
-<?php if ($q['jobs']): ?>
-<h2><?= e(t('Jobs ({n})', ['n' => count($q['jobs'])])) ?></h2>
-<div class="table-wrap"><table class="queue">
-  <tr><th><?= e(t('Job')) ?></th><th><?= e(t('Posted by')) ?></th><th><?= e(t('Until')) ?></th><th></th></tr>
-  <?php foreach ($q['jobs'] as $j): ?>
-  <tr>
-    <td><strong><?= e($j['title']) ?></strong> · <?= e($j['employer']) ?> · <?= e($j['area']) ?><br><?= nl2br(e($j['description'])) ?><br><span dir="ltr"><?= e($j['contact']) ?></span></td>
-    <td><?= e($j['user_name']) ?><br><?= e($j['user_email']) ?></td>
-    <td dir="ltr"><?= e($j['expires_at']) ?></td>
-    <td><?= $buttons('job', (int)$j['id']) ?></td>
-  </tr>
-  <?php endforeach; ?>
-</table></div>
-<?php endif; ?>
+<?php if (!$list): ?><div class="empty"><?= icon('check') ?><p><?= e(t('Nothing waiting.')) ?></p></div><?php endif; ?>
+<div class="rvs">
+<?php foreach ($list as $n => ['type' => $type, 'at' => $at, 'row' => $r, 'proven' => $proven]):
+    [$class, $ic, $title, $sub, $facts, $edit] = $show($type, $r);
+    $hidden = csrf_field() . '<input type="hidden" name="type" value="' . $type . '"><input type="hidden" name="id" value="' . (int)$r['id'] . '">'; ?>
+<details class="rv"<?= $n === 0 ? ' open' : '' ?>>
+  <summary><span class="ic <?= $class ?>"><?= $ic ?></span><span class="rv-t"><b dir="auto"><?= e($title) ?></b><small dir="auto"><?= e($sub) ?></small></span><span class="kind"><?= e($types[$type][0]) ?></span><time datetime="<?= e(substr($at, 0, 10)) ?>"><?= e(days_ago($at)) ?></time></summary>
+  <div class="rv-body">
+    <dl class="facts"><?php foreach ($facts as $f): ?><div<?= !empty($f[2]) ? ' class="full"' : '' ?>><dt><?= e($f[0]) ?></dt><dd><?= $f[1] ?></dd></div><?php endforeach; ?></dl>
+    <?php if (!empty($r['user_name'])): $ticks = array_filter(explode(',', (string)$r['user_uses'])); ?>
+    <div class="person"><span class="avatar" aria-hidden="true"><?= e(initials($r['user_name'])) ?></span>
+      <div><b dir="auto"><?= e($r['user_name']) ?></b><small><?= $r['user_phone'] ? '<a dir="ltr" href="tel:' . e(preg_replace('/[^\d+]/', '', $r['user_phone'])) . '">' . e($r['user_phone']) . '</a>' : e(t('No phone')) ?> · <span dir="ltr"><?= e($r['user_email']) ?></span></small>
+        <?php if ($ticks): ?><small><?= e(t('Ticked: {list}', ['list' => implode(', ', array_map('uses_label', $ticks))])) ?></small><?php endif; ?></div>
+      <?php if ($proven['shops']): ?><span class="proof ok"><?= icon('check') ?><span dir="auto"><?= e(t('Owner of {name}', ['name' => implode(', ', $proven['shops'])])) ?></span></span><?php endif; ?>
+      <?php if ($proven['donor']): ?><span class="proof ok"><?= icon('check') ?><?= e(t('Approved donor')) ?></span><?php endif; ?>
+      <?php if (!$proven['shops'] && !$proven['donor']): ?><span class="proof"><?= icon('user') ?><?= e(t('Individual')) ?></span><?php endif; ?></div>
+    <?php endif; ?>
+    <div class="rv-act">
+      <form method="post"><?= $hidden ?><button name="decision" value="approve"><?= icon('check') ?><?= e($type === 'suggestion' ? t('Apply') : t('Approve')) ?></button></form>
+      <?php if ($type === 'suggestion'): ?><form method="post"><?= $hidden ?><button class="secondary" name="decision" value="reject"><?= e(t('Dismiss')) ?></button></form>
+      <?php else: ?><details class="rej"><summary class="btn secondary"><?= e(t('Reject')) ?></summary>
+        <form method="post"><?= $hidden ?>
+          <fieldset class="presets"><legend class="sr-only"><?= e(t('Reason')) ?></legend><?php foreach (review_reasons_en() as $en): ?><label><input type="radio" name="preset" value="<?= e($en) ?>"><?= e(t($en)) ?></label><?php endforeach; ?></fieldset>
+          <label class="why"><?= e(t('Or write the reason. The person sees it.')) ?> <input name="reason" dir="auto" maxlength="300"></label>
+          <button class="danger" name="decision" value="reject"><?= e(t('Reject and send reason')) ?></button>
+        </form></details><?php endif; ?>
+      <?php if ($edit): ?><a class="edit" href="<?= e($edit) ?>"><?= e(t('Edit first')) ?></a><?php endif; ?>
+    </div>
+  </div>
+</details>
+<?php endforeach; ?>
+</div>
 <?php layout_footer();

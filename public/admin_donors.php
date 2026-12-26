@@ -14,18 +14,17 @@ layout_header(t('Donors'));
 echo admin_tabs('admin_donors.php');
 ?>
 <h1><?= e(t('Donors')) ?> <span class="muted">(<?= count($rows) ?>)</span></h1>
-<p class="muted"><?= e(t('Donors add themselves. Hide an entry that looks fake or abusive; the donor cannot undo it.')) ?></p>
+<p class="muted"><?= e(t('New donors wait in the review queue. Hide an entry that looks fake or abusive; the donor cannot undo it.')) ?></p>
 <?php if (!$rows): ?><p class="muted"><?= e(t('None yet.')) ?></p><?php else: ?>
-<div class="table-wrap"><table class="queue">
-  <tr><th><?= e(t('Name')) ?></th><th><?= e(t('Blood group')) ?></th><th><?= e(t('Area')) ?></th><th><?= e(t('Phone')) ?></th><th><?= e(t('Available')) ?></th><th><?= e(t('Last donated')) ?></th><th></th></tr>
+<div class="table-wrap"><table class="queue stackable">
+  <tr><th><?= e(t('Name')) ?></th><th><?= e(t('Phone')) ?></th><th><?= e(t('Status')) ?></th><th><?= e(t('Available')) ?></th><th><?= e(t('Last donated')) ?></th><th></th></tr>
   <?php foreach ($rows as $d): ?>
   <tr>
-    <td dir="auto"><?= e($d['name']) ?><?php if ($d['hidden']): ?> <span class="tag"><?= e(t('Hidden')) ?></span><?php endif; ?></td>
-    <td dir="ltr"><?= e($d['blood_group']) ?></td>
-    <td dir="auto"><?= e($d['area']) ?></td>
-    <td dir="ltr"><?= e($d['phone']) ?></td>
-    <td><?= e($d['available'] ? t('Yes') : t('No')) ?></td>
-    <td><?= $d['last_donated'] ? e(fmt_date($d['last_donated'])) : '<span class="muted">—</span>' ?></td>
+    <td><div class="who"><strong dir="ltr" class="blood"><?= e($d['blood_group']) ?></strong><div><b dir="auto"><?= e($d['name']) ?></b><small dir="auto"><?= e($d['area']) ?></small></div></div></td>
+    <td class="num"><span dir="ltr"><?= e($d['phone']) ?></span></td>
+    <td><?= $d['hidden'] ? status_dot('off', t('Hidden')) : ($d['status'] === 'pending' ? '<a href="admin.php?type=donor">' . status_dot('wait', t('Waiting for review')) . '</a>' : ($d['status'] === 'approved' ? status_dot('on', t('Approved')) : status_dot('no', t('Not accepted')))) ?></td>
+    <td class="wide-only"><?= e($d['available'] ? t('Yes') : t('No')) ?></td>
+    <td class="wide-only"><?= $d['last_donated'] ? e(fmt_date($d['last_donated'])) : '<span class="muted">—</span>' ?></td>
     <td class="actions"><form method="post" class="inline"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int)$d['id'] ?>">
       <button class="secondary sm" name="action" value="<?= $d['hidden'] ? 'restore' : 'hide' ?>"><?= e($d['hidden'] ? t('Restore') : t('Hide')) ?></button></form></td>
   </tr>

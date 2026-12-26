@@ -35,7 +35,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             case 'verify': listing_verify($id); flash(t('Marked as verified.')); redirect($here);
         }
     } catch (InvalidArgumentException $e) {
-        $error = $e->getMessage();
+        $error = $e;
         $editId = $id;
     }
 }
@@ -44,7 +44,7 @@ $post = function (string $action, int $id, string $label): string {
         . '<input type="hidden" name="id" value="' . $id . '"><button class="secondary sm">' . e($label) . '</button></form>';
 };
 $status = function (array $b): string {
-    return $b['status'] === 'approved' ? '<span class="tag on">' . e(t('Live')) . '</span>' : '<span class="tag">' . e($b['status'] === 'rejected' ? t('Hidden') : t('Pending')) . '</span>';
+    return $b['status'] === 'approved' ? status_dot('on', t('Live')) : ($b['status'] === 'rejected' ? status_dot('off', t('Hidden')) : status_dot('wait', t('Pending')));
 };
 $plans = ['featured_until' => [t('Featured'), t('First in the directory, with photos')], 'lehar_until' => [t('Lehar knows this shop'), t('Lehar answers questions about fees, prices and menu')],
     'sponsor_until' => [t('Home banner'), t('A banner on the home page and in the app')]];
@@ -69,7 +69,7 @@ if ($editId) {
   <a class="btn secondary" href="business.php?id=<?= $id ?>" target="_blank"><?= e(t('View on site')) ?></a>
   <button form="edit"><?= e(t('Save changes')) ?></button>
 </div>
-<?php if ($error): ?><p class="error" role="alert"><?= e($error) ?></p><?php endif; ?>
+<?= form_error($error) ?>
 <?php if ($draft !== null): ?><p class="flash" role="status"><?= e(t('Lehar wrote this. Check that every word is true, change what you like, then save.')) ?></p><?php endif; ?>
 <div class="edit-cols">
   <form id="edit" method="post"<?= $draft !== null || $error ? ' data-dirty' : '' ?>>
@@ -179,51 +179,51 @@ $page = max(1, (int)($f['page'] ?? 1));
 $r = admin_listings($f, $page);
 $pages = max(1, (int)ceil($r['total'] / 25));
 $stats = listing_stats(array_column($r['items'], 'id'));
-$views = ['' => t('All'), 'paid' => t('Paid now'), 'no_phone' => t('No phone'), 'unverified' => t('Not verified'), 'pending' => t('Pending'), 'hidden' => t('Hidden')];
-$isStatus = function (string $k): bool { return $k === 'pending' || $k === 'hidden'; };
-$keep = array_intersect_key($filters, array_flip(['q', 'category', 'source']));
-$view = '';
-foreach (array_keys($views) as $k) if ($k !== '' && ($isStatus($k) ? ($f['status'] ?? '') === $k : !empty($f[$k]))) $view = $k;
+$qc = admin_quality_counts();
+$n = db()->query("SELECT COUNT(*) AS total, SUM(status = 'pending') AS pending, SUM(status = 'rejected') AS hidden FROM businesses")->fetch();
+$views = [[t('All'), [], (int)$n['total']], [t('No phone'), ['no_phone' => 1, 'status' => 'live'], $qc['no_phone']], [t('In Other'), ['category' => 'other', 'status' => 'live'], $qc['other']],
+    [t('Not verified'), ['unverified' => 1, 'status' => 'live'], $qc['unverified']], [t('Pending'), ['status' => 'pending'], (int)$n['pending']], [t('Hidden'), ['status' => 'hidden'], (int)$n['hidden']], [t('Paid now'), ['paid' => 1], null]];
+$keep = array_intersect_key($filters, array_flip(['q', 'source']));
+$chosen = array_diff_key($filters, $keep, ['page' => 1]);
+$typed = ['q' => 1, 'category' => 1, 'source' => 1]; // fields of the search form; the rest travel as hidden inputs
 ?>
-<div class="edit-bar"><h1><?= e(t('Listings')) ?> <span class="muted">(<?= (int)$r['total'] ?>)</span></h1>
-  <a class="btn" href="admin_listings.php"><?= icon('plus') ?><?= e(t('Add business')) ?></a></div>
-<?php if ($error): ?><p class="error" role="alert"><?= e($error) ?></p><?php endif; ?>
+<header class="ph"><div><h1><?= e(t('Listings')) ?></h1><p role="status"><?= e(t('{n} businesses', ['n' => (int)$r['total']])) ?></p></div>
+  <a class="btn" href="admin_listings.php"><?= icon('plus') ?><?= e(t('Add business')) ?></a></header>
+<?= form_error($error) ?>
+<div class="sheet">
 <form class="admin-filters" method="get">
-  <?php foreach (array_diff_key($filters, $keep, ['page' => 1]) as $k => $val): ?><input type="hidden" name="<?= e($k) ?>" value="<?= e($val) ?>"><?php endforeach; ?>
-  <label class="sr-only" for="mq"><?= e(t('Search')) ?></label>
-  <input id="mq" type="search" name="q" dir="auto" placeholder="<?= e(t('Name, area or phone')) ?>" value="<?= e($f['q'] ?? '') ?>">
+  <?php foreach (array_diff_key($filters, $typed, ['page' => 1]) as $k => $val): ?><input type="hidden" name="<?= e($k) ?>" value="<?= e($val) ?>"><?php endforeach; ?>
+  <label class="find"><span class="sr-only"><?= e(t('Search')) ?></span><?= icon('search') ?><input type="search" name="q" dir="auto" placeholder="<?= e(t('Name, area or phone')) ?>" value="<?= e($f['q'] ?? '') ?>"></label>
   <select name="category" aria-label="<?= e(t('Category')) ?>"><option value=""><?= e(t('All categories')) ?></option>
     <?php foreach (categories_map() as $k => $label): ?><option value="<?= e($k) ?>" <?= ($f['category'] ?? '') === $k ? 'selected' : '' ?>><?= e(category_label($k)) ?></option><?php endforeach; ?></select>
   <select name="source" aria-label="<?= e(t('Source')) ?>"><option value=""><?= e(t('Any source')) ?></option>
     <?php foreach (['osm' => 'OpenStreetMap', 'owner' => t('Owner'), 'admin' => t('Admin')] as $k => $label): ?><option value="<?= $k ?>" <?= ($f['source'] ?? '') === $k ? 'selected' : '' ?>><?= e($label) ?></option><?php endforeach; ?></select>
   <button class="secondary"><?= e(t('Search')) ?></button>
 </form>
-<nav class="catbar" aria-label="<?= e(t('Filter')) ?>">
-  <?php foreach ($views as $k => $label): ?><a href="<?= e($url(($k === '' ? [] : ($isStatus($k) ? ['status' => $k] : [$k => 1])) + $keep)) ?>"<?= $view === $k ? ' aria-current="true"' : '' ?>><?= e($label) ?></a><?php endforeach; ?>
+<nav class="seg" aria-label="<?= e(t('Filter')) ?>">
+  <?php foreach ($views as [$label, $params, $count]): ?><a href="<?= e($url($params + $keep)) ?>"<?= $chosen == $params ? ' aria-current="true"' : '' ?>><?= e($label) ?><?php if ($count !== null): ?><i><?= $count ?></i><?php endif; ?></a><?php endforeach; ?>
 </nav>
-<?php if (!$r['items']): ?><p class="empty"><?= e(t('Nothing matches these filters.')) ?></p><?php else: ?>
-<div class="table-wrap"><table class="queue">
-  <tr><th><?= e(t('Business')) ?></th><th><?= e(t('Phone')) ?></th><th><?= e(t('Status')) ?></th><th><?= e(t('This month')) ?></th><th><?= e(t('Last month')) ?></th><th></th></tr>
-  <?php foreach ($r['items'] as $b): $edit = $url(['edit' => (int)$b['id']] + $filters); ?>
+<?php if (!$r['items']): ?><p class="empty" style="border:0"><?= e(t('Nothing matches these filters.')) ?></p><?php else: ?>
+<div class="table-wrap"><table class="queue stackable">
+  <tr><th><?= e(t('Business')) ?></th><th><?= e(t('Phone')) ?></th><th><?= e(t('Status')) ?></th><th class="r"><?= e(t('Taps')) ?></th><th class="r"><?= e(t('Shown by Lehar')) ?></th><th></th></tr>
+  <?php foreach ($r['items'] as $b): $edit = $url(['edit' => (int)$b['id']] + $filters); $st = $stats[$b['id']]; ?>
   <tr>
-    <td><a class="row-name" dir="auto" href="<?= e($edit) ?>"><?= e($b['name']) ?></a><br><small class="muted" dir="auto"><?= e(implode(' · ', array_filter([category_label($b['category']), $b['area']]))) ?></small>
-      <?php foreach ($plans as $k => [$label]): if (paid_active($b[$k])): ?><br><span class="tag on"><?= e($label) ?> · <?= e(fmt_date($b[$k])) ?></span><?php endif; endforeach; ?></td>
-    <td dir="ltr" class="nowrap"><?= $b['phone'] ? e($b['phone']) : '<span class="muted">—</span>' ?></td>
+    <td><div class="who"><span class="ic <?= category_class($b['category']) ?>"><?= category_icon($b['category']) ?></span><div><a dir="auto" href="<?= e($edit) ?>"><?= e($b['name']) ?></a><small dir="auto"><?= e(implode(' · ', array_filter([category_label($b['category']), $b['area']]))) ?></small>
+      <?php foreach ($plans as $k => [$label]): if (paid_active($b[$k])): ?><span><span class="tag on"><?= e($label) ?> · <?= e(fmt_date($b[$k])) ?></span></span><?php endif; endforeach; ?></div></div></td>
+    <td class="num"><?= $b['phone'] ? '<span dir="ltr">' . e($b['phone']) . '</span>' : '<a class="miss" href="' . e($edit) . '">' . e(t('Add phone')) . '</a>' ?></td>
     <td><?= $status($b) ?><?php if ($b['verified_at']): ?><br><small class="muted"><?= e(t('Verified')) ?></small><?php endif; ?></td>
-    <?php foreach (['now', 'last'] as $k): [$taps, $shown] = $stats[$b['id']][$k]; ?><td class="nowrap"><?= e(t('Taps: {n}', ['n' => $taps])) ?><br><small class="muted"><?= e(t('Lehar: {n}', ['n' => $shown])) ?></small></td><?php endforeach; ?>
-    <td class="actions">
-      <a class="btn secondary sm" href="<?= e($edit) ?>"><?= e(t('Edit')) ?></a>
-      <?= $b['status'] === 'approved' ? $post('hide', (int)$b['id'], t('Hide')) : $post('restore', (int)$b['id'], t('Restore')) ?>
-    </td>
+    <?php foreach ([0, 1] as $k): ?><td class="num r wide-only"><b><?= $st['now'][$k] ?></b><small><?= e(t('Last month: {n}', ['n' => $st['last'][$k]])) ?></small></td><?php endforeach; ?>
+    <td class="actions"><a class="btn secondary sm" href="<?= e($edit) ?>"><?= e(t('Edit')) ?></a></td>
   </tr>
   <?php endforeach; ?>
 </table></div>
 <?php endif; ?>
 <?php if ($pages > 1): ?>
 <nav class="pager" aria-label="<?= e(t('Pages')) ?>">
-  <?php if ($page > 1): ?><a class="btn secondary sm" href="?<?= e(http_build_query(['page' => $page - 1] + $filters)) ?>"><?= e(t('Previous')) ?></a><?php endif; ?>
   <span class="muted"><?= e(t('Page {p} of {n}', ['p' => $page, 'n' => $pages])) ?></span>
-  <?php if ($page < $pages): ?><a class="btn secondary sm" href="?<?= e(http_build_query(['page' => $page + 1] + $filters)) ?>"><?= e(t('Next')) ?></a><?php endif; ?>
+  <span><?php if ($page > 1): ?><a class="btn secondary sm" href="?<?= e(http_build_query(['page' => $page - 1] + $filters)) ?>"><?= e(t('Previous')) ?></a><?php endif; ?>
+  <?php if ($page < $pages): ?><a class="btn secondary sm" href="?<?= e(http_build_query(['page' => $page + 1] + $filters)) ?>"><?= e(t('Next')) ?></a><?php endif; ?></span>
 </nav>
 <?php endif; ?>
+</div>
 <?php layout_footer();

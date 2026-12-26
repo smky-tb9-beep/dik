@@ -14,7 +14,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
         redirect('admin_prayer.php');
     } catch (InvalidArgumentException $e) {
-        $error = $e->getMessage();
+        $error = $e;
     }
 }
 $all = prayer_all();
@@ -25,7 +25,7 @@ echo admin_tabs('admin_prayer.php');
 ?>
 <h1><?= e(t('Prayer & calendar')) ?></h1>
 <p><a href="calendar.php"><?= e(t('View public page')) ?></a></p>
-<?php if ($error): ?><p class="error" role="alert"><?= e($error) ?></p><?php endif; ?>
+<?= form_error($error) ?>
 <form method="post">
   <?= csrf_field() ?>
   <h2><?= e(t('Hijri date')) ?></h2>

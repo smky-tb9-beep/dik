@@ -29,7 +29,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
         redirect('admin_assistant.php#saved');
     } catch (InvalidArgumentException $e) {
-        $error = $e->getMessage();
+        $error = $e;
         $editHash = $hash;
         $adding = ($_POST['action'] ?? '') === 'add';
     }
@@ -45,7 +45,7 @@ layout_header(t('Assistant'));
 echo admin_tabs('admin_assistant.php');
 ?>
 <h1><?= e(t('Assistant')) ?></h1>
-<?php if ($error): ?><p class="error" role="alert"><?= e($error) ?></p><?php endif; ?>
+<?= form_error($error) ?>
 
 <h2><?= e(t('AI usage')) ?></h2>
 <p><?= e(AI_TOKEN === '' ? t('AI answers are off (no Cloudflare token set). Saved answers are still shown.')

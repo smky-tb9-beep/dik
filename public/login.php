@@ -17,7 +17,7 @@ layout_header(t('Log in'), 'narrow');
 ?>
 <div class="panel auth">
 <h1><?= e(t('Log in')) ?></h1>
-<?php if ($error): ?><p class="error" role="alert"><?= e($error) ?></p><?php endif; ?>
+<?= form_error($error) ?>
 <form class="stack" method="post">
   <?= csrf_field() ?>
   <input type="hidden" name="next" value="<?= e($next) ?>">
