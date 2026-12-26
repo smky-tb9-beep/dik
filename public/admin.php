@@ -38,10 +38,11 @@ echo admin_tabs('admin.php');
   <li><a href="admin_manage.php?unverified=1&amp;status=live"><b><?= $qc['unverified'] ?></b> <?= e(t('not verified')) ?></a></li>
   <li><a href="#corrections"><b><?= $qc['corrections'] ?></b> <?= e(t('corrections waiting')) ?></a></li>
 </ul>
-<p><a href="admin_listings.php"><?= e(t('+ Add listings (one by one or from a spreadsheet)')) ?></a> · <a href="admin_mandi.php"><?= e(t('Enter mandi rates')) ?></a></p>
+<p class="row-btns"><a class="btn" href="admin_listings.php"><?= icon('plus') ?><?= e(t('Add business')) ?></a> <a class="btn secondary" href="admin_mandi.php"><?= icon('wheat') ?><?= e(t('Enter mandi rates')) ?></a></p>
+<?php if (!$corrections && !array_filter($q)): ?><p class="empty"><?= e(t('All done. Nothing is waiting for you.')) ?></p><?php endif; ?>
 
+<?php if ($corrections): ?>
 <h2 id="corrections"><?= e(t('Corrections ({n})', ['n' => count($corrections)])) ?></h2>
-<?php if (!$corrections): ?><p class="muted"><?= e(t('Nothing waiting.')) ?></p><?php else: ?>
 <div class="table-wrap"><table class="queue">
   <tr><th><?= e(t('Business')) ?></th><th><?= e(t('Now')) ?></th><th><?= e(t('Suggested')) ?></th><th></th></tr>
   <?php foreach ($corrections as $s): $rows = [];
@@ -60,8 +61,8 @@ echo admin_tabs('admin.php');
 </table></div>
 <?php endif; ?>
 
+<?php if ($q['businesses']): ?>
 <h2><?= e(t('New businesses ({n})', ['n' => count($q['businesses'])])) ?></h2>
-<?php if (!$q['businesses']): ?><p class="muted"><?= e(t('Nothing waiting.')) ?></p><?php else: ?>
 <div class="table-wrap"><table class="queue">
   <tr><th><?= e(t('Business')) ?></th><th><?= e(t('Submitted by')) ?></th><th><?= e(t('Proof')) ?></th><th></th></tr>
   <?php foreach ($q['businesses'] as $b): ?>
@@ -75,8 +76,8 @@ echo admin_tabs('admin.php');
 </table></div>
 <?php endif; ?>
 
+<?php if ($q['claims']): ?>
 <h2><?= e(t('Claims ({n})', ['n' => count($q['claims'])])) ?></h2>
-<?php if (!$q['claims']): ?><p class="muted"><?= e(t('Nothing waiting.')) ?></p><?php else: ?>
 <div class="table-wrap"><table class="queue">
   <tr><th><?= e(t('Business')) ?></th><th><?= e(t('Claimed by')) ?></th><th><?= e(t('Their note')) ?></th><th></th></tr>
   <?php foreach ($q['claims'] as $c): ?>
@@ -90,8 +91,8 @@ echo admin_tabs('admin.php');
 </table></div>
 <?php endif; ?>
 
+<?php if ($q['notices']): ?>
 <h2><?= e(t('Notices ({n})', ['n' => count($q['notices'])])) ?></h2>
-<?php if (!$q['notices']): ?><p class="muted"><?= e(t('Nothing waiting.')) ?></p><?php else: ?>
 <div class="table-wrap"><table class="queue">
   <tr><th><?= e(t('Notice')) ?></th><th><?= e(t('Posted by')) ?></th><th><?= e(t('Until')) ?></th><th></th></tr>
   <?php foreach ($q['notices'] as $n): ?>
@@ -104,8 +105,8 @@ echo admin_tabs('admin.php');
   <?php endforeach; ?>
 </table></div>
 <?php endif; ?>
+<?php if ($q['jobs']): ?>
 <h2><?= e(t('Jobs ({n})', ['n' => count($q['jobs'])])) ?></h2>
-<?php if (!$q['jobs']): ?><p class="muted"><?= e(t('Nothing waiting.')) ?></p><?php else: ?>
 <div class="table-wrap"><table class="queue">
   <tr><th><?= e(t('Job')) ?></th><th><?= e(t('Posted by')) ?></th><th><?= e(t('Until')) ?></th><th></th></tr>
   <?php foreach ($q['jobs'] as $j): ?>

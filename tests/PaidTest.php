@@ -70,6 +70,35 @@ class PaidTest extends TestCase
         $this->assertNull($ask('Rose Hotel room price', 'Rs 2500.'));
     }
 
+    public function test_lehar_introduces_any_listing_from_its_own_text(): void
+    {
+        $id = $this->makeBusiness(['name' => 'Rose Academy', 'category' => 'school', 'hours' => '8am-2pm', 'description' => "Rose Academy teaches class one to ten.\r\n \r\nروز اکیڈمی میں پہلی سے دسویں تک پڑھائی ہوتی ہے۔"]);
+        $says = function (string $q) { $r = shop_intro($q, null, null); return $r ? $r['html'] : null; };
+        $en = $says('tell me about Rose Academy');
+        $this->assertStringContainsString('class one to ten', $en);
+        $this->assertStringNotContainsString('روز اکیڈمی', $en);
+        $this->assertStringContainsString('8am-2pm', $en);
+        $this->assertStringContainsString('دسویں', $says('Rose Academy کے بارے میں بتائیں'));
+        $this->assertStringContainsString('8am-2pm', $says('Rose Academy timings'));
+        $this->assertStringContainsString('do not have prices', $says('Rose Academy fee for class 3'));
+        $this->assertStringContainsString('class one to ten', assistant_answer('tell me about Rose Academy', null)['html']);
+        foreach (['school', 'school fees', 'schools near Rose Academy'] as $q) $this->assertNull($says($q), $q);
+        listing_plan_update($id, ['lehar_until' => $this->day(1), 'facts' => 'Fee Rs 2500']);
+        $this->assertStringContainsString('Rs 2500', $says('Rose Academy fee')); // no AI answer: the owner's own words
+        $this->makeBusiness(['name' => 'Rose Academy Girls Campus', 'category' => 'school', 'phone' => '0300-7777777']);
+        $this->assertNull($says('Rose Academy')); // two branches: show the list
+    }
+
+    public function test_one_save_keeps_everything_or_nothing(): void
+    {
+        $id = $this->makeBusiness(['name' => 'Imported', 'area' => null, 'source' => 'overture', 'description' => "a\nb"]);
+        $form = ['name' => 'Imported', 'area' => '', 'description' => "a\r\nb", 'featured_until' => $this->day(5)];
+        listing_admin_save($id, $form);
+        $this->assertSame([$this->day(5), 'overture'], [listing_get($id)['featured_until'], listing_get($id)['source']]);
+        try { listing_admin_save($id, ['name' => 'Changed', 'featured_until' => 'soon'] + $form); $this->fail(); } catch (InvalidArgumentException $e) { $this->addToAssertionCount(1); }
+        $this->assertSame('Imported', listing_get($id)['name']);
+    }
+
     public function test_only_the_owner_edits_details_while_paid(): void
     {
         $owner = $this->makeUser();

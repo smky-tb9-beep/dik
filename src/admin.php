@@ -96,10 +96,30 @@ function listing_admin_update(int $id, array $data): void
     $c = listing_clean($data, $keys);
     if ($clearPhone) $c['phone'] = null;
     if (array_key_exists('phone', $c)) $c['phone_norm'] = normalize_phone($c['phone']);
-    if ($source === 'osm' || $source === 'overture') $c['source'] = 'admin'; // imports skip non-imported rows, so the edit survives
     if (!$c) return;
+    if ($source === 'osm' || $source === 'overture') $c['source'] = 'admin'; // imports skip non-imported rows, so the edit survives
     $set = implode(', ', array_map(function ($k) { return "$k = ?"; }, array_keys($c)));
     db()->prepare("UPDATE businesses SET $set WHERE id = ?")->execute(array_merge(array_values($c), [$id]));
+}
+
+/** The admin edit page: saves the business fields that changed plus the paid dates and Lehar details, all or nothing. */
+function listing_admin_save(int $id, array $d): void
+{
+    $q = db()->prepare('SELECT * FROM businesses WHERE id = ?');
+    $q->execute([$id]);
+    $old = $q->fetch() ?: [];
+    // only what changed: an imported listing with no area stays saveable, and a new paid date does not mark it as edited by hand
+    $norm = function ($v): string { return trim(str_replace("\r\n", "\n", (string)$v)); };
+    $changed = array_filter($d, function ($v, $k) use ($old, $norm) { return !array_key_exists($k, $old) || $norm($v) !== $norm($old[$k]); }, ARRAY_FILTER_USE_BOTH);
+    db()->beginTransaction();
+    try {
+        listing_admin_update($id, $changed);
+        listing_plan_update($id, $d);
+        db()->commit();
+    } catch (Throwable $e) {
+        db()->rollBack();
+        throw $e;
+    }
 }
 
 function listing_verify(int $id): void
@@ -160,15 +180,41 @@ function admin_quality_counts(): array
         'corrections' => (int)db()->query("SELECT COUNT(*) FROM suggestions WHERE status = 'pending'")->fetchColumn()];
 }
 
+/** How many things wait for the admin's decision. */
+function admin_waiting(): int
+{
+    return (int)db()->query("SELECT (SELECT COUNT(*) FROM businesses WHERE status = 'pending') + (SELECT COUNT(*) FROM claims WHERE status = 'pending')
+        + (SELECT COUNT(*) FROM notices WHERE status = 'pending') + (SELECT COUNT(*) FROM jobs WHERE status = 'pending')
+        + (SELECT COUNT(*) FROM suggestions WHERE status = 'pending')")->fetchColumn();
+}
+
 /** Tab row shown on every admin page. */
 function admin_tabs(string $current): string
 {
-    $tabs = ['admin.php' => t('Review queue'), 'admin_manage.php' => t('Listings'), 'admin_categories.php' => t('Categories'),
-        'admin_posts.php' => t('Jobs & notices'), 'admin_donors.php' => t('Donors'), 'admin_assistant.php' => t('Assistant'),
-        'admin_listings.php' => t('Add listings'), 'admin_mandi.php' => t('Mandi'), 'admin_prayer.php' => t('Prayer & calendar')];
+    $tabs = ['admin.php' => t('Review queue'), 'admin_manage.php' => t('Listings'), 'admin_posts.php' => t('Jobs & notices'), 'admin_mandi.php' => t('Mandi'),
+        'admin_assistant.php' => t('Assistant'), 'admin_donors.php' => t('Donors'), 'admin_categories.php' => t('Categories'), 'admin_prayer.php' => t('Prayer & calendar')];
+    $waiting = admin_waiting();
     $html = '<nav class="admin-tabs" aria-label="' . e(t('Admin')) . '">';
     foreach ($tabs as $href => $label) {
-        $html .= '<a href="' . $href . '"' . ($href === $current ? ' aria-current="page"' : '') . '>' . e($label) . '</a>';
+        $html .= '<a href="' . $href . '"' . ($href === $current ? ' aria-current="page"' : '') . '>' . e($label)
+            . ($href === 'admin.php' && $waiting ? ' <span class="count">' . $waiting . '</span>' : '') . '</a>';
     }
     return $html . '</nav>';
+}
+
+/** The business fields shared by the add and edit pages. $v returns the escaped value of a field. */
+function admin_listing_fields(callable $v, bool $areaRequired = true): string
+{
+    $input = function (string $name, string $label, int $max, string $attrs = '') use ($v): string {
+        return '<label>' . e($label) . ' <input name="' . $name . '" maxlength="' . $max . '" ' . $attrs . ' value="' . $v($name) . '"></label>';
+    };
+    $options = $v('category') === '' ? '<option value="">' . e(t('Choose…')) . '</option>' : '';
+    foreach (array_keys(categories_map()) as $k) $options .= '<option value="' . e($k) . '"' . ($v('category') === e($k) ? ' selected' : '') . '>' . e(category_label($k)) . '</option>';
+    return $input('name', t('Business name'), 200, 'required dir="auto"')
+        . '<label>' . e(t('Category')) . ' <select name="category" required>' . $options . '</select></label>'
+        . $input('phone', t('Phone'), 30, 'type="tel" dir="ltr"')
+        . $input('hours', t('Opening hours'), 255, 'dir="auto" placeholder="Mon-Sat 9am-5pm"')
+        . $input('area', t('Area / Mohalla'), 100, 'dir="auto"' . ($areaRequired ? ' required' : ''))
+        . $input('address', t('Address'), 255, 'dir="auto"')
+        . '<label class="full">' . e(t('Description')) . ' <textarea name="description" dir="auto" maxlength="2000" rows="6" placeholder="' . e(t('For a doctor, write the specialty: heart, skin, child…')) . '">' . $v('description') . '</textarea></label>';
 }

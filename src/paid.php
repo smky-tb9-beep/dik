@@ -89,11 +89,11 @@ function listing_photo_delete(int $id, string $file): void
     if ($q->rowCount() && proof_name_ok($file)) @unlink(PHOTO_DIR . "/$file");
 }
 
-/** [listing, matched name] when the question names a shop that has Lehar details, else null. The longest name wins. */
-function shop_named(string $norm): ?array
+/** [listing, matched name] when the question names a shop, else null. The longest name wins. $paid: only shops with Lehar switched on. */
+function shop_named(string $norm, bool $paid = true): ?array
 {
-    $q = db()->prepare("SELECT * FROM businesses WHERE status = 'approved' AND lehar_until >= ? AND facts IS NOT NULL");
-    $q->execute([date('Y-m-d')]);
+    $q = db()->prepare("SELECT * FROM businesses WHERE status = 'approved'" . ($paid ? " AND lehar_until >= ? AND COALESCE(facts, description, '') <> ''" : ''));
+    $q->execute($paid ? [date('Y-m-d')] : []);
     $best = null;
     foreach ($q as $b) {
         foreach (array_merge([$b['name']], preg_split('/[,،\n]+/u', (string)$b['other_names'])) as $name) {
@@ -132,7 +132,8 @@ function shop_answer(string $q, ?float $lat, ?float $lng, array $history = [], ?
         if ($hit === null) return null;
     }
     $b = $hit[0];
-    $known = ai_format_place($b) . "\n" . str_ireplace(['<details>', '</details>'], '', $b['facts']);
+    $own = $b['description'] . "\n" . $b['facts'];
+    $known = ai_format_place(['description' => null] + $b) . "\n" . str_ireplace(['<details>', '</details>'], '', $own);
     $lang = ai_detect_lang($q);
     $system = "You are Lehar, the assistant of the Dera Ismail Khan directory Apna Dera. A customer asks about one business: {$b['name']}.\n"
         . '- ' . ['ur' => 'Reply ONLY in Urdu script (never Hindi/Devanagari).', 'roman_ur' => 'Reply in Roman Urdu (Latin script).', 'en' => 'Reply in English.'][$lang] . " Max 3 short sentences.\n"
@@ -143,12 +144,55 @@ function shop_answer(string $q, ?float $lat, ?float $lng, array $history = [], ?
     $text = ai_parse($request($system, ai_scrub($q), [], 180));
     if ($text === null) return null;
     $text = ai_tidy($text);
-    preg_match_all('/\+?\d[\d\s\-]{6,}\d/u', $b['facts'], $m);
+    preg_match_all('/\+?\d[\d\s\-]{6,}\d/u', $own, $m);
     $phones = array_merge([['phone' => $b['phone']]], array_map(function ($p) { return ['phone' => $p]; }, $m[0]));
     if (!ai_numbers_ok($text, "$q $known") || !ai_phones_ok($text, $phones)) return null;
     return ['intent' => 'shop', 'category' => $b['category'], 'understood' => true,
         'html' => '<p dir="auto">' . nl2br(e($text)) . '</p><ul class="list">' . assistant_card(assistant_attach_distances([$b], '', $lat, $lng)[0]) . '</ul>'
             . '<p class="muted" dir="auto">' . e(t('From details given by {name}. AI can be wrong, so please confirm with them.', ['name' => $b['name']])) . '</p>'];
+}
+
+/**
+ * "Tell me about X", "X timings", "X fees" for any listing, answered from the listing itself without AI.
+ * Null when the question does not name exactly one place or asks for something else, so the normal search answers.
+ */
+function shop_intro(string $q, ?float $lat, ?float $lng): ?array
+{
+    $norm = assistant_normalize($q);
+    $hit = shop_named($norm, false);
+    if ($hit === null) return null;
+    [$b, $name] = $hit;
+    $parsed = assistant_parse($q);
+    if ($parsed['intent'] !== 'listings' || (strpos($name, ' ') === false && assistant_parse($name)['category'] !== null)) return null;
+    // several branches ("Allied Bank"): the list is the better answer
+    $same = 0;
+    foreach (db()->query("SELECT name FROM businesses WHERE status = 'approved'")->fetchAll(PDO::FETCH_COLUMN) as $n) {
+        if (assistant_has(assistant_normalize($n), $name) && ++$same > 1) return null;
+    }
+    $rest = array_filter(explode(' ', assistant_remove($norm, $name)), 'strlen');
+    $only = function (string $words) use ($rest): bool { return !array_diff($rest, explode(' ', FOLLOWUP_FILLER . ' ' . $words)); };
+    $say = function (string $text): string { return '<p dir="auto">' . nl2br(e($text)) . '</p>'; };
+    if ($only('about more info information detail details describe introduce bare baare barey mein batayein bataiye btao maloomat malumat tafseel بارے معلومات تفصیل بتائیے بتاو')) {
+        $urdu = ai_detect_lang($q) === 'ur';
+        $paras = array_filter(array_map('trim', preg_split('/\R\s*\R/u', (string)$b['description'])), 'strlen');
+        $mine = array_filter($paras, function ($p) use ($urdu) { return (preg_match_all('/\p{Arabic}/u', $p) > mb_strlen($p) / 3) === $urdu; });
+        $text = implode("\n", $mine ?: $paras);
+        if ($text === '') $text = t('{name} is listed under {category}.', ['name' => $b['name'], 'category' => category_label($b['category'])]);
+        $html = $say($text);
+        $address = implode(', ', array_filter([$b['address'], $b['area']]));
+        if ($address !== '') $html .= $say(t('Address: {address}', ['address' => $address]));
+        if ($b['hours']) $html .= $say(t('Opening hours: {hours}', ['hours' => $b['hours']]));
+    } elseif ($only(FOLLOWUP_WORDS['hours'])) {
+        if (!$b['hours']) return null;
+        $html = $say($b['name'] . ': ' . $b['hours']);
+    } elseif (array_intersect($rest, explode(' ', FOLLOWUP_WORDS['price']))) {
+        // paid details but no AI answer (daily limit used up): show the owner's own words
+        $html = paid_active($b['lehar_until']) && $b['facts'] ? $say($b['facts']) : $say(t('I do not have prices or fees for {name} yet. Please ask them directly.', ['name' => $b['name']]));
+    } else {
+        return null;
+    }
+    return ['intent' => 'listings', 'category' => $b['category'], 'understood' => true,
+        'html' => $html . '<ul class="list">' . assistant_card(assistant_attach_distances([$b], '', $lat, $lng)[0]) . '</ul>'];
 }
 
 /** A draft description in English and Urdu from the listing's own data. The caller shows it for review; nothing is saved. */

@@ -7,7 +7,7 @@ class AdminPagesTest extends TestCase
     public function test_admin_tabs_marks_current(): void
     {
         $html = admin_tabs('admin_manage.php');
-        foreach (self::PAGES as $p) $this->assertStringContainsString('href="' . $p . '"', $html);
+        foreach (array_diff(self::PAGES, ['admin_listings.php']) as $p) $this->assertStringContainsString('href="' . $p . '"', $html);
         $this->assertSame(1, substr_count($html, 'aria-current="page"'));
         $this->assertMatchesRegularExpression('/href="admin_manage.php"[^>]*aria-current="page"/', $html);
     }

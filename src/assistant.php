@@ -502,6 +502,7 @@ function assistant_answer(string $q, ?array $user, bool $allowMulti = true, ?flo
             return ['intent' => 'faq', 'category' => null, 'understood' => true, 'html' => '<p dir="auto">' . nl2br(e($pinAns)) . '</p>'];
         }
     }
+    if ($allowMulti && ($intro = shop_intro($q, $lat, $lng)) !== null) return $intro;
     // before the listing search, which would answer "hi" with 50 places
     if ($allowMulti && ($small = ai_small_talk($q)) !== null) {
         return ['intent' => 'greeting', 'category' => null, 'understood' => true, 'html' => '<p dir="auto">' . e($small) . '</p>'];

@@ -77,9 +77,8 @@ echo admin_tabs('admin_categories.php');
 </section>
 <?php endif; ?>
 
-<section class="panel" style="margin-bottom:var(--s5)">
-  <h2><?= e(t('Add category')) ?></h2>
-  <form method="post" class="stack">
+<details class="card"<?= $error && !$editing ? ' open' : '' ?>><summary><?= icon('plus') ?><?= e(t('Add category')) ?></summary>
+  <form method="post" class="fields">
     <?= csrf_field() ?>
     <input type="hidden" name="action" value="add">
     <label><?= e(t('English name')) ?> <input name="name_en" maxlength="100" required placeholder="e.g. Bakeries & Sweets" value="<?= e($addData['name_en']) ?>"></label>
@@ -91,9 +90,9 @@ echo admin_tabs('admin_categories.php');
       </select>
     </label>
     <label><?= e(t('Sort order')) ?> <input type="number" name="sort" min="0" max="9999" value="<?= e($addData['sort']) ?>"></label>
-    <button><?= e(t('Add category')) ?></button>
+    <div class="full"><button><?= e(t('Add category')) ?></button></div>
   </form>
-</section>
+</details>
 
 <div class="table-wrap">
   <table class="queue">
