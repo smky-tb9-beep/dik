@@ -9,7 +9,6 @@ import 'package:record/record.dart';
 import '../services/api_client.dart';
 import '../theme/dis_theme.dart';
 import '../widgets/business_card.dart';
-import '../widgets/ai_orb.dart' show AiOrbState;
 import '../widgets/lehar_orb.dart';
 
 class _ChatTurn {

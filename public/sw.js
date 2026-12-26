@@ -1,9 +1,10 @@
 // Minimal service worker: caches static shell assets and keeps key public pages readable on flaky mobile data.
-const CACHE = 'dis-v2'; // v2: drops donor pages (phone numbers) that v1 kept
+const CACHE = 'dis-v3'; // v3: new Lehar orb; v2 dropped donor pages (phone numbers)
 const SHELL = [
   './style.css',
   './assistant.js',
   './orb.js',
+  './img/lehar.webp',
   './search.js',
   './prayer.js',
   './icon.svg',

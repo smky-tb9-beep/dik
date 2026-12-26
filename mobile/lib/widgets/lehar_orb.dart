@@ -2,7 +2,8 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
-import 'ai_orb.dart' show AiOrbState;
+
+enum AiOrbState { idle, listening, thinking, speaking }
 
 /// What the assistant is doing now. The chat screen sets it; the orb in the tab bar follows it.
 final leharState = ValueNotifier<AiOrbState>(AiOrbState.idle);

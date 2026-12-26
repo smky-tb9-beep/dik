@@ -1,7 +1,7 @@
 /* DIS design system — minimal, calm, RTL-ready (logical properties only). No decorative motion. */
 :root{
   --brand:#0b6b4f; --brand-ink:#fff; --brand-dark:#084c38; --brand-deep:#06392a; --brand-soft:#e7f2ed; --brand-line:#c4dfd3;
-  --orb-1:#044e3b; --orb-2:#10b981; --orb-3:#99f6e4; /* AI orb: deep emerald, luminous green, aqua-mint glow */
+  --orb-2:#10b981;
   --ink:#121a24; --ink-2:#465263; --ink-3:#6b7685;
   --line:#e4e7eb; --line-2:#d3d8de; --surface:#fff; --bg:#f6f7f8; --bg-2:#eef1f3;
   --amber:#b45309; --amber-soft:#fef3e2;
@@ -376,20 +376,15 @@ html[dir=rtl] .ask{margin:auto auto var(--s5) var(--s5)}
 .ask-status[data-state="thinking"]::before{background:#fbbf24;box-shadow:0 0 10px #fbbf24;animation:orb-breathe .8s ease-in-out infinite}
 .ask-status[data-state="listening"]::before{background:#22d3ee;box-shadow:0 0 10px #22d3ee;animation:orb-breathe .7s ease-in-out infinite}
 .ask-status[data-state="speaking"]::before{background:#6ee7b7;box-shadow:0 0 10px #6ee7b7;animation:orb-breathe .9s ease-in-out infinite}
-.ask-head .orb{box-shadow:0 0 0 2px rgba(153,246,228,.28),0 0 14px rgba(16,185,129,.45)}
+.ask-head .orb,.ask-fab .orb{background-color:rgba(255,255,255,.9);box-shadow:0 0 0 2px rgba(255,255,255,.9)}
+.ask-head .orb{width:42px;height:42px}
 .ask-head > div{flex:1}
-.orb{position:relative;flex:none;display:inline-block;width:36px;height:36px;border-radius:50%;background:radial-gradient(circle at 32% 28%,var(--orb-3),var(--orb-2) 52%,var(--orb-1) 100%);box-shadow:0 0 12px rgba(16,185,129,.35),inset 0 0 8px rgba(153,246,228,.35);transition:transform .35s ease,box-shadow .35s ease}
+.orb{position:relative;flex:none;display:inline-block;width:36px;height:36px;border-radius:50%;background:url(img/lehar.webp) center/100%}
+.orb.live{background:none}
 .orb.orb-lg{cursor:pointer}
-.orb::after{content:"";position:absolute;inset:-4px;border-radius:50%;border:2px solid rgba(16,185,129,.55);opacity:0;pointer-events:none}
-.orb[data-state="thinking"]{transform:scale(1.06);background:radial-gradient(circle at 32% 28%,#fef08a,#f59e0b 55%,#78350f 100%);box-shadow:0 0 22px rgba(245,158,11,.75),0 0 8px rgba(254,240,138,.85)}
-.orb[data-state="thinking"]::after{border-color:rgba(245,158,11,.7);animation:orb-pulse 1.3s cubic-bezier(.2,0,.2,1) infinite}
-.orb[data-state="listening"]{transform:scale(1.08);background:radial-gradient(circle at 32% 28%,#a5f3fc,#06b6d4 55%,#0c4a6e 100%);box-shadow:0 0 22px rgba(6,182,212,.75),0 0 8px rgba(165,243,252,.85)}
-.orb[data-state="listening"]::after{border-color:rgba(6,182,212,.75);animation:orb-pulse 1.1s cubic-bezier(.2,0,.2,1) infinite}
-.orb[data-state="speaking"]{background:radial-gradient(circle at 32% 28%,#ccfbf1,#2dd4bf 55%,#065f46 100%);box-shadow:0 0 20px rgba(45,212,191,.75),0 0 8px rgba(204,251,241,.85);animation:orb-breathe 1.05s ease-in-out infinite}
-@keyframes orb-pulse{0%{transform:scale(.9);opacity:.75}100%{transform:scale(1.48);opacity:0}}
 @keyframes orb-breathe{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
 .orb canvas{position:absolute;inset:0;width:100%;height:100%;border-radius:50%}
-.ask-fab .orb{width:28px;height:28px;box-shadow:0 0 0 2px rgba(153,246,228,.45),0 0 12px rgba(16,185,129,.45)}
+.ask-fab .orb{width:36px;height:36px}
 .ask-close{min-height:44px;width:44px;padding:0;border-radius:999px}
 .ask-head .ask-close{background:transparent;color:#fff;border-color:rgba(255,255,255,.25)}
 .ask-head .ask-close:hover{background:rgba(255,255,255,.1)}
@@ -457,7 +452,7 @@ html[dir=rtl] .ask-form button .icon{transform:scaleX(-1)}
   .ask,html[dir=rtl] .ask{margin:0;width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;border-radius:0}
   .ask-fab span:not(.orb){display:none}
   .ask-fab{padding:0;width:56px;min-height:56px}
-  .ask-fab .orb{width:34px;height:34px}
+  .ask-fab .orb{width:46px;height:46px}
 }
 
 /* Numbers, phones, ranges marked dir=ltr stay in order inside RTL text, even as flex items */
@@ -485,20 +480,20 @@ html[dir=rtl] .ask-form button .icon{transform:scaleX(-1)}
 
 /* ---------- Chat: AI look (orb avatar, analysing state, welcome) ---------- */
 .msg.bot{position:relative;margin-inline-start:34px;width:calc(100% - 34px);max-width:none}
-.msg.bot::before{content:"";position:absolute;inset-block-start:2px;inset-inline-start:-34px;width:24px;height:24px;border-radius:50%;background:radial-gradient(circle at 32% 28%,#d1fae5 0%,#34d399 35%,#059669 72%,#064e3b 100%);box-shadow:0 0 8px rgba(16,185,129,.35),inset 0 0 4px rgba(255,255,255,.55)}
+.msg.bot::before{content:"";position:absolute;inset-block-start:2px;inset-inline-start:-34px;width:26px;height:26px;background:url(img/lehar.webp) center/100%}
 .msg.has-orb::before{content:none}
 .msg.pending{display:flex;align-items:center;gap:var(--s2)}
-.msg.bot > .orb{position:absolute;inset-block-start:2px;inset-inline-start:-34px;width:24px;height:24px}
+.msg.bot > .orb{position:absolute;inset-block-start:2px;inset-inline-start:-34px;width:26px;height:26px}
 .msg.bot.typing p:first-of-type::after{content:"";display:inline-block;width:6px;height:6px;margin-inline-start:5px;border-radius:50%;background:var(--orb-2);vertical-align:middle;animation:orb-breathe .7s ease-in-out infinite}
 .shimmer{background:linear-gradient(90deg,var(--ink-3) 0%,var(--ink-3) 40%,var(--brand) 50%,var(--ink-3) 60%,var(--ink-3) 100%);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shimmer 1.6s linear infinite}
 html[dir=rtl] .shimmer{animation-direction:reverse}
 @keyframes shimmer{from{background-position:100% 0}to{background-position:-100% 0}}
 .ask-welcome{display:grid;justify-items:center;text-align:center;gap:var(--s2);padding-block:var(--s6) var(--s4)}
-.ask-welcome .orb-lg{width:72px;height:72px;margin-block-end:var(--s2)}
+.ask-welcome .orb-lg{width:112px;height:112px;margin-block-end:var(--s2)}
 .ask-welcome .ask-hello{font-size:1.25rem;font-weight:600;margin:0}
 .ask-welcome .muted{margin:0;max-width:30ch;font-size:.875rem}
 .ask-welcome .ask-chips{justify-content:center}
-@media (prefers-reduced-motion:reduce){.shimmer,.msg,.orb,.orb::after,.msg.bot.typing p:first-of-type::after{animation:none}.shimmer{background:none;color:var(--ink-3)}}
+@media (prefers-reduced-motion:reduce){.shimmer,.msg,.msg.bot.typing p:first-of-type::after{animation:none}.shimmer{background:none;color:var(--ink-3)}}
 
 /* ---------- Home search suggestions ---------- */
 .suggest{position:absolute;inset-inline:0;inset-block-start:calc(100% + 4px);z-index:20;list-style:none;margin:0;padding:var(--s1);background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:0 10px 30px rgba(16,24,40,.18)}

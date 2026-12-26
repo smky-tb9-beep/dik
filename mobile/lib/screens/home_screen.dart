@@ -3,7 +3,7 @@ import 'package:flutter/services.dart';
 import '../services/api_client.dart';
 import '../services/offline_cache.dart';
 import '../theme/dis_theme.dart';
-import '../widgets/ai_orb.dart';
+import '../widgets/lehar_orb.dart';
 import '../widgets/business_card.dart';
 import '../widgets/shimmer_box.dart';
 
@@ -673,8 +673,8 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                     child: Row(
                       children: [
-                        AiOrb(size: 46, state: AiOrbState.idle, onTap: widget.onOpenAsk),
-                        const SizedBox(width: 8),
+                        const LeharOrb(size: 60),
+                        const SizedBox(width: 12),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
