@@ -47,6 +47,7 @@ class AskScreen extends StatefulWidget {
   final bool isUr;
   final VoidCallback? onOpenDrawer;
   final VoidCallback? onOpenDonors;
+  final VoidCallback? onOpenRates;
 
   const AskScreen({
     super.key,
@@ -54,6 +55,7 @@ class AskScreen extends StatefulWidget {
     required this.isUr,
     this.onOpenDrawer,
     this.onOpenDonors,
+    this.onOpenRates,
   });
 
   @override
@@ -993,6 +995,11 @@ class _AskScreenState extends State<AskScreen> {
                 onPressed: widget.onOpenDonors,
                 child: Text(widget.isUr ? 'عطیہ دہندگان کی فہرست کھولیں' : 'Open the donors list'),
               ),
+            ),
+          if (t.intent == 'mandi' && widget.onOpenRates != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: OutlinedButton(onPressed: widget.onOpenRates, child: Text(widget.isUr ? 'تمام نرخ دیکھیں' : 'See all rates')),
             ),
           for (final r in t.blood) Padding(padding: const EdgeInsets.only(top: 8), child: BloodCard(request: r, api: widget.api, isUr: widget.isUr)),
           if (t.followups.isNotEmpty) ...[

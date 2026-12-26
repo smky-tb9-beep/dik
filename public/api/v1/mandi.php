@@ -11,7 +11,7 @@ if ($method === 'GET' && isset($_GET['enter'])) {
     $today = date('Y-m-d');
     $range = function (?array $r): ?array { return $r ? ['min' => $r['price_min'] === null ? '' : mandi_money((float)$r['price_min']), 'max' => $r['price_max'] === null ? '' : mandi_money((float)$r['price_max'])] : null; };
     $photo = mandi_photo_of($today);
-    api_ok(['date' => $today, 'photo' => $photo ? APP_URL . '/photo.php?f=' . $photo : null, 'items' => array_map(function (array $i) use ($list, $range): array {
+    api_ok(['date' => $today, 'photo' => $photo, 'items' => array_map(function (array $i) use ($list, $range): array {
         return api_mandi_item($i, $list) + ['saved' => $range($i['saved']), 'last' => $range($i['last'])];
     }, mandi_form($list, $today))]);
 }
@@ -26,7 +26,7 @@ if ($method === 'GET' && isset($_GET['item'])) {
 }
 if ($method === 'GET' && isset($_GET['lists'])) {
     $photo = mandi_photo();
-    api_ok(['shop' => api_mandi_list('shop'), 'whole' => api_mandi_list('whole'), 'photo' => $photo ? ['date' => $photo['rate_date'], 'url' => APP_URL . '/photo.php?f=' . $photo['file']] : null]);
+    api_ok(['shop' => api_mandi_list('shop'), 'whole' => api_mandi_list('whole'), 'photo' => $photo ? ['date' => $photo['rate_date'], 'file' => $photo['file']] : null]);
 }
 if ($method === 'GET') {
     $old = mandi_old_app();

@@ -47,7 +47,7 @@ class _FakeApiClient extends DisApiClient {
   }
 
   @override
-  Future<Map<String, dynamic>> mandi() async => {'date': null, 'items': []};
+  Future<Map<String, dynamic>> rates() async => {'shop': {'date': null, 'items': []}, 'whole': {'date': null, 'items': []}, 'photo': null};
 
   @override
   Future<Map<String, dynamic>> donors({String group = '', String area = '', int page = 1}) async =>

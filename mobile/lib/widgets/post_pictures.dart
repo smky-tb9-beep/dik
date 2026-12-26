@@ -8,7 +8,7 @@ List<Widget> postPictures(BuildContext context, DisApiClient api, List<String> f
           button: true,
           label: ur ? 'تصویر ${i + 1}' : 'Picture ${i + 1}',
           child: GestureDetector(
-            onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => _PictureScreen(api: api, file: f))),
+            onTap: () => openPicture(context, api, f),
             child: ClipRRect(
               borderRadius: BorderRadius.circular(12),
               child: ConstrainedBox(constraints: const BoxConstraints(maxHeight: 420), child: postPicture(api, f)),
@@ -16,6 +16,9 @@ List<Widget> postPictures(BuildContext context, DisApiClient api, List<String> f
           ),
         ),
     ];
+
+void openPicture(BuildContext context, DisApiClient api, String file) =>
+    Navigator.of(context).push(MaterialPageRoute(builder: (_) => _PictureScreen(api: api, file: file)));
 
 /// A picture of a job or notice. The login goes along because a waiting one's pictures are only for its poster.
 Widget postPicture(DisApiClient api, String file, {double? size}) => Image.network(

@@ -391,6 +391,7 @@ class _DisShellState extends State<DisShell> with WidgetsBindingObserver {
                 isUr: ur,
                 onOpenDrawer: () => _scaffoldKey.currentState?.openDrawer(),
                 onOpenDonors: () => _openCommunity(1),
+                onOpenRates: () => _openCommunity(0),
               ),
             ),
           if (_visitedTabs.contains(3))

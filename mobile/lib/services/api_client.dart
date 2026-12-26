@@ -6,7 +6,10 @@ import '../config.dart';
 class ApiException implements Exception {
   final String message;
   final int statusCode;
-  ApiException(this.message, this.statusCode);
+
+  /// The rest of the server's answer, such as the field at fault.
+  final Map<String, dynamic> data;
+  ApiException(this.message, this.statusCode, [this.data = const {}]);
 
   @override
   String toString() => message;
@@ -86,7 +89,7 @@ class DisApiClient {
     if (parsed is Map<String, dynamic>) {
       if (parsed['ok'] == true) return parsed['data'];
       final msg = parsed['error']?.toString() ?? 'Request failed';
-      throw ApiException(msg, res.statusCode);
+      throw ApiException(msg, res.statusCode, parsed);
     }
     throw ApiException('Invalid server response', res.statusCode);
   }
@@ -129,9 +132,31 @@ class DisApiClient {
     } catch (_) {}
   }
 
-  Future<Map<String, dynamic>> mandi() async {
-    final data = await get('/mandi.php');
-    return Map<String, dynamic>.from(data as Map);
+  /// Both price lists. `lists` must always be sent: without it the server answers as for app 1.2.
+  Future<Map<String, dynamic>> rates() async => Map<String, dynamic>.from(await get('/mandi.php', query: {'lists': '1'}) as Map);
+
+  /// One item's prices of the last 30 days, by list.
+  Future<Map<String, dynamic>> rateHistory(int id) async =>
+      Map<String, dynamic>.from((await get('/mandi.php', query: {'item': '$id'}) as Map)['history'] as Map);
+
+  /// Today's entry form of 'shop' or 'whole'; for admins and helpers.
+  Future<Map<String, dynamic>> ratesForm(String list) async => Map<String, dynamic>.from(await get('/mandi.php', query: {'enter': list}) as Map);
+
+  /// Returns how many prices changed. [prices]: item id => min, max, was, sure.
+  Future<int> saveRates(String date, String list, Map<String, Map<String, String>> prices) async =>
+      (await post('/mandi.php', {'date': date, 'list': list, 'prices': prices}) as Map)['saved'] as int;
+
+  /// The photo of the day's official list; without [path] the saved one is removed.
+  Future<void> saveRatesPhoto(String date, String? path) async {
+    if (path == null) {
+      await post('/mandi.php', {'date': date, 'drop_photo': 1});
+      return;
+    }
+    final req = http.MultipartRequest('POST', _uri('/mandi.php'));
+    req.headers.addAll(_headers());
+    req.fields['date'] = date;
+    req.files.add(await http.MultipartFile.fromPath('photo', path));
+    _decode(await http.Response.fromStream(await _client.send(req).timeout(const Duration(seconds: 60))));
   }
 
   /// Donors who can usually give to a patient of [group], 20 to a page, without numbers. `page` must always be sent: without

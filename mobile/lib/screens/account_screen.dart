@@ -6,6 +6,7 @@ import '../widgets/business_card.dart';
 import '../widgets/entry_form.dart';
 import '../widgets/status_dot.dart';
 import 'donors_screen.dart';
+import 'rates_screen.dart';
 import 'jobs_screen.dart';
 import 'notices_screen.dart';
 
@@ -623,6 +624,19 @@ class _AccountScreenState extends State<AccountScreen> {
                   link(ur ? 'فہرست سے نام ہٹائیں' : 'Remove me from the list', _removeDonor, color: DisColors.danger),
               ],
             ),
+            if (user['is_admin'] == true || user['rates_helper'] == true)
+              entry(
+                icon: Icons.storefront_outlined,
+                color: disAccent(context),
+                title: ur ? 'منڈی کے نرخ' : 'Mandi rates',
+                sub: ur ? 'آپ نرخ تازہ رکھنے میں ہماری مدد کرتے ہیں' : 'You help us keep the prices fresh',
+                actions: [
+                  link(
+                    ur ? 'نرخ درج کریں' : 'Enter rates',
+                    () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => EnterRatesScreen(api: widget.api, isUr: ur))),
+                  ),
+                ],
+              ),
             entry(
               icon: Icons.work_outline_rounded,
               color: DisColors.blue,

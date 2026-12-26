@@ -6,6 +6,8 @@ import '../theme/dis_theme.dart';
 import '../widgets/lehar_orb.dart';
 import '../widgets/business_card.dart';
 import '../widgets/shimmer_box.dart';
+import 'rates_screen.dart';
+import '../widgets/entry_form.dart';
 
 class HomeScreen extends StatefulWidget {
   final DisApiClient api;
@@ -49,7 +51,7 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   List<Map<String, dynamic>> _featured = [];
-  List<Map<String, dynamic>> _mandi = [];
+  Map<String, dynamic>? _rates;
 
   @override
   void initState() {
@@ -61,32 +63,26 @@ class _HomeScreenState extends State<HomeScreen> {
     try {
       final results = await Future.wait([
         widget.api.listings(perPage: 8),
-        widget.api.mandi(),
+        widget.api.rates(),
       ]);
       await OfflineCache.save('home_featured', results[0]);
-      await OfflineCache.save('mandi', results[1]);
+      await OfflineCache.save('rates', results[1]);
       if (!mounted) return;
       setState(() {
         _featured = (results[0]['items'] as List? ?? [])
             .map((e) => Map<String, dynamic>.from(e as Map))
             .toList();
-        _mandi = (results[1]['items'] as List? ?? [])
-            .map((e) => Map<String, dynamic>.from(e as Map))
-            .take(6)
-            .toList();
+        _rates = results[1];
       });
     } catch (_) {
       final f = await OfflineCache.load('home_featured');
-      final m = await OfflineCache.load('mandi');
+      final m = await OfflineCache.load('rates');
       if (!mounted) return;
       setState(() {
         _featured = (f?.data['items'] as List? ?? [])
             .map((e) => Map<String, dynamic>.from(e as Map))
             .toList();
-        _mandi = (m?.data['items'] as List? ?? [])
-            .map((e) => Map<String, dynamic>.from(e as Map))
-            .take(6)
-            .toList();
+        _rates = m?.data;
       });
     }
   }
@@ -105,6 +101,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
     final ink = isDark ? Colors.white : DisColors.ink;
     final inkMuted = isDark ? Colors.white.withValues(alpha: 0.62) : DisColors.slate500;
+    final rates = homeRates(_rates);
     final emeraldInk = isDark ? emeraldGlow : DisColors.brand;
 
     if (widget.loading && widget.bootstrap == null) {
@@ -957,12 +954,12 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             ],
 
-            // 9. Live Today's Mandi Strip
-            if (_mandi.isNotEmpty) ...[
+            // 9. Mandi strip: only while there are prices of the last 7 days
+            if (rates.date != null) ...[
               const SizedBox(height: 22),
               _sectionHeader(
                 context,
-                title: ur ? 'آج کے منڈی ریٹ' : 'Today\'s Mandi Rates',
+                title: homeRatesTitle(rates.date!, ur),
                 action: ur ? 'مکمل فہرست' : 'Full list',
                 onAction: () => widget.onOpenCommunity(0),
               ),
@@ -972,10 +969,10 @@ class _HomeScreenState extends State<HomeScreen> {
                 child: ListView.separated(
                   scrollDirection: Axis.horizontal,
                   padding: const EdgeInsets.symmetric(horizontal: 16),
-                  itemCount: _mandi.length,
+                  itemCount: rates.items.length,
                   separatorBuilder: (_, __) => const SizedBox(width: 10),
                   itemBuilder: (_, i) {
-                    final m = _mandi[i];
+                    final m = rates.items[i];
                     final name = ur ? (m['name_ur']?.toString() ?? '') : (m['name_en']?.toString() ?? '');
                     final unit = ur ? (m['unit_ur']?.toString() ?? '') : (m['unit_en']?.toString() ?? '');
                     return SizedBox(
@@ -1001,7 +998,7 @@ class _HomeScreenState extends State<HomeScreen> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  'Rs. ${m['range'] ?? '—'}',
+                                  ur ? '${ltr(m['range'])} روپے' : 'Rs ${m['range']}',
                                   style: TextStyle(
                                     color: emeraldInk,
                                     fontWeight: FontWeight.w800,
