@@ -53,7 +53,7 @@ class AdminTest extends TestCase
 
     public function test_approve_notice_lists_it(): void
     {
-        $n = notice_create($this->makeUser(), 'Water off Saturday', 'Some body text here', date('Y-m-d', strtotime('+2 days')));
+        $n = notice_create($this->makeUser(), ['title' => 'Water off Saturday', 'body' => 'Some body text here', 'expires_at' => date('Y-m-d', strtotime('+2 days'))]);
         notice_set_status($n, 'approved');
         $this->assertCount(1, notices_active());
     }
@@ -65,9 +65,9 @@ class AdminTest extends TestCase
         $this->makeBusiness(['name' => 'Live Shop']);
         $b = $this->makeBusiness(['name' => 'Claimed Shop']);
         claim_create($b, $uid, $this->note);
-        $done = notice_create($uid, 'Already approved', 'Some body text here', date('Y-m-d'));
+        $done = notice_create($uid, ['title' => 'Already approved', 'body' => 'Some body text here', 'expires_at' => date('Y-m-d')]);
         notice_set_status($done, 'approved');
-        notice_create($uid, 'Waiting notice', 'Some body text here', date('Y-m-d'));
+        notice_create($uid, ['title' => 'Waiting notice', 'body' => 'Some body text here', 'expires_at' => date('Y-m-d')]);
         $q = admin_queue();
         $this->assertSame(['Pending Shop'], array_column($q['businesses'], 'name'));
         $this->assertSame(['Claimed Shop'], array_column($q['claims'], 'business_name'));

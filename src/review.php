@@ -2,10 +2,12 @@
 // The admin's decision on anything people send, and the reason they see on My account.
 
 /** Ready-made reasons, saved in English; t() shows each person their own language. Every one is also in lang/ur.php. */
-function review_reasons_en(bool $job = true): array
+function review_reasons_en(string $type = 'all'): array
 {
     return array_merge(['The photo is not clear.', 'The phone number is wrong.', 'It is already listed.', 'Important details are missing.', 'This is not allowed here.'],
-        $job ? ['The picture cannot be read.', 'It asks for money.', 'Please add the official website.'] : []);
+        in_array($type, ['job', 'all'], true) ? ['The picture cannot be read.', 'It asks for money.', 'Please add the official website.'] : [],
+        $type === 'notice' ? ['The picture cannot be read.'] : [],
+        in_array($type, ['notice', 'all'], true) ? ['Shop offers are not notices.', 'Please add where the news is from.'] : []);
 }
 
 function review_reason(?string $reason): ?string
@@ -22,6 +24,7 @@ function review_set(string $table, int $id, string $status, ?string $reason = nu
     $q->execute([$id]);
     $now = $q->fetchColumn();
     if ($now === 'filled') throw new InvalidArgumentException(t('This job is already filled.'));
+    if ($now === 'solved') throw new InvalidArgumentException(t('This is already marked as solved.'));
     if ($now === 'removed') throw new InvalidArgumentException(t('The person who posted this has taken it down.'));
     db()->prepare("UPDATE $table SET status = ?, reject_reason = ? WHERE id = ?")
         ->execute([$status, $status === 'approved' ? null : review_reason($reason), $id]);
@@ -37,7 +40,7 @@ function users_proven(array $userIds): array
     return array_map(function ($p) { return $p + ['shops' => [], 'donor' => false]; }, $out);
 }
 
-/** Everything waiting for the admin in one list, oldest first: [['type', 'at', 'row', 'proven'], …]. */
+/** Everything waiting for the admin in one list, urgent notices first, then oldest first: [['type', 'at', 'row', 'proven'], …]. */
 function admin_inbox(): array
 {
     $list = [];
@@ -45,7 +48,8 @@ function admin_inbox(): array
         $type = ['businesses' => 'business', 'claims' => 'claim', 'notices' => 'notice', 'jobs' => 'job', 'donors' => 'donor', 'suggestions' => 'suggestion'][$kind];
         foreach ($rows as $r) $list[] = ['type' => $type, 'at' => $kind === 'donors' ? $r['updated_at'] : $r['created_at'], 'row' => $r];
     }
-    usort($list, function ($a, $b) { return strcmp($a['at'], $b['at']) ?: $a['row']['id'] <=> $b['row']['id']; });
+    $first = function (array $i): int { return (int)!($i['type'] === 'notice' && notice_urgent($i['row'])); }; // a power cut tomorrow cannot wait its turn
+    usort($list, function ($a, $b) use ($first) { return $first($a) <=> $first($b) ?: strcmp($a['at'], $b['at']) ?: $a['row']['id'] <=> $b['row']['id']; });
     $who = function (array $i): int { return (int)($i['row']['user_id'] ?? $i['row']['owner_id'] ?? 0); };
     $proven = users_proven(array_map($who, $list));
     foreach ($list as &$i) $i['proven'] = $proven[$who($i)] ?? ['shops' => [], 'donor' => false];

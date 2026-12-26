@@ -1,38 +1,36 @@
 <?php
-// Post a notice, or with ?edit= correct the person's own one that is waiting or not accepted.
+// Post a notice. ?edit= corrects the person's own one that is waiting or not accepted; ?copy= starts from an ended one.
 require __DIR__ . '/../src/app.php';
 $user = require_login();
 require_phone($user);
-$edit = null;
-if ($editId = (int)($_GET['edit'] ?? 0)) {
-    $edit = array_column(posts_by_user('notices', (int)$user['id']), null, 'id')[$editId] ?? null;
-    if (!$edit || !in_array($edit['status'], ['pending', 'rejected'], true)) redirect('my.php');
-}
+$uid = (int)$user['id'];
+$editId = (int)($_GET['edit'] ?? 0);
+$copyId = $editId ? 0 : (int)($_GET['copy'] ?? 0);
+$from = $editId || $copyId ? notice_get($editId ?: $copyId) : null;
+if (($editId || $copyId) && (!$from || (int)$from['user_id'] !== $uid || !($editId ? in_array($from['status'], ['pending', 'rejected'], true) : notice_closed($from)))) redirect('my.php');
 $error = null;
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_check();
     try {
-        $n = [$_POST['title'] ?? '', $_POST['body'] ?? '', $_POST['expires_at'] ?? ''];
-        $edit ? notice_resend((int)$edit['id'], (int)$user['id'], ...$n) : notice_create((int)$user['id'], ...$n);
+        $files = $_FILES['photos'] ?? [];
+        $d = $_POST + ['type' => '']; // no type chosen is an error here, not a request from an old app
+        $editId ? notice_resend($editId, $uid, $d, $files) : notice_create($uid, $d, $files, $copyId ?: null);
         flash(t('Thank you! Your notice will appear after review.'));
         redirect('my.php');
     } catch (InvalidArgumentException $e) {
         $error = $e;
     }
 }
-$v = function (string $k) use ($edit): string { return e($_POST[$k] ?? $edit[$k] ?? ''); };
-layout_header($edit ? t('Edit notice') : t('Post a notice'), 'mid');
+$title = $editId ? t('Edit notice') : t('Post a notice');
+layout_header($title, 'mid');
 ?>
 <p class="crumb"><a href="my.php"><?= e(t('Back to My account')) ?></a></p>
-<div class="ph"><div><h1><?= e($edit ? t('Edit notice') : t('Post a notice')) ?></h1></div></div>
-<?php if ($edit && $edit['status'] === 'rejected' && $edit['reject_reason']): ?><p class="claim"><?= e(t('Reason:')) ?> <span dir="auto"><?= e(t($edit['reject_reason'])) ?></span></p><?php endif; ?>
-<form class="fm" method="post">
+<div class="ph"><div><h1><?= e($title) ?></h1></div></div>
+<?php if ($editId && $from['status'] === 'rejected' && $from['reject_reason']): ?><p class="claim"><?= e(t('Reason:')) ?> <span dir="auto"><?= e(t($from['reject_reason'])) ?></span></p><?php endif; ?>
+<form class="fm" method="post" enctype="multipart/form-data">
   <?= form_error($error) ?>
   <?= csrf_field() ?>
-  <?= form_part(t('The notice'), t('Your name is shown with it.'),
-      '<label class="full">' . e(t('Title')) . ' <input name="title" dir="auto" required minlength="5" maxlength="150" value="' . $v('title') . '"></label>'
-      . '<label class="full">' . e(t('Details')) . ' <textarea name="body" dir="auto" required minlength="10" maxlength="2000" rows="5">' . $v('body') . '</textarea></label>'
-      . '<label>' . e(t('Show until')) . ' <input type="date" name="expires_at" required min="' . date('Y-m-d') . '" max="' . date('Y-m-d', strtotime('+60 days')) . '" value="' . e($_POST['expires_at'] ?? $edit['expires_at'] ?? date('Y-m-d', strtotime('+7 days'))) . '"></label>') ?>
+  <?= notice_form_parts(notice_form_values($from, $_POST, (bool)$copyId), $from['photos'] ?? []) ?>
   <div class="save"><span><?= e(t('Our team checks every notice')) ?></span><button><?= e(t('Send for review')) ?></button></div>
 </form>
 <?php layout_footer();

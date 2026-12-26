@@ -8,14 +8,17 @@ $editId = (int)$editId;
 $again = null;
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_check();
-    $type = ($_POST['type'] ?? '') === 'notice' ? 'notice' : 'job';
+    $type = ($_POST['type_of_post'] ?? $_POST['type'] ?? '') === 'notice' ? 'notice' : 'job'; // a notice's own "type" field is its kind
     $id = (int)($_POST['id'] ?? 0);
     try {
         switch ($_POST['action'] ?? '') {
             case 'save':
                 if ($type === 'job' && $again = job_form_step($_POST)) break;
-                $type === 'job' ? job_update($id, $_POST, $_FILES['photos'] ?? [])
-                    : notice_update($id, (string)($_POST['title'] ?? ''), (string)($_POST['body'] ?? ''), (string)($_POST['expires_at'] ?? ''));
+                if ($type === 'job') job_update($id, $_POST, $_FILES['photos'] ?? []);
+                else {
+                    notice_update($id, $_POST + ['type' => ''], $_FILES['photos'] ?? []);
+                    notice_mark($id, !empty($_POST['official']), !empty($_POST['important']));
+                }
                 post_promote($type === 'job' ? 'jobs' : 'notices', $id, (string)($_POST['promoted_until'] ?? ''));
                 flash(t('Saved.'));
                 redirect('admin_posts.php');
@@ -38,49 +41,31 @@ $post = function (string $action, string $type, int $id, string $label): string 
 };
 $statusLabel = function (array $p): string {
     if ($p['status'] === 'rejected') return status_dot('no', t('Not accepted'));
-    if ($p['status'] === 'filled') return status_own($p);
+    if (in_array($p['status'], ['filled', 'solved'], true)) return status_own($p);
     return $p['status'] === 'removed' ? status_dot('off', t('Taken down by the poster')) : status_own($p);
 };
 layout_header(t('Jobs & notices'));
 echo admin_tabs('admin_posts.php');
 
 if ($editId && in_array($editType, ['job', 'notice'], true)) {
-    if ($editType === 'job') $p = job_get($editId);
-    else {
-        $q = db()->prepare('SELECT * FROM notices WHERE id = ?');
-        $q->execute([$editId]);
-        $p = $q->fetch();
-    }
+    $p = $editType === 'job' ? job_get($editId) : notice_get($editId);
     if (!$p) {
         echo '<p class="error" role="alert">' . e(t('Not found.')) . '</p>';
         layout_footer();
         exit;
     }
     $v = function (string $k) use ($p): string { return e($_SERVER['REQUEST_METHOD'] === 'POST' ? ($_POST[$k] ?? '') : (string)($p[$k] ?? '')); };
-    $max = date('Y-m-d', strtotime('+60 days'));
     ?>
 <h1><?= e($editType === 'job' ? t('Edit job') : t('Edit notice')) ?></h1>
 <p><a href="admin_posts.php"><?= e(t('Back to jobs & notices')) ?></a></p>
-<?php if ($editType === 'job'): $shops = job_shops((int)$p['user_id']); ?>
 <form class="fm" method="post" enctype="multipart/form-data">
   <?= form_error($error) ?>
   <?= csrf_field() ?>
-  <input type="hidden" name="action" value="save"><input type="hidden" name="type" value="job"><input type="hidden" name="id" value="<?= (int)$p['id'] ?>">
-  <?= job_form_parts(job_form_values($p, $again ?? $_POST, null), $shops, $p['photos']) ?>
+  <input type="hidden" name="action" value="save"><input type="hidden" name="type<?= $editType === 'job' ? '' : '_of_post' ?>" value="<?= e($editType) ?>"><input type="hidden" name="id" value="<?= (int)$p['id'] ?>">
+  <?= $editType === 'job' ? job_form_parts(job_form_values($p, $again ?? $_POST, null), job_shops((int)$p['user_id']), $p['photos']) : notice_form_parts(notice_form_values($p, $_POST), $p['photos']) ?>
+  <?php if ($editType === 'notice'): ?><?= form_part(t('Our decision'), t('Official can be shown only for power, road and government notices.'), '<div class="full marks">' . notice_marks($_POST ? ['official' => !empty($_POST['official']), 'important' => !empty($_POST['important'])] + $p : $p) . '</div>') ?><?php endif; ?>
   <?= form_part(t('Paid place'), t('Shown first and marked Sponsored.'), '<label>' . e(t('Promoted until')) . ' <input type="date" name="promoted_until" value="' . $v('promoted_until') . '"></label>') ?>
   <div class="save"><button><?= e(t('Save')) ?></button></div>
-</form>
-<?php layout_footer(); exit; endif; ?>
-<?= form_error($error) ?>
-<form class="stack panel" method="post">
-  <?= csrf_field() ?>
-  <input type="hidden" name="action" value="save"><input type="hidden" name="type" value="<?= e($editType) ?>"><input type="hidden" name="id" value="<?= (int)$p['id'] ?>">
-  <label><?= e(t('Title')) ?> <input name="title" required maxlength="150" dir="auto" value="<?= $v('title') ?>"></label>
-  <label><?= e(t('Notice text')) ?> <textarea name="body" required maxlength="2000" rows="5" dir="auto"><?= $v('body') ?></textarea></label>
-  <label><?= e(t('Show until')) ?> <input type="date" name="expires_at" required min="<?= date('Y-m-d') ?>" max="<?= $max ?>" value="<?= $v('expires_at') ?>"></label>
-  <label><?= e(t('Promoted until (paid: shown first, marked Sponsored)')) ?> <input type="date" name="promoted_until" value="<?= $v('promoted_until') ?>"></label>
-  <p class="muted"><?= e(t('The end date must be between today and 60 days from now.')) ?></p>
-  <button><?= e(t('Save')) ?></button>
 </form>
 <?php
     layout_footer();
@@ -96,13 +81,13 @@ if ($editId && in_array($editType, ['job', 'notice'], true)) {
   <tr><th><?= e(t('Title')) ?></th><th><?= e(t('Posted by')) ?></th><th><?= e(t('Status')) ?></th><th><?= e(t('Show until')) ?></th><th></th></tr>
   <?php foreach ($rows as $p): ?>
   <tr>
-    <td dir="auto"><b><?= e($p['title']) ?></b><?php if (paid_active($p['promoted_until'])): ?><br><span class="tag"><?= e(t('Sponsored')) ?> · <?= e(fmt_date($p['promoted_until'])) ?></span><?php endif; ?></td>
+    <td dir="auto"><b><?= e($p['title']) ?></b><?php if ($type === 'notice'): ?><br><small><?= e(notice_kind($p)) ?><?= $p['official'] ? notice_badge($p) : '' ?><?= notice_important($p) ?></small><?php endif; ?><?php if (paid_active($p['promoted_until'])): ?><br><span class="tag"><?= e(t('Sponsored')) ?> · <?= e(fmt_date($p['promoted_until'])) ?></span><?php endif; ?></td>
     <td dir="auto"><?= e($p['user_name']) ?></td>
     <td><?= $statusLabel($p) ?><?php if ($p['reject_reason']): ?><br><small class="muted" dir="auto"><?= e(t($p['reject_reason'])) ?></small><?php endif; ?></td>
     <td><?= e(fmt_date($p['expires_at'])) ?></td>
     <td class="actions">
       <a class="btn secondary sm" href="admin_posts.php?edit=<?= $type ?>:<?= (int)$p['id'] ?>"><?= e(t('Edit')) ?></a>
-      <?= in_array($p['status'], ['removed', 'filled'], true) ? '' : ($p['status'] === 'rejected' ? $post('restore', $type, (int)$p['id'], t('Restore')) : $post('hide', $type, (int)$p['id'], t('Take down'))) ?>
+      <?= in_array($p['status'], ['removed', 'filled', 'solved'], true) ? '' : ($p['status'] === 'rejected' ? $post('restore', $type, (int)$p['id'], t('Restore')) : $post('hide', $type, (int)$p['id'], t('Take down'))) ?>
     </td>
   </tr>
   <?php endforeach; ?>

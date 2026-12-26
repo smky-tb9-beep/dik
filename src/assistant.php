@@ -796,16 +796,16 @@ function assistant_answer(string $q, ?array $user, bool $allowMulti = true, ?flo
         case 'jobs':
         case 'notices':
             $isJobs = $p['intent'] === 'jobs';
-            [$list, $match] = $isJobs ? jobs_for_question($q, $p['terms']) : [notices_active(5), null];
+            [$list, $match] = $isJobs ? jobs_for_question($q, $p['terms']) : notices_for_question($q);
             if (!$list) {
                 $html .= $say($isJobs ? t('No jobs posted right now.') : t('No notices right now.')) . assistant_more($isJobs ? 'post_job.php' : 'post_notice.php', $isJobs ? t('Post a job') : t('Post a notice'));
                 break;
             }
-            if ($match === false) $html .= $say(t('No live job matches that right now.'));
-            $html .= $say($isJobs ? ($match ? t('Jobs that match:') : t('Latest jobs:')) : t('Latest notices')) . '<ul class="list">';
+            if ($match === false) $html .= $say($isJobs ? t('No live job matches that right now.') : t('We have no such notice right now. That does not mean nothing is planned.'));
+            $html .= $say($isJobs ? ($match ? t('Jobs that match:') : t('Latest jobs:')) : ($match ? t('Notices that match:') : t('Latest notices'))) . '<ul class="list">';
             foreach ($list as $x) {
-                $html .= '<li class="row"><span class="main"><strong>' . ($isJobs ? '<a href="job.php?id=' . (int)$x['id'] . '">' . e($x['title']) . '</a>' : e($x['title'])) . '</strong><span class="meta">'
-                    . e($isJobs ? implode(' · ', array_filter([$x['employer'], $x['area'], count($x['posts']) === 1 ? $x['posts'][0]['pay'] : null, job_left($x)[0]])) : mb_substr($x['body'], 0, 120)) . '</span></span></li>';
+                $html .= '<li class="row"><span class="main"><strong><a href="' . ($isJobs ? 'job' : 'notice') . '.php?id=' . (int)$x['id'] . '">' . e($x['title']) . '</a></strong><span class="meta">'
+                    . e(implode(' · ', array_filter($isJobs ? [$x['employer'], $x['area'], count($x['posts']) === 1 ? $x['posts'][0]['pay'] : null, job_left($x)[0]] : [notice_when($x), $x['area'], $x['official'] ? t('Official') : t('Shared by a member')]))) . '</span></span></li>';
             }
             $html .= '</ul>' . assistant_more($isJobs ? 'jobs.php' : 'notices.php', t('See all'));
             break;

@@ -46,7 +46,7 @@ final class AccountsTest extends TestCase
         db()->exec('UPDATE users SET phone = NULL');
         $b = $this->makeBusiness();
         $this->refused(function () use ($u) { job_create($u, $this->job()); });
-        $this->refused(function () use ($u) { notice_create($u, 'Water off Sunday', 'No water in Saddar.', date('Y-m-d')); });
+        $this->refused(function () use ($u) { notice_create($u, ['title' => 'Water off Sunday', 'body' => 'No water in Saddar.', 'expires_at' => date('Y-m-d')]); });
         $this->refused(function () use ($u) { donor_save($u, $this->donor()); });
         $this->refused(function () use ($u, $b) { claim_create($b, $u, 'I have run this shop since 2015.'); });
         $this->refused(function () use ($u) { listing_submit(['name' => 'S', 'category' => 'grocery', 'area' => 'City', 'phone' => '03001234567'], [], $u); });
@@ -141,9 +141,9 @@ final class AccountsTest extends TestCase
         job_set_status($id, 'rejected', 'No');
         job_set_status($id, 'approved');
         $this->assertNull(posts_by_user('jobs', $u)[0]['reject_reason']);
-        $n = notice_create($u, 'Water off Sunday', 'No water in Saddar.', date('Y-m-d'));
+        $n = notice_create($u, ['title' => 'Water off Sunday', 'body' => 'No water in Saddar.', 'expires_at' => date('Y-m-d')]);
         notice_set_status($n, 'rejected', 'No');
-        notice_resend($n, $u, 'Water off Monday', 'No water in Saddar.', date('Y-m-d'));
+        notice_resend($n, $u, ['title' => 'Water off Monday', 'body' => 'No water in Saddar.', 'expires_at' => date('Y-m-d')]);
         $this->assertSame('pending', posts_by_user('notices', $u)[0]['status']);
     }
 
@@ -200,7 +200,7 @@ final class AccountsTest extends TestCase
         $this->makeBusiness(['name' => 'Live', 'owner_id' => $u]);
         $this->makeBusiness(['name' => 'New', 'owner_id' => $u, 'status' => 'pending', 'created_at' => '2026-01-03 10:00:00']);
         job_create($u, $this->job());
-        notice_create($u, 'Water off Sunday', 'No water in Saddar.', date('Y-m-d'));
+        notice_create($u, ['title' => 'Water off Sunday', 'body' => 'No water in Saddar.', 'expires_at' => date('Y-m-d')]);
         donor_save($u, $this->donor());
         db()->exec("UPDATE jobs SET created_at = '2026-01-02 10:00:00'");
         db()->exec("UPDATE notices SET created_at = '2026-01-04 10:00:00'");

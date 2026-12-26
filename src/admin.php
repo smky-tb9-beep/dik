@@ -7,8 +7,8 @@ function admin_queue(): array
         'claims' => db()->query("SELECT c.*, b.name AS business_name, u.name AS user_name, u.email AS user_email, u.phone AS user_phone, u.uses AS user_uses
             FROM claims c JOIN businesses b ON b.id = c.business_id JOIN users u ON u.id = c.user_id
             WHERE c.status = 'pending' ORDER BY c.created_at")->fetchAll(),
-        'notices' => db()->query("SELECT n.*, u.name AS user_name, u.email AS user_email, u.phone AS user_phone, u.uses AS user_uses FROM notices n
-            JOIN users u ON u.id = n.user_id WHERE n.status = 'pending' ORDER BY n.created_at")->fetchAll(),
+        'notices' => notices_attach(db()->query("SELECT n.*, u.name AS user_name, u.email AS user_email, u.phone AS user_phone, u.uses AS user_uses FROM notices n
+            JOIN users u ON u.id = n.user_id WHERE n.status = 'pending' ORDER BY n.created_at")->fetchAll()),
         'jobs' => jobs_attach(db()->query("SELECT j.*, u.is_admin AS user_admin, u.name AS user_name, u.email AS user_email, u.phone AS user_phone, u.uses AS user_uses FROM jobs j
             JOIN users u ON u.id = j.user_id WHERE j.status = 'pending' ORDER BY j.created_at")->fetchAll()),
         'donors' => db()->query("SELECT d.*, u.name AS user_name, u.email AS user_email, u.phone AS user_phone, u.uses AS user_uses FROM donors d

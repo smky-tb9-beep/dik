@@ -282,11 +282,10 @@ ALTER TABLE claims ADD COLUMN IF NOT EXISTS reject_reason VARCHAR(300) NULL;
 ALTER TABLE jobs ADD COLUMN IF NOT EXISTS reject_reason VARCHAR(300) NULL;
 ALTER TABLE notices ADD COLUMN IF NOT EXISTS reject_reason VARCHAR(300) NULL;
 -- removed = taken down by the person who posted it; rejected = by an admin
-ALTER TABLE jobs MODIFY status ENUM('pending','approved','rejected','removed') NOT NULL DEFAULT 'pending';
-ALTER TABLE notices MODIFY status ENUM('pending','approved','rejected','removed') NOT NULL DEFAULT 'pending';
+ALTER TABLE jobs MODIFY status ENUM('pending','approved','rejected','removed','filled') NOT NULL DEFAULT 'pending';
+ALTER TABLE notices MODIFY status ENUM('pending','approved','rejected','removed','solved') NOT NULL DEFAULT 'pending';
 
 -- Jobs as advertisements (2026-12-26): one advertisement, one or many posts, up to 3 pictures.
-ALTER TABLE jobs MODIFY status ENUM('pending','approved','rejected','removed','filled') NOT NULL DEFAULT 'pending';
 ALTER TABLE jobs ADD COLUMN IF NOT EXISTS kind ENUM('shop','private','government') NOT NULL DEFAULT 'private';
 ALTER TABLE jobs ADD COLUMN IF NOT EXISTS business_id INT UNSIGNED NULL; -- the poster's shop; its label is checked again on every page
 ALTER TABLE jobs ADD COLUMN IF NOT EXISTS job_time ENUM('full','part','daily','intern') NULL;
@@ -315,6 +314,25 @@ CREATE TABLE IF NOT EXISTS job_photos (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 -- Jobs from before this become advertisements with one post.
 INSERT INTO job_posts (job_id, name) SELECT j.id, j.title FROM jobs j WHERE NOT EXISTS (SELECT 1 FROM job_posts p WHERE p.job_id = j.id);
+
+-- Notices with a type, a place and a time, pictures, and the admin's two ticks (2026-12-26).
+ALTER TABLE notices ADD COLUMN IF NOT EXISTS type VARCHAR(20) NOT NULL DEFAULT 'other';
+ALTER TABLE notices ADD COLUMN IF NOT EXISTS lost ENUM('lost','found') NULL;
+ALTER TABLE notices ADD COLUMN IF NOT EXISTS area VARCHAR(100) NULL;
+ALTER TABLE notices ADD COLUMN IF NOT EXISTS place VARCHAR(150) NULL;
+ALTER TABLE notices ADD COLUMN IF NOT EXISTS starts_at DATETIME NULL;
+ALTER TABLE notices ADD COLUMN IF NOT EXISTS ends_at DATETIME NULL; -- when set, the notice ends at this minute; expires_at is its day
+ALTER TABLE notices ADD COLUMN IF NOT EXISTS phone VARCHAR(30) NULL;
+ALTER TABLE notices ADD COLUMN IF NOT EXISTS whatsapp VARCHAR(30) NULL;
+ALTER TABLE notices ADD COLUMN IF NOT EXISTS source VARCHAR(150) NULL;
+ALTER TABLE notices ADD COLUMN IF NOT EXISTS official TINYINT(1) NOT NULL DEFAULT 0;
+ALTER TABLE notices ADD COLUMN IF NOT EXISTS important TINYINT(1) NOT NULL DEFAULT 0;
+CREATE TABLE IF NOT EXISTS notice_photos (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  notice_id INT UNSIGNED NOT NULL,
+  file VARCHAR(40) NOT NULL UNIQUE,
+  FOREIGN KEY (notice_id) REFERENCES notices(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- AI answers saved before the 2026-12-26 accuracy fixes may be wrong; they are only a 7-day cache. Pinned answers stay.
 DELETE FROM ai_answers WHERE pinned = 0 AND created_at < '2026-12-27 12:00:00';

@@ -369,7 +369,7 @@ function ai_answer(string $q, ?callable $request = null, array $history = []): ?
     if (!empty($extra['notices'])) {
         $ctxBody .= "\nNotices:";
         foreach ($extra['notices'] as $n) {
-            $ctxBody .= "\n- " . $cleanCtx($n['title'] . ': ' . mb_substr(preg_replace('/\s+/u', ' ', trim($n['body'])), 0, 100));
+            $ctxBody .= "\n- " . $cleanCtx($n['title'] . ' (' . ($n['official'] ? 'official' : 'from a member, not confirmed') . ', ' . notice_when($n) . ($n['area'] ? ', ' . $n['area'] : '') . '): ' . mb_substr(preg_replace('/\s+/u', ' ', trim($n['body'])), 0, 100));
         }
     }
     if (!empty($extra['mandi'])) {
@@ -545,15 +545,13 @@ function ai_extra_context(string $q, array $history = []): array
         $argsN = [];
         foreach (array_slice($words, 0, 6) as $w) {
             $cw = ai_canonical_word($w);
-            $orN[] = '(title LIKE ? OR body LIKE ?)';
+            $orN[] = '(n.title LIKE ? OR n.body LIKE ?)';
             array_push($argsN, '%' . addcslashes($cw, '\\%_') . '%', '%' . addcslashes($cw, '\\%_') . '%');
         }
-        $stN = $db->prepare("SELECT title, body FROM notices WHERE status = 'approved' AND expires_at >= CURDATE() AND (" . implode(' OR ', $orN) . ') ORDER BY created_at DESC LIMIT 3');
-        $stN->execute($argsN);
-        $notices = $stN->fetchAll();
-        if (!$notices) {
-            $notices = $db->query("SELECT title, body FROM notices WHERE status = 'approved' AND expires_at >= CURDATE() ORDER BY created_at DESC LIMIT 3")->fetchAll();
-        }
+        [$live, $liveArgs] = notice_live_sql();
+        $stN = $db->prepare("SELECT n.* FROM notices n WHERE $live AND (" . implode(' OR ', $orN ?: ['1 = 0']) . ') ORDER BY n.created_at DESC LIMIT 3');
+        $stN->execute(array_merge($liveArgs, $argsN));
+        $notices = $stN->fetchAll() ?: notices_active(3);
         if ($notices) $out['notices'] = $notices;
     }
 

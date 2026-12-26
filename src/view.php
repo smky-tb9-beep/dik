@@ -174,6 +174,7 @@ function layout_footer(): void
 <script src="<?= e(asset('feedback.js')) ?>" defer></script>
 <?php if (AI_TOKEN !== ''): ?><template id="speak-icon"><?= icon('volume-2') ?></template><script src="<?= e(asset('voice.js')) ?>" defer></script><?php endif; ?>
 <?php endif; ?>
+<?= notice_popup() ?>
 <script>if('serviceWorker'in navigator){navigator.serviceWorker.register('sw.js').catch(function(){});}
 (function(){var b=document.querySelector('.theme-toggle');if(!b)return;b.addEventListener('click',function(){var d=document.documentElement;var dark=d.dataset.theme==='dark';if(dark){delete d.dataset.theme;try{localStorage.setItem('dis-theme','light');}catch(e){}}else{d.dataset.theme='dark';try{localStorage.setItem('dis-theme','dark');}catch(e){}}});})();</script>
 </body>

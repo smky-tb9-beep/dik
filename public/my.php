@@ -8,7 +8,7 @@ $claims = claims_open($uid);
 $donor = donor_get($uid);
 $posts = [];
 foreach (['jobs' => ['briefcase', 'blue', t('Job')], 'notices' => ['megaphone', 'amber', t('Notice')]] as $page => $look) {
-    foreach ($page === 'jobs' ? jobs_attach(posts_by_user($page, $uid)) : posts_by_user($page, $uid) as $p) $posts[] = $p + ['page' => $page, 'look' => $look];
+    foreach ($page === 'jobs' ? jobs_attach(posts_by_user($page, $uid)) : notices_attach(posts_by_user($page, $uid)) as $p) $posts[] = $p + ['page' => $page, 'look' => $page === 'jobs' ? $look : notice_look($p['type'])];
 }
 usort($posts, function ($a, $b) { return strcmp($b['created_at'], $a['created_at']); });
 $stats = listing_stats(array_column($mine, 'id'));
@@ -50,15 +50,20 @@ layout_header(t('My account'), 'mid');
 
   <h2 class="lab"><?= e(t('My jobs and notices')) ?><?php if ($posts): ?> <span><a href="post_job.php"><?= e(t('Post a job')) ?></a> <a href="post_notice.php"><?= e(t('Post a notice')) ?></a></span><?php endif; ?></h2>
   <?php if (!$posts): ?><div class="empty"><?= icon('megaphone') ?><p><?= e(t('Nothing posted yet.')) ?></p><a class="btn secondary" href="post_job.php"><?= e(t('Post a job')) ?></a> <a class="btn secondary" href="post_notice.php"><?= e(t('Post a notice')) ?></a></div>
-  <?php else: ?><div class="sheet"><?php foreach ($posts as $p): $open = in_array($p['status'], ['pending', 'rejected'], true); ?>
-    <div class="line"><span class="ic <?= $p['look'][1] ?>"><?= icon($p['look'][0]) ?></span><div><b dir="auto"><?= $p['page'] === 'jobs' && job_live($p) ? '<a href="job.php?id=' . (int)$p['id'] . '">' . e($p['title']) . '</a>' : e($p['title']) ?></b><small><?= e($p['look'][2]) ?> · <?= e(t('Show until')) ?> <?= e(fmt_date($p['expires_at'])) ?></small><?= $reason($p) ?>
-      <?php if ($open): ?><p class="reason"><a href="post_<?= rtrim($p['page'], 's') ?>.php?edit=<?= (int)$p['id'] ?>"><?= e($p['status'] === 'rejected' ? t('Fix and resend') : t('Edit')) ?></a></p>
-      <?php elseif ($p['page'] === 'jobs' && job_closed($p)): ?><p class="reason"><a href="post_job.php?copy=<?= (int)$p['id'] ?>"><?= e(t('Post again')) ?></a></p>
-      <?php elseif ($p['status'] === 'approved' && $p['expires_at'] >= date('Y-m-d')): ?><div class="acts"><?php if ($p['page'] === 'jobs'): ?>
-        <form method="post" action="jobs.php" class="inline"><?= csrf_field() ?><input type="hidden" name="action" value="fill"><input type="hidden" name="from" value="my"><input type="hidden" name="id" value="<?= (int)$p['id'] ?>"><button class="secondary sm"><?= e(t('Mark as filled')) ?></button></form>
-        <?php if ($p['expires_at'] < $max): ?><details class="ext"><summary class="btn secondary sm"><?= e(t('Extend')) ?></summary><form method="post" action="jobs.php"><?= csrf_field() ?><input type="hidden" name="action" value="extend"><input type="hidden" name="from" value="my"><input type="hidden" name="id" value="<?= (int)$p['id'] ?>">
-          <label><?= e(t('New last date')) ?> <input type="date" name="expires_at" required min="<?= date('Y-m-d', strtotime($p['expires_at'] . ' +1 day')) ?>" max="<?= $max ?>" value="<?= $max ?>"></label><button class="sm"><?= e(t('Save')) ?></button></form></details><?php endif; ?><?php endif; ?>
-      <form method="post" action="<?= $p['page'] ?>.php" class="inline"><?= csrf_field() ?><input type="hidden" name="action" value="remove"><input type="hidden" name="from" value="my"><input type="hidden" name="id" value="<?= (int)$p['id'] ?>"><button class="secondary sm"><?= e(t('Take down')) ?></button></form></div><?php endif; ?></div><?= status_own($p) ?></div>
+  <?php else: ?><div class="sheet"><?php foreach ($posts as $p):
+      $job = $p['page'] === 'jobs';
+      $one = $job ? 'job' : 'notice';
+      $live = $job ? job_live($p) : notice_live($p);
+      $hidden = function (string $action) use ($p): string { return csrf_field() . '<input type="hidden" name="action" value="' . $action . '"><input type="hidden" name="from" value="my"><input type="hidden" name="id" value="' . (int)$p['id'] . '">'; };
+      $ends = $job ? 'expires_at' : notice_extends($p); ?>
+    <div class="line"><span class="ic <?= $p['look'][1] ?>"><?= icon($p['look'][0]) ?></span><div><b dir="auto"><?= $live ? '<a href="' . $one . '.php?id=' . (int)$p['id'] . '">' . e($p['title']) . '</a>' : e($p['title']) ?></b><small><?= e($job ? $p['look'][2] : notice_kind($p)) ?> · <?= e($job ? t('Show until') . ' ' . fmt_date($p['expires_at']) : notice_when($p)) ?></small><?= $reason($p) ?>
+      <?php if (in_array($p['status'], ['pending', 'rejected'], true)): ?><p class="reason"><a href="post_<?= $one ?>.php?edit=<?= (int)$p['id'] ?>"><?= e($p['status'] === 'rejected' ? t('Fix and resend') : t('Edit')) ?></a></p>
+      <?php elseif ($job ? job_closed($p) : notice_closed($p)): ?><p class="reason"><a href="post_<?= $one ?>.php?copy=<?= (int)$p['id'] ?>"><?= e(t('Post again')) ?></a></p>
+      <?php elseif ($live): ?><div class="acts">
+        <?php if ($job || $p['type'] === 'lost'): ?><form method="post" action="<?= $p['page'] ?>.php" class="inline"><?= $hidden($job ? 'fill' : 'solve') ?><button class="secondary sm"><?= e($job ? t('Mark as filled') : t('Found / solved')) ?></button></form><?php endif; ?>
+        <?php if ($ends && $p['expires_at'] < $max): $time = $ends === 'ends_at'; $was = strtotime($p[$ends]); ?><details class="ext"><summary class="btn secondary sm"><?= e(t('Extend')) ?></summary><form method="post" action="<?= $p['page'] ?>.php"><?= $hidden('extend') ?>
+          <label><?= e($time ? t('New end time') : t('New last date')) ?> <?php if ($time): ?><input type="datetime-local" name="ends_at" required min="<?= date('Y-m-d\TH:i', $was + 60) ?>" max="<?= $max ?>T23:59" value="<?= date('Y-m-d\TH:i', $was + 3600) ?>"><?php else: ?><input type="date" name="expires_at" required min="<?= date('Y-m-d', $was + 86400) ?>" max="<?= $max ?>" value="<?= $max ?>"><?php endif; ?></label><button class="sm"><?= e(t('Save')) ?></button></form></details><?php endif; ?>
+        <form method="post" action="<?= $p['page'] ?>.php" class="inline"><?= $hidden('remove') ?><button class="secondary sm"><?= e(t('Take down')) ?></button></form></div><?php endif; ?></div><?= status_own($p) ?></div>
   <?php endforeach; ?></div><?php endif; ?>
 </div>
 <aside>

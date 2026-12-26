@@ -807,3 +807,22 @@ html[data-theme="dark"] .warn{background:#f59e0b1f;color:#fcd9a5}
 html:not([dir=rtl]) :is(.job,.jp,.line,.rv-t) :is(b,h1)[dir=auto]{text-align:left}
 html[dir=rtl] :is(.job,.jp) :is(b,h1,p,small)[dir=auto]{text-align:right}
 .fm .fields label.drop{grid-template-columns:minmax(0,1fr)}
+
+/* ---------- Notices ---------- */
+.jf.three{grid-template-columns:minmax(0,2fr) repeat(2,minmax(0,1fr)) auto}
+.job .proof,.jp .by .proof,.pop .proof{font-size:.875rem}
+.mem{font-size:.875rem;color:var(--ink-3)}.mem::before{content:"· "}
+.imp{display:inline-block;font-size:.8125rem;font-weight:600;color:var(--wait);background:var(--amber-soft);border-radius:var(--r-sm);padding:1px var(--s2)}
+html[data-theme="dark"] .imp{background:#f59e0b1f}
+.fm > [data-for]{border-block-start:1px solid var(--line)}.fm > [data-for] > section{display:grid;grid-template-columns:240px minmax(0,1fr);gap:var(--s4) 2.5rem;padding:var(--s6)}.fm > [data-for] + section{border-block-start:1px solid var(--line)}
+.fm > [data-for] p{color:var(--ink-3);font-size:.9375rem;margin:0}.fm .hint{color:var(--ink-3);font-size:.9375rem;margin:0}
+.marks{display:grid;gap:var(--s2);justify-items:start}.marks label,.fm .fields .marks label{display:flex;align-items:center;gap:var(--s2);min-height:40px;font-weight:500}.marks input{width:18px;height:18px;flex:none;margin:0}
+.rv-body .soon{color:var(--wait);font-weight:600;margin:0}
+.pop{width:min(440px,calc(100vw - 2rem));border:0;border-radius:var(--r-xl);padding:var(--s5);background:var(--surface);color:var(--ink);box-shadow:0 24px 60px #0005}
+.pop::backdrop{background:#0008}
+.pop h2{font-size:1.25rem;margin:var(--s3) 0 var(--s1);overflow-wrap:anywhere}.pop p{margin:0 0 var(--s2);overflow-wrap:anywhere}.pop .when{font-weight:600}.pop .by{color:var(--ink-3)}
+.pop form{display:grid;grid-template-columns:1fr 1fr;gap:var(--s2);margin-block-start:var(--s4)}
+html:not([dir=rtl]) .pop [dir=auto]{text-align:left}html[dir=rtl] .pop [dir=auto]{text-align:right}
+@media (max-width:860px){.jf.three{grid-template-columns:1fr 1fr}.fm > [data-for] > section{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:640px){.fm > [data-for] > section{padding:1.25rem}.jf.three input[type=search],.jf.three button{grid-column:1/-1}}
+.rv-act > .marks{flex:1 0 100%}

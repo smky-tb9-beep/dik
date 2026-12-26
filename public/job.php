@@ -25,7 +25,7 @@ layout_header($j['title'], 'mid');
   <?php foreach ($j['posts'] as $p): ?><tr><td><bdi><?= e($p['name']) ?></bdi><?php if ($p['needs']): ?><small dir="auto"><?= e($p['needs']) ?></small><?php endif; ?></td><td><?= (int)$p['seats'] ?><span class="u"> <?= e(t('needed')) ?></span></td><td><?= e(job_education()[$p['education']] ?? '') ?></td><td><bdi><?= e($p['pay'] ?? t('To be discussed')) ?></bdi></td></tr>
   <?php endforeach; ?></tbody></table>
   <?php if ($j['description'] !== ''): ?><div class="pad"><h2><?= e(t('Details')) ?></h2><p dir="auto"><?= nl2br(e($j['description'])) ?></p></div><?php endif; ?>
-  <?php if ($j['photos'] || $j['source']): ?><div class="pad"><h2><?= e(t('Advertisement')) ?></h2><?= $j['photos'] ? job_pictures($j['photos']) : '' ?>
+  <?php if ($j['photos'] || $j['source']): ?><div class="pad"><h2><?= e(t('Advertisement')) ?></h2><?= $j['photos'] ? post_pictures($j['photos']) : '' ?>
     <?php if ($j['source']): ?><p class="by" style="margin-block-start:var(--s2)"><?= e(t('From:')) ?> <bdi><?= e($j['source']) ?></bdi></p><?php endif; ?></div><?php endif; ?>
 </div>
 <aside class="apply">

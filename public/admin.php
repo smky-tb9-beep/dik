@@ -15,7 +15,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         switch ($type) {
             case 'business': listing_set_status($id, $status, $reason); break;
             case 'claim': claim_decide($id, $approve, $reason); break;
-            case 'notice': notice_set_status($id, $status, $reason); break;
+            case 'notice':
+                if ($approve) notice_mark($id, !empty($_POST['official']), !empty($_POST['important']));
+                notice_set_status($id, $status, $reason);
+                break;
             case 'job': job_set_status($id, $status, $reason); break;
             case 'donor': donor_set_status($id, $status, $reason); break;
             case 'suggestion': $approve ? suggestion_apply($id) : suggestion_dismiss($id); break;
@@ -50,10 +53,18 @@ $show = function (string $type, array $r): array {
             if ($r['source']) $facts[] = [t('Where is it from?'), $txt($r['source'])];
             $facts[] = [t('Posts'), implode('<br>', array_map(function ($p) { return '<bdi>' . e($p['name']) . '</bdi>: ' . e(implode(' · ', array_filter([t('{n} needed', ['n' => $p['seats']]), job_types()[$p['type']] ?? '', job_education()[$p['education']] ?? '', $p['pay'], $p['needs']]))); }, $r['posts'])), true];
             if ($r['description'] !== '') $facts[] = [t('Details'), $txt($r['description']), true];
-            if ($r['photos']) $facts[] = [t('Advertisement picture'), job_pictures($r['photos']), true];
+            if ($r['photos']) $facts[] = [t('Advertisement picture'), post_pictures($r['photos']), true];
             return [$r['kind'] === 'government' ? 'green' : 'blue', icon($r['kind'] === 'government' ? 'landmark' : 'briefcase'), $r['title'], $r['employer'] . ' · ' . $r['area'], $facts, 'admin_posts.php?edit=job:' . (int)$r['id']];
-        case 'notice': return ['amber', icon('megaphone'), $r['title'], $r['user_name'], [
-            [t('Show until'), e(fmt_date($r['expires_at']))], [t('Notice text'), $txt($r['body']), true]], 'admin_posts.php?edit=notice:' . (int)$r['id']];
+        case 'notice':
+            $facts = [[t('When'), e(notice_when($r))], [t('Area'), $txt($r['area'])]];
+            if ($r['place']) $facts[] = [t('Place'), $txt($r['place'])];
+            if ($r['phone']) $facts[] = [t('Phone'), $ltr($r['phone'])];
+            if ($r['whatsapp']) $facts[] = [t('WhatsApp'), $ltr($r['whatsapp'])];
+            if (in_array($r['type'], NOTICE_PROVEN, true)) $facts[] = [t('Where is it from?'), $txt($r['source'])];
+            $facts[] = [t('Notice text'), $txt($r['body']), true];
+            if ($r['photos']) $facts[] = [t('Pictures'), post_pictures($r['photos']), true];
+            [$ic, $color] = notice_look($r['type']);
+            return [$color, icon($ic), $r['title'], notice_kind($r) . ' · ' . $r['user_name'], $facts, 'admin_posts.php?edit=notice:' . (int)$r['id']];
     }
     $facts = [];
     foreach (['phone' => t('Phone'), 'hours' => t('Opening hours'), 'address' => t('Address')] as $k => $label) {
@@ -66,7 +77,7 @@ $show = function (string $type, array $r): array {
 layout_header(t('Review queue'));
 echo admin_tabs('admin.php');
 ?>
-<header class="ph"><div><h1><?= e(t('Review queue')) ?></h1><p><?= e($all ? t('{n} waiting, oldest first', ['n' => count($all)]) : t('All done. Nothing is waiting for you.')) ?></p></div></header>
+<header class="ph"><div><h1><?= e(t('Review queue')) ?></h1><p><?= e($all ? t('{n} waiting: urgent notices first, then oldest', ['n' => count($all)]) : t('All done. Nothing is waiting for you.')) ?></p></div></header>
 <?php if ($all): ?>
 <nav class="seg" aria-label="<?= e(t('Filter')) ?>">
   <a href="admin.php"<?= $only === '' ? ' aria-current="true"' : '' ?>><?= e(t('All')) ?><i><?= count($all) ?></i></a>
@@ -81,7 +92,8 @@ echo admin_tabs('admin.php');
 <details class="rv"<?= $n === 0 ? ' open' : '' ?>>
   <summary><span class="ic <?= $class ?>"><?= $ic ?></span><span class="rv-t"><b dir="auto"><?= e($title) ?></b><small dir="auto"><?= e($sub) ?></small></span><span class="kind"><?= e($types[$type][0]) ?></span><time datetime="<?= e(substr($at, 0, 10)) ?>"><?= e(days_ago($at)) ?></time></summary>
   <div class="rv-body">
-    <?php if ($type === 'job' && $warn = job_warnings($r, (bool)$r['user_admin'])): ?><div class="warn"><?= icon('megaphone') ?><p><b><?= e(t('Check before you approve.')) ?></b> <?= e(implode(' ', $warn)) ?></p></div><?php endif; ?>
+    <?php if ($type === 'notice' && notice_urgent($r)): ?><p class="soon"><?= e(t('Urgent: {when}', ['when' => notice_when($r)])) ?></p><?php endif; ?>
+    <?php if ($warn = $type === 'job' ? job_warnings($r, (bool)$r['user_admin']) : ($type === 'notice' ? notice_warnings($r) : [])): ?><div class="warn"><?= icon('megaphone') ?><p><b><?= e(t('Check before you approve.')) ?></b> <?= e(implode(' ', $warn)) ?></p></div><?php endif; ?>
     <dl class="facts"><?php foreach ($facts as $f): ?><div<?= !empty($f[2]) ? ' class="full"' : '' ?>><dt><?= e($f[0]) ?></dt><dd><?= $f[1] ?></dd></div><?php endforeach; ?></dl>
     <?php if (!empty($r['user_name'])): $ticks = array_filter(explode(',', (string)$r['user_uses'])); ?>
     <div class="person"><span class="avatar" aria-hidden="true"><?= e(initials($r['user_name'])) ?></span>
@@ -92,11 +104,11 @@ echo admin_tabs('admin.php');
       <?php if (!$proven['shops'] && !$proven['donor']): ?><span class="proof"><?= icon('user') ?><?= e(t('Individual')) ?></span><?php endif; ?></div>
     <?php endif; ?>
     <div class="rv-act">
-      <form method="post"><?= $hidden ?><button name="decision" value="approve"><?= icon('check') ?><?= e($type === 'suggestion' ? t('Apply') : t('Approve')) ?></button></form>
+      <form method="post"<?= $type === 'notice' ? ' class="marks"' : '' ?>><?= $hidden ?><?= $type === 'notice' ? notice_marks($r) : '' ?><button name="decision" value="approve"><?= icon('check') ?><?= e($type === 'suggestion' ? t('Apply') : t('Approve')) ?></button></form>
       <?php if ($type === 'suggestion'): ?><form method="post"><?= $hidden ?><button class="secondary" name="decision" value="reject"><?= e(t('Dismiss')) ?></button></form>
       <?php else: ?><details class="rej"><summary class="btn secondary"><?= e(t('Reject')) ?></summary>
         <form method="post"><?= $hidden ?>
-          <fieldset class="presets"><legend class="sr-only"><?= e(t('Reason')) ?></legend><?php foreach (review_reasons_en($type === 'job') as $en): ?><label><input type="radio" name="preset" value="<?= e($en) ?>"><?= e(t($en)) ?></label><?php endforeach; ?></fieldset>
+          <fieldset class="presets"><legend class="sr-only"><?= e(t('Reason')) ?></legend><?php foreach (review_reasons_en($type) as $en): ?><label><input type="radio" name="preset" value="<?= e($en) ?>"><?= e(t($en)) ?></label><?php endforeach; ?></fieldset>
           <label class="why"><?= e(t('Or write the reason. The person sees it.')) ?> <input name="reason" dir="auto" maxlength="300"></label>
           <button class="danger" name="decision" value="reject"><?= e(t('Reject and send reason')) ?></button>
         </form></details><?php endif; ?>

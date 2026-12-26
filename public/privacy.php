@@ -7,7 +7,7 @@ $policy = [
             'Account: your name, email, area, phone number, what you ticked at sign-up, and password. This phone number is seen only by you and our admins. The password is stored only as a one-way hash, so we cannot read it.',
             'Blood donor details: your name, blood group, area and last donation date are shown to everyone. Your phone number is shown only to logged-in members.',
             'Businesses, jobs and notices: once approved, what you write, including contact details, is public. A notice also shows your name.',
-            'Pictures added to a job: public while the job is live, then seen only by you and our admins. We remove the location saved inside the photo.',
+            'Pictures added to a job or notice: public while it is live, then seen only by you and our admins. We remove the location saved inside the photo.',
             'Business photo proof and claim notes: seen only by our admins.',
             'Corrections you suggest for a business: seen by our admins and not linked to you.',
         ]],
@@ -22,6 +22,7 @@ $policy = [
         ['Location, cookies and technical data', [
             'Location is used only if you allow it, to show the nearest places. We do not save it in our database.',
             'We use one cookie to keep you logged in and one to remember your language. There are no advertising or tracking cookies.',
+            'Your browser or phone remembers which important notices it has shown you. We do not receive this.',
             'To stop abuse we store a scrambled code made from your IP address for about a day. The company hosting our server may keep normal access logs.',
             'Fonts are loaded from Google, so Google sees your IP address. Opening WhatsApp or Google Maps from a listing takes you to those services.',
         ]],
@@ -37,7 +38,7 @@ $policy = [
             'اکاؤنٹ: آپ کا نام، ای میل، علاقہ، فون نمبر، اکاؤنٹ بناتے وقت آپ کا انتخاب، اور پاس ورڈ۔ یہ فون نمبر صرف آپ اور ہمارے ایڈمن دیکھ سکتے ہیں۔ پاس ورڈ صرف ناقابلِ واپسی کوڈ کی صورت میں محفوظ ہوتا ہے، ہم اسے پڑھ نہیں سکتے۔',
             'خون کے عطیہ دہندہ کی تفصیلات: آپ کا نام، بلڈ گروپ، علاقہ اور آخری عطیے کی تاریخ سب کو نظر آتی ہے۔ آپ کا فون نمبر صرف لاگ ان ارکان کو نظر آتا ہے۔',
             'کاروبار، ملازمتیں اور اعلانات: منظوری کے بعد آپ کی لکھی ہوئی معلومات، رابطہ نمبر سمیت، سب کو نظر آتی ہیں۔ اعلان کے ساتھ آپ کا نام بھی نظر آتا ہے۔',
-            'ملازمت کے ساتھ لگائی گئی تصویریں: جب تک ملازمت لگی رہے سب کو نظر آتی ہیں، پھر صرف آپ اور ہمارے ایڈمن دیکھ سکتے ہیں۔ تصویر میں محفوظ مقام کی معلومات ہم ہٹا دیتے ہیں۔',
+            'ملازمت یا اعلان کے ساتھ لگائی گئی تصویریں: جب تک وہ فعال رہے سب کو نظر آتی ہیں، پھر صرف آپ اور ہمارے ایڈمن دیکھ سکتے ہیں۔ تصویر میں محفوظ مقام کی معلومات ہم ہٹا دیتے ہیں۔',
             'کاروبار کی تصویری تصدیق اور دعوے کی تفصیل: صرف ہمارے ایڈمن دیکھتے ہیں۔',
             'کاروبار کے لیے آپ کی تجویز کردہ درستی: ہمارے ایڈمن دیکھتے ہیں، اور یہ آپ کے نام سے منسلک نہیں ہوتی۔',
         ]],
@@ -52,6 +53,7 @@ $policy = [
         ['مقام، کوکیز اور تکنیکی معلومات', [
             'آپ کا مقام صرف آپ کی اجازت سے، قریب ترین جگہیں دکھانے کے لیے استعمال ہوتا ہے۔ ہم اسے اپنے ڈیٹا بیس میں محفوظ نہیں کرتے۔',
             'ہم ایک کوکی آپ کو لاگ ان رکھنے اور ایک آپ کی زبان یاد رکھنے کے لیے استعمال کرتے ہیں۔ اشتہارات یا نگرانی کی کوئی کوکی نہیں۔',
+            'آپ کا براؤزر یا فون یاد رکھتا ہے کہ کون سے اہم اعلانات دکھائے جا چکے ہیں۔ یہ معلومات ہمیں نہیں ملتی۔',
             'غلط استعمال روکنے کے لیے ہم آپ کے آئی پی ایڈریس سے بنا ہوا ایک خفیہ کوڈ تقریباً ایک دن رکھتے ہیں۔ ہمارا سرور چلانے والی کمپنی معمول کے لاگز رکھ سکتی ہے۔',
             'فونٹ Google سے لوڈ ہوتے ہیں، اس لیے Google کو آپ کا آئی پی ایڈریس نظر آتا ہے۔ واٹس ایپ یا گوگل میپس کھولنے پر آپ ان سروسز پر چلے جاتے ہیں۔',
         ]],

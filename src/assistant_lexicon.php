@@ -94,7 +94,7 @@ function assistant_lexicon(): array
         'calendar' => ['islami tareekh', 'islamic date', 'islamic calendar', 'islamic day', 'islamic month', 'calendar', 'hijri', 'chand ki tareekh', 'chand', 'اسلامی تاریخ', 'اسلامی کیلنڈر', 'اسلامی لینڈر', 'اسلامی دن', 'اسلامی مہینہ', 'ہجری تاریخ', 'کیلنڈر', 'ہجری', 'چاند'],
         'weather' => ['weather', 'mausam', 'temperature', 'garmi', 'sardi', 'barish', 'rain', 'موسم', 'بارش', 'گرمی', 'سردی'],
         'jobs' => ['job', 'jobs', 'naukri', 'nokri', 'vacancy', 'vacancies', 'ملازمت', 'ملازمتیں', 'نوکری', 'نوکریاں', 'آسامی', 'آسامیاں'],
-        'notices' => ['notice', 'notices', 'announcement', 'elan', 'ilan', 'bijli', 'load shedding', 'loadshedding', 'اعلان', 'بجلی', 'لوڈشیڈنگ'],
+        'notices' => ['notice', 'notices', 'announcement', 'elan', 'ilan', 'bijli', 'load shedding', 'loadshedding', 'power cut', 'power outage', 'water cut', 'pani band', 'gas cut', 'gas band', 'road closed', 'road band', 'rasta band', 'gumshuda', 'janaza', 'funeral', 'اعلان', 'بجلی', 'لوڈشیڈنگ', 'پانی بند', 'گیس بند', 'سڑک بند', 'راستہ بند', 'گمشدہ', 'جنازہ'],
         // mandi_items.name_en => what people type
         'items' => [
             'Tomato' => ['tomato', 'tomatoes', 'tamatar', 'ٹماٹر'],

@@ -2,7 +2,6 @@
 // Jobs. One row in jobs is one advertisement; job_posts holds the posts in it, job_photos its pictures.
 
 const JOB_MAX_POSTS = 20;
-const JOB_MAX_PHOTOS = 3;
 
 function job_kinds(): array
 {
@@ -100,14 +99,6 @@ function job_expiry(string $date): string
     return $date;
 }
 
-/** Text of a field, or null when empty. */
-function job_text(array $d, string $key, int $max): ?string
-{
-    $v = trim((string)($d[$key] ?? ''));
-    if (mb_strlen($v) > $max) throw new FieldException($key, t('Please keep this under {n} characters.', ['n' => $max]));
-    return $v === '' ? null : $v;
-}
-
 /** Checks an advertisement: [columns of jobs, posts]. Used when posting, sending again and in the admin's edit. */
 function job_clean(array $d, int $posterId, bool $hasPhoto): array
 {
@@ -120,29 +111,23 @@ function job_clean(array $d, int $posterId, bool $hasPhoto): array
         if (!isset($shops[$f['business_id']])) throw new FieldException('business_id', t('Choose one of your approved shops.'));
         $f['employer'] = mb_substr($shops[$f['business_id']], 0, 150);
     } else {
-        $f['employer'] = (string)job_text($d, 'employer', 150);
+        $f['employer'] = (string)post_text($d, 'employer', 150);
         if (mb_strlen($f['employer']) < 2) throw new FieldException('employer', t('Please enter the employer, shop or office name.'));
     }
-    $f['area'] = (string)job_text($d, 'area', 100);
+    $f['area'] = (string)post_text($d, 'area', 100);
     if (mb_strlen($f['area']) < 2) throw new FieldException('area', t('Please enter the area.'));
-    $f['source'] = job_text($d, 'source', 150);
+    $f['source'] = post_text($d, 'source', 150);
     $posts = job_posts_clean(job_posts_input($d));
     $f['title'] = mb_substr(job_title(array_column($posts, 'name')), 0, 150);
     $f['job_time'] = (string)($d['job_time'] ?? 'full');
     if (!isset(job_times()[$f['job_time']])) throw new FieldException('job_time', t('Choose from the list.'));
     $f['open_to'] = (string)($d['open_to'] ?? 'any');
     if (!isset(job_open_to()[$f['open_to']])) throw new FieldException('open_to', t('Choose from the list.'));
-    $f['description'] = (string)job_text($d, 'description', 3000);
+    $f['description'] = (string)post_text($d, 'description', 3000);
     if (mb_strlen($f['description']) < ($hasPhoto ? 0 : 20)) throw new FieldException('description', t('Please describe the job (at least 20 characters), or add a picture of the advertisement.'));
 
-    foreach (['phone', 'whatsapp'] as $k) {
-        $f[$k] = job_text($d, $k, 30);
-        if ($f[$k] !== null && ($k === 'phone' ? phone_format($f[$k]) : whatsapp_url($f[$k])) === null) {
-            throw new FieldException($k, $k === 'phone' ? t('Please enter a valid phone number, like 0300-1234567 or 0966-123456.') : t('WhatsApp needs a mobile number, like 0300-1234567.'));
-        }
-        if ($f[$k] !== null) $f[$k] = phone_format($f[$k]);
-    }
-    $f['address'] = job_text($d, 'address', 200);
+    $f += post_contact($d);
+    $f['address'] = post_text($d, 'address', 200);
     $f['website'] = job_website(trim((string)($d['website'] ?? '')));
     $contact = $f['phone'] ?? $f['whatsapp'] ?? $f['address'] ?? $f['website'];
     if ($contact === null) throw new FieldException('phone', t('Fill in at least one way to apply.'));
@@ -172,21 +157,6 @@ function job_clean_old_app(array $d, ?array $old): array
     return [$f, [['name' => $f['title']] + $post]];
 }
 
-/** The files of <input name="photos[]" multiple>, one array each; empty inputs are left out. */
-function job_files(array $in): array
-{
-    $out = [];
-    foreach ((array)($in['error'] ?? []) as $i => $err) {
-        if ($err !== UPLOAD_ERR_NO_FILE) $out[] = ['error' => $err, 'tmp_name' => ((array)$in['tmp_name'])[$i], 'size' => ((array)$in['size'])[$i]];
-    }
-    return $out;
-}
-
-function job_drop_files(array $files): void
-{
-    foreach ($files as $f) if (proof_name_ok($f) && is_file(PHOTO_DIR . "/$f") && !unlink(PHOTO_DIR . "/$f")) error_log("jobs: could not remove picture $f");
-}
-
 /**
  * Saves an advertisement with its posts and pictures: all of it or nothing. $id null = a new one; $copyOf = the closed job a
  * new one is made from. Pictures named in $d ("drop_<name>" on the website, "drop" as a comma list from the app) are left out.
@@ -197,33 +167,14 @@ function job_save(?int $id, int $posterId, array $d, array $files = [], ?int $co
     $old = $from === null ? null : job_get($from);
     if ($from !== null && (!$old || (int)$old['user_id'] !== $posterId)) throw new InvalidArgumentException(t('Not found.'));
     $had = $old['photos'] ?? [];
-    $drop = explode(',', (string)($d['drop'] ?? ''));
-    $keep = array_values(array_filter($had, function ($f) use ($d, $drop) { return empty($d['drop_' . substr($f, 0, 32)]) && !in_array($f, $drop, true); }));
-    $new = job_files($files);
-    if (count($keep) + count($new) > JOB_MAX_PHOTOS) throw new FieldException('photos', t('Add at most {n} pictures.', ['n' => JOB_MAX_PHOTOS]));
+    [$keep, $new] = photos_plan($had, $d, $files);
     $oldApp = !isset($d['kind']) && !isset($d['posts']) && !isset($d['p1_name']);
     [$f, $posts] = $oldApp ? job_clean_old_app($d, $id ? $old : null) : job_clean($d, $posterId, (bool)($keep || $new));
 
     $made = [];
     $db = db();
     try {
-        $photos = $keep;
-        if ($id === null) { // a repeated job gets its own copies, so removing one never empties the other
-            $photos = [];
-            foreach ($keep as $k) {
-                $copy = bin2hex(random_bytes(16)) . strrchr($k, '.');
-                if (!is_file(PHOTO_DIR . "/$k") || !copy(PHOTO_DIR . "/$k", PHOTO_DIR . "/$copy")) continue;
-                $photos[] = $made[] = $copy;
-            }
-        }
-        foreach ($new as $file) {
-            try {
-                $photos[] = $made[] = $name = store_proof_photo($file, PHOTO_DIR);
-                photo_strip(PHOTO_DIR . "/$name");
-            } catch (InvalidArgumentException $e) {
-                throw new FieldException('photos', $e->getMessage());
-            }
-        }
+        $photos = photos_store($keep, $new, $id === null, $made);
         $db->beginTransaction();
         if ($id === null) {
             $f['user_id'] = $posterId;
@@ -241,10 +192,10 @@ function job_save(?int $id, int $posterId, array $d, array $files = [], ?int $co
         $db->commit();
     } catch (Throwable $e) {
         if ($db->inTransaction()) $db->rollBack();
-        job_drop_files($made);
+        photos_drop($made);
         throw $e;
     }
-    if ($copyOf === null) job_drop_files(array_diff($had, $keep));
+    if ($copyOf === null) photos_drop(array_diff($had, $keep));
     return $id;
 }
 

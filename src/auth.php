@@ -96,6 +96,9 @@ function user_delete(int $userId, string $password): void
         $q = $db->prepare('SELECT p.file FROM job_photos p JOIN jobs j ON j.id = p.job_id WHERE j.user_id = ?');
         $q->execute([$userId]);
         $public = array_merge($public, $q->fetchAll(PDO::FETCH_COLUMN));
+        $q = $db->prepare('SELECT p.file FROM notice_photos p JOIN notices n ON n.id = p.notice_id WHERE n.user_id = ?');
+        $q->execute([$userId]);
+        $public = array_merge($public, $q->fetchAll(PDO::FETCH_COLUMN));
         $mine = "SELECT id FROM businesses WHERE owner_id = ? AND source = 'owner'";
         foreach ([
             "DELETE FROM claims WHERE business_id IN ($mine)",

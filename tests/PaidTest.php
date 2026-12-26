@@ -37,7 +37,7 @@ class PaidTest extends TestCase
         $this->assertSame('New job', jobs_active()[0]['title']);
         post_promote('jobs', $first, $this->day(3));
         $this->assertSame(['Old job', 1], [jobs_active()[0]['title'], (int)jobs_active()[0]['sponsored']]);
-        $n = notice_create($u, 'Admissions open', 'Class one to ten, apply now.', $this->day(5));
+        $n = notice_create($u, ['title' => 'Admissions open', 'body' => 'Class one to ten, apply now.', 'expires_at' => $this->day(5)]);
         notice_set_status($n, 'approved');
         post_promote('notices', $n, $this->day(3));
         $this->assertSame(1, (int)notices_active()[0]['sponsored']);

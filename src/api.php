@@ -134,11 +134,17 @@ function api_reason(array $row): ?string
     return isset($row['reject_reason']) ? t($row['reject_reason']) : null;
 }
 
-/** The person's own job or notice, with its status. */
-function api_post_format(array $p): array
+/** A notice with everything about it; title, body, poster and expires_at are what app 1.2 reads. */
+function api_notice_format(array $n): array
 {
-    return ['id' => (int)$p['id'], 'reject_reason' => api_reason($p)]
-        + array_intersect_key($p, array_flip(['title', 'employer', 'area', 'description', 'contact', 'body', 'status', 'expires_at', 'created_at']));
+    $keys = ['title', 'body', 'poster', 'expires_at', 'created_at', 'type', 'lost', 'area', 'place', 'starts_at', 'ends_at', 'phone', 'whatsapp', 'source', 'photos'];
+    return ['id' => (int)$n['id'], 'sponsored' => !empty($n['sponsored']), 'official' => (bool)$n['official'], 'important' => (bool)$n['important']] + array_intersect_key($n, array_flip($keys));
+}
+
+/** The person's own notice: also its status and the reason. */
+function api_own_notice_format(array $n): array
+{
+    return api_notice_format($n) + ['status' => $n['status'], 'reject_reason' => api_reason($n)];
 }
 
 /** A job with everything about it; title, employer, area, description and contact are what app 1.2 reads. */
@@ -352,6 +358,9 @@ function api_ask_structured(string $q, ?array $user, ?float $lat = null, ?float 
     $jobs = [];
     if (preg_match_all('/job\.php\?id=(\d+)/', (string)$a['html'], $m)) $jobs = array_values(array_filter(array_map('job_get', array_unique(array_map('intval', $m[1]))), 'job_live'));
 
+    $notices = [];
+    if (preg_match_all('/notice\.php\?id=(\d+)/', (string)$a['html'], $m)) $notices = array_values(array_filter(array_map('notice_get', array_unique(array_map('intval', $m[1]))), 'notice_live'));
+
     listing_stat_add(array_column($cards, 'id'), 'shown');
     assistant_log($q, $a['intent'], $a['understood'], $aiText !== null);
 
@@ -375,6 +384,7 @@ function api_ask_structured(string $q, ?array $user, ?float $lat = null, ?float 
         'source' => $aiText !== null ? 'ai' : 'local',
         'cards' => $cards,
         'jobs' => array_map('api_job_format', $jobs),
+        'notices' => array_map('api_notice_format', $notices),
         'followups' => array_values($followups),
     ];
 }

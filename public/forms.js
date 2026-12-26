@@ -58,6 +58,19 @@
       was = now;
     });
   });
+  // Notice form: only the fields of the chosen type
+  document.querySelectorAll('[data-types]').forEach(function (box) {
+    var form = box.closest('form');
+    function update() {
+      var on = box.querySelector(':checked'), type = on ? on.value : 'other';
+      form.querySelectorAll('[data-for]').forEach(function (el) {
+        var show = el.dataset.for.split(' ').indexOf(type) >= 0;
+        el.style.display = show ? '' : 'none';
+        el.querySelectorAll('input,select').forEach(function (f) { f.disabled = !show; f.required = show && (el.dataset.must || '').split(' ').indexOf(type) >= 0; });
+      });
+    }
+    box.addEventListener('change', update); update();
+  });
   document.querySelectorAll('[data-locate]').forEach(function (b) {
     b.addEventListener('click', function () {
       var s = b.form.querySelector('[data-locate-status]');

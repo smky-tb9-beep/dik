@@ -34,7 +34,8 @@ function status_own(array $row): string
     if ($row['status'] === 'rejected') return status_dot('no', t('Not accepted'));
     if ($row['status'] === 'removed') return status_dot('off', t('Taken down'));
     if ($row['status'] === 'filled') return status_dot('off', t('Filled'));
-    return isset($row['expires_at']) && $row['expires_at'] < date('Y-m-d') ? status_dot('off', t('Expired')) : status_dot('on', t('Live'));
+    if ($row['status'] === 'solved') return status_dot('off', t('Solved'));
+    return isset($row['expires_at']) && notice_ended($row + ['ends_at' => null]) ? status_dot('off', t('Expired')) : status_dot('on', t('Live'));
 }
 
 function uses_label(string $use): string
@@ -140,11 +141,6 @@ function job_form_parts(array $v, array $shops, array $photos): string
     foreach ($kinds as $k => $label) $who .= '<label class="pick"><input type="radio" name="kind" value="' . $k . '"' . ($k === $kind ? ' checked' : '') . '><span>' . e($label) . '</span></label>';
     $shopList = '';
     foreach ($shops as $s) $shopList .= '<option value="' . (int)$s['id'] . '"' . ((string)$s['id'] === (string)($v['business_id'] ?? '') ? ' selected' : '') . ' data-area="' . e($s['area']) . '" data-phone="' . e($s['phone']) . '">' . e($s['name']) . '</option>';
-    $have = '';
-    foreach ($photos as $i => $f) {
-        $id = 'drop_' . substr($f, 0, 32);
-        $have .= '<li><a href="photo.php?f=' . e($f) . '" target="_blank"><img src="photo.php?f=' . e($f) . '" alt="' . e(t('Advertisement picture {n}', ['n' => $i + 1])) . '"></a><label><input type="checkbox" name="' . $id . '" value="1"' . (empty($v[$id]) ? '' : ' checked') . '> ' . e(t('Remove')) . '</label></li>';
-    }
     $posts = '';
     foreach (array_values($v['posts']) as $i => $p) {
         $n = $i + 1;
@@ -165,9 +161,7 @@ function job_form_parts(array $v, array $shops, array $photos): string
             . '<label class="if-other">' . e(t('Employer, shop or office')) . ' <input name="employer" dir="auto" maxlength="150" value="' . $x('employer') . '"></label>'
             . '<label>' . e(t('Area / Mohalla')) . ' <input name="area" dir="auto" required minlength="2" maxlength="100" value="' . $x('area') . '"></label>')
         . form_part(t('Advertisement picture'), t('If you have a printed or newspaper advertisement, add it here. Everyone will see it.'),
-            ($have ? '<ul class="full thumbs">' . $have . '</ul>' : '')
-            . '<label class="full drop">' . icon('image') . '<b>' . e(t('Add up to {n} pictures', ['n' => JOB_MAX_PHOTOS])) . '</b><small>' . e(t('The writing must be readable. JPG, PNG or WebP, up to 5 MB each.')) . '</small>'
-            . '<input type="hidden" name="MAX_FILE_SIZE" value="5242880"><input type="file" name="photos[]" data-error-for="photos" multiple accept="image/jpeg,image/png,image/webp"></label>'
+            photo_fields($photos, $v)
             . '<label class="full"><span>' . e(t('Where is it from?')) . $opt . '</span> <input name="source" dir="auto" maxlength="150" placeholder="' . e(t('Newspaper and date, or website')) . '" value="' . $x('source') . '"></label>')
         . form_part(t('Posts'), t('Write each post in the advertisement, so people and Lehar can find it.'),
             '<div class="full" data-posts data-error-for="posts" data-max="' . JOB_MAX_POSTS . '">' . $posts . '</div>'
@@ -201,9 +195,120 @@ function job_badge(array $j): string
     return $j['shop_id'] ? ' <span class="proof ok">' . icon('check') . e(t('Approved shop')) . '</span>' : '';
 }
 
-function job_pictures(array $files): string
+function post_pictures(array $files): string
 {
     $html = '';
-    foreach ($files as $i => $f) $html .= '<li><a href="photo.php?f=' . e($f) . '" target="_blank"><img loading="lazy" src="photo.php?f=' . e($f) . '" alt="' . e(t('Advertisement picture {n}', ['n' => $i + 1])) . '"></a></li>';
+    foreach ($files as $i => $f) $html .= '<li><a href="photo.php?f=' . e($f) . '" target="_blank"><img loading="lazy" src="photo.php?f=' . e($f) . '" alt="' . e(t('Picture {n}', ['n' => $i + 1])) . '"></a></li>';
     return '<ul class="ads">' . $html . '</ul>';
+}
+
+/** Up to three pictures: the saved ones with "Remove", then the box for new ones. */
+function photo_fields(array $photos, array $v): string
+{
+    $have = '';
+    foreach ($photos as $i => $f) {
+        $id = 'drop_' . substr($f, 0, 32);
+        $have .= '<li><a href="photo.php?f=' . e($f) . '" target="_blank"><img src="photo.php?f=' . e($f) . '" alt="' . e(t('Picture {n}', ['n' => $i + 1])) . '"></a><label><input type="checkbox" name="' . $id . '" value="1"' . (empty($v[$id]) ? '' : ' checked') . '> ' . e(t('Remove')) . '</label></li>';
+    }
+    return ($have ? '<ul class="full thumbs">' . $have . '</ul>' : '')
+        . '<label class="full drop">' . icon('image') . '<b>' . e(t('Add up to {n} pictures', ['n' => POST_MAX_PHOTOS])) . '</b><small>' . e(t('The writing must be readable. JPG, PNG or WebP, up to 5 MB each.')) . '</small>'
+        . '<input type="hidden" name="MAX_FILE_SIZE" value="5242880"><input type="file" name="photos[]" data-error-for="photos" multiple accept="image/jpeg,image/png,image/webp"></label>';
+}
+
+/* ---- Notices ---- */
+
+/** [icon, colour] of a type of notice. */
+function notice_look(string $type): array
+{
+    return ['cut' => ['zap', 'amber'], 'road' => ['map-pin', 'amber'], 'office' => ['landmark', 'green'], 'event' => ['calendar', 'blue'], 'lost' => ['search', 'blue'], 'death' => ['moon-star', 'blue']][$type] ?? ['megaphone', 'amber'];
+}
+
+/** The type in words; for lost and found, which of the two. */
+function notice_kind(array $n): string
+{
+    return $n['lost'] ? ($n['lost'] === 'lost' ? t('Lost') : t('Found')) : notice_types()[$n['type']] ?? t('Other');
+}
+
+/** Whether our team checked the source. */
+function notice_badge(array $n): string
+{
+    return $n['official'] ? ' <span class="proof ok">' . icon('check') . e(t('Official')) . '</span>' : ' <span class="mem">' . e(t('Shared by a member')) . '</span>';
+}
+
+function notice_important(array $n): string
+{
+    return $n['important'] ? ' <span class="imp">' . e(t('Important')) . '</span>' : '';
+}
+
+/** The admin's two ticks. */
+function notice_marks(array $n): string
+{
+    return (in_array($n['type'], NOTICE_PROVEN, true) ? '<label><input type="checkbox" name="official" value="1"' . ($n['official'] ? ' checked' : '') . '> ' . e(t('I checked the source: show "Official"')) . '</label>' : '')
+        . '<label><input type="checkbox" name="important" value="1"' . ($n['important'] ? ' checked' : '') . '> ' . e(t('Important: show it as a popup to everyone')) . '</label>';
+}
+
+/** What the notice form shows: what was just sent, else the saved notice, else a new one. $copy: an ended notice posted again needs new times. */
+function notice_form_values(?array $n, array $post, bool $copy = false): array
+{
+    if ($post) return $post;
+    $new = ['expires_at' => date('Y-m-d', strtotime('+7 days'))];
+    if (!$n) return $new;
+    return ($copy ? $new + ['starts_at' => '', 'ends_at' => ''] : []) + $n;
+}
+
+/**
+ * The whole notice form, for the poster and for the admin's edit. data-for names the types a field belongs to; forms.js hides
+ * the rest. Without JavaScript all fields show and the server ignores those that do not belong.
+ */
+function notice_form_parts(array $v, array $photos): string
+{
+    $x = function (string $k) use ($v): string { return e((string)($v[$k] ?? '')); };
+    $opt = ' <small class="opt">' . e(t('optional')) . '</small>';
+    $types = notice_types();
+    $type = isset($types[$v['type'] ?? '']) ? $v['type'] : '';
+    $pick = '';
+    foreach ($types as $k => $label) $pick .= '<label class="pick"><input type="radio" name="type" value="' . $k . '" required' . ($k === $type ? ' checked' : '') . '><span>' . e($label) . '</span></label>';
+    $time = function (string $k, string $for, string $must, string $label) use ($v): string {
+        $at = substr(str_replace(' ', 'T', (string)($v[$k] ?? '')), 0, 16);
+        return '<label data-for="' . $for . '" data-must="' . $must . '">' . e($label) . ' <input type="datetime-local" name="' . $k . '" max="' . date('Y-m-d\T23:59', strtotime($k === 'ends_at' ? '+60 days' : '+1 year')) . '" value="' . e($at) . '"></label>';
+    };
+    return form_part(t('Type of notice'), t('The form asks only what this type needs.'), '<div class="full kinds" data-types data-error-for="type" role="radiogroup" aria-label="' . e(t('Type of notice')) . '">' . $pick . '</div>')
+        . form_part(t('The notice'), t('Your name is shown with it. Shop sales and offers are not accepted here.'),
+            '<label data-for="lost" data-must="lost">' . e(t('Lost or found?')) . ' <select name="lost">' . options(['lost' => t('I lost something'), 'found' => t('I found something')], (string)($v['lost'] ?? ''), t('Choose…')) . '</select></label>'
+            . '<label class="full">' . e(t('Title')) . ' <input name="title" dir="auto" required minlength="5" maxlength="150" value="' . $x('title') . '"></label>'
+            . '<label class="full">' . e(t('Details')) . ' <textarea name="body" dir="auto" required minlength="10" maxlength="2000" rows="4">' . $x('body') . '</textarea></label>'
+            . '<p class="full hint" data-for="lost">' . e(t('Found something? Keep one detail to yourself, so the real owner can prove it is theirs.')) . '</p>')
+        . form_part(t('When and where'), t('The notice ends by itself when its time is over.'),
+            '<label>' . e(t('Area / Mohalla')) . ' <input name="area" dir="auto" required minlength="2" maxlength="100" placeholder="' . e(t('Saddar, Cantt')) . '" value="' . $x('area') . '"></label>'
+            . '<label data-for="event death" data-must="event death">' . e(t('Place')) . ' <input name="place" dir="auto" maxlength="150" value="' . $x('place') . '"></label>'
+            . $time('starts_at', 'cut road office event death', 'cut road event death', t('Starts'))
+            . $time('ends_at', 'cut road event', 'cut road', t('Ends'))
+            . '<label data-for="office lost other" data-must="office lost other">' . e(t('Show until')) . ' <input type="date" name="expires_at" min="' . date('Y-m-d') . '" max="' . date('Y-m-d', strtotime('+60 days')) . '" value="' . $x('expires_at') . '"></label>')
+        . form_part(t('Pictures'), t('An event poster, an office letter, or the lost thing. Everyone will see them.'), photo_fields($photos, $v))
+        . '<div data-for="cut road office">' . form_part(t('Proof'), t('Write where this news is from, or add a picture of the letter above. Our team checks it.'),
+            '<label class="full">' . e(t('Where is it from?')) . ' <input name="source" dir="auto" maxlength="150" placeholder="' . e(t('Office name, letter or website')) . '" value="' . $x('source') . '"></label>') . '</div>'
+        . form_part(t('Contact'), t('Everyone sees this. It is needed for lost and found.'),
+            '<label><span>' . e(t('Phone')) . $opt . '</span> ' . phone_input((string)($v['phone'] ?? ''), false) . '</label>'
+            . '<label><span>' . e(t('WhatsApp')) . $opt . '</span> <input type="tel" name="whatsapp" dir="ltr" maxlength="20" placeholder="0300-1234567" value="' . $x('whatsapp') . '"></label>');
+}
+
+/**
+ * Popup for important notices: every live one is on the page, closed; popup.js opens the newest this device has not seen.
+ * Only on pages people read, never on forms, login or admin pages. notice.php only remembers that its notice was seen.
+ */
+function notice_popup(): string
+{
+    $page = basename($_SERVER['SCRIPT_NAME'] ?? '');
+    $script = '<script src="' . e(asset('popup.js')) . '" defer></script>';
+    if ($page === 'notice.php') return $script;
+    if (!in_array($page, ['index.php', 'directory.php', 'business.php', 'jobs.php', 'job.php', 'notices.php', 'donors.php', 'mandi.php', 'calendar.php', 'privacy.php'], true)) return '';
+    $html = '';
+    foreach (notices_search(['tab' => 'important'])['items'] as $n) {
+        $id = (int)$n['id'];
+        $html .= '<dialog class="pop" data-notice="' . $id . '" data-until="' . strtotime($n['ends_at'] ?? $n['expires_at'] . ' 23:59:59') . '" aria-labelledby="pop-' . $id . '"><span class="imp">' . e(t('Important notice')) . '</span><h2 id="pop-' . $id . '" dir="auto">' . e($n['title']) . '</h2>'
+            . '<p class="when">' . e(notice_when($n)) . ($n['area'] ? ' · <bdi>' . e($n['area']) . '</bdi>' : '') . '</p><p dir="auto">' . e(mb_strimwidth($n['body'], 0, 180, '…')) . '</p>'
+            . '<p class="by">' . e(notice_kind($n)) . notice_badge($n) . '</p><p class="more" data-more="' . e(t('See all important notices ({n})')) . '" style="display:none"><a href="notices.php?tab=important"></a></p>'
+            . '<form method="dialog"><button class="secondary" autofocus>' . e(t('Close')) . '</button><a class="btn" href="notice.php?id=' . $id . '">' . e(t('See notice')) . '</a></form></dialog>';
+    }
+    return $html === '' ? '' : $html . $script;
 }

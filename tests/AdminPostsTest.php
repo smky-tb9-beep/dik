@@ -36,11 +36,11 @@ class AdminPostsTest extends TestCase
 
     public function test_notice_update_saves_and_validates(): void
     {
-        $id = notice_create($this->makeUser(), 'Water off Sunday', 'No water supply in Saddar on Sunday.', date('Y-m-d', strtotime('+3 days')));
-        notice_update($id, 'Water off Monday', 'No water supply in Saddar on Monday.', date('Y-m-d', strtotime('+4 days')));
+        $id = notice_create($this->makeUser(), ['title' => 'Water off Sunday', 'body' => 'No water supply in Saddar on Sunday.', 'expires_at' => date('Y-m-d', strtotime('+3 days'))]);
+        notice_update($id, ['title' => 'Water off Monday', 'body' => 'No water supply in Saddar on Monday.', 'expires_at' => date('Y-m-d', strtotime('+4 days'))]);
         $this->assertSame('Water off Monday', db()->query("SELECT title FROM notices WHERE id = $id")->fetchColumn());
         $this->expectException(InvalidArgumentException::class);
-        notice_update($id, 'Hi', 'too short', date('Y-m-d'));
+        notice_update($id, ['title' => 'Hi', 'body' => 'too short', 'expires_at' => date('Y-m-d')]);
     }
 
     public function test_unknown_id_rejected(): void

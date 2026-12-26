@@ -98,3 +98,54 @@ function proof_name_ok(string $name): bool
 {
     return (bool)preg_match('/^[a-f0-9]{32}\.(jpg|png|webp)$/', $name);
 }
+
+/* ---- Up to three pictures on a job or a notice ---- */
+const POST_MAX_PHOTOS = 3;
+
+/** The files of <input name="photos[]" multiple>, one array each; empty inputs are left out. */
+function photo_files(array $in): array
+{
+    $out = [];
+    foreach ((array)($in['error'] ?? []) as $i => $err) {
+        if ($err !== UPLOAD_ERR_NO_FILE) $out[] = ['error' => $err, 'tmp_name' => ((array)$in['tmp_name'])[$i], 'size' => ((array)$in['size'])[$i]];
+    }
+    return $out;
+}
+
+/** [saved pictures that stay, new files]. Pictures named in $d ("drop_<name>" on the website, "drop" as a comma list from the app) go. */
+function photos_plan(array $had, array $d, array $files): array
+{
+    $drop = explode(',', (string)($d['drop'] ?? ''));
+    $keep = array_values(array_filter($had, function ($f) use ($d, $drop) { return empty($d['drop_' . substr($f, 0, 32)]) && !in_array($f, $drop, true); }));
+    $new = photo_files($files);
+    if (count($keep) + count($new) > POST_MAX_PHOTOS) throw new FieldException('photos', t('Add at most {n} pictures.', ['n' => POST_MAX_PHOTOS]));
+    return [$keep, $new];
+}
+
+/**
+ * Writes the new pictures and returns all names to save. $copy: a repeated post gets its own copies, so removing one never
+ * empties the other. $made collects what was written, for the caller to delete when saving fails.
+ */
+function photos_store(array $keep, array $new, bool $copy, array &$made): array
+{
+    $photos = $copy ? [] : $keep;
+    foreach ($copy ? $keep : [] as $k) {
+        $name = bin2hex(random_bytes(16)) . strrchr($k, '.');
+        if (!is_file(PHOTO_DIR . "/$k") || !copy(PHOTO_DIR . "/$k", PHOTO_DIR . "/$name")) continue;
+        $photos[] = $made[] = $name;
+    }
+    foreach ($new as $file) {
+        try {
+            $photos[] = $made[] = $name = store_proof_photo($file, PHOTO_DIR);
+            photo_strip(PHOTO_DIR . "/$name");
+        } catch (InvalidArgumentException $e) {
+            throw new FieldException('photos', $e->getMessage());
+        }
+    }
+    return $photos;
+}
+
+function photos_drop(array $files): void
+{
+    foreach ($files as $f) if (proof_name_ok($f) && is_file(PHOTO_DIR . "/$f") && !unlink(PHOTO_DIR . "/$f")) error_log("could not remove picture $f");
+}

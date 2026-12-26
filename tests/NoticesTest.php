@@ -8,14 +8,14 @@ class NoticesTest extends TestCase
 
     private function approved(int $uid, string $title, string $expires): int
     {
-        $id = notice_create($uid, $title, 'Some body text here', $expires);
+        $id = notice_create($uid, ['title' => $title, 'body' => 'Some body text here', 'expires_at' => $expires]);
         db()->exec("UPDATE notices SET status = 'approved' WHERE id = $id");
         return $id;
     }
 
     public function test_pending_not_listed(): void
     {
-        notice_create($this->makeUser(), 'Water supply off', 'Some body text here', $this->day(3));
+        notice_create($this->makeUser(), ['title' => 'Water supply off', 'body' => 'Some body text here', 'expires_at' => $this->day(3)]);
         $this->assertSame([], notices_active());
     }
 
@@ -35,7 +35,7 @@ class NoticesTest extends TestCase
     public function test_expiry_over_60_days_rejected(): void
     {
         $this->expectException(InvalidArgumentException::class);
-        notice_create($this->makeUser(), 'Too long', 'Some body text here', $this->day(61));
+        notice_create($this->makeUser(), ['title' => 'Too long', 'body' => 'Some body text here', 'expires_at' => $this->day(61)]);
     }
 
     public function test_past_or_bad_expiry_rejected(): void
@@ -43,7 +43,7 @@ class NoticesTest extends TestCase
         $uid = $this->makeUser();
         foreach ([$this->day(-1), '2026-02-31', 'tomorrow'] as $bad) {
             try {
-                notice_create($uid, 'Valid title', 'Some body text here', $bad);
+                notice_create($uid, ['title' => 'Valid title', 'body' => 'Some body text here', 'expires_at' => $bad]);
                 $this->fail("accepted $bad");
             } catch (InvalidArgumentException $e) {
                 $this->addToAssertionCount(1);
@@ -54,7 +54,7 @@ class NoticesTest extends TestCase
     public function test_short_title_rejected(): void
     {
         $this->expectException(InvalidArgumentException::class);
-        notice_create($this->makeUser(), 'Hi', 'Some body text here', $this->day(3));
+        notice_create($this->makeUser(), ['title' => 'Hi', 'body' => 'Some body text here', 'expires_at' => $this->day(3)]);
     }
 
     public function test_newest_first_with_poster_name(): void

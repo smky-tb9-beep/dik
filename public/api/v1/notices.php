@@ -4,60 +4,48 @@ api_init();
 
 $method = strtoupper((string)($_SERVER['REQUEST_METHOD'] ?? 'GET'));
 
+// GET ?id= one live notice; otherwise the list with the website's filters (q, type, area, tab, page); tab=important is the popup
 if ($method === 'GET') {
+    if (isset($_GET['id'])) {
+        $n = notice_get((int)$_GET['id']);
+        if (!$n || !notice_live($n)) api_error(t('This notice has ended'), 404);
+        api_ok(['notice' => api_notice_format($n)]);
+    }
     $limit = max(1, min(100, (int)($_GET['limit'] ?? 30)));
-    $items = array_map(function (array $n): array {
-        return [
-            'id' => (int)$n['id'],
-            'title' => $n['title'],
-            'body' => $n['body'],
-            'poster' => $n['poster'] ?? null,
-            'expires_at' => $n['expires_at'],
-            'sponsored' => (bool)$n['sponsored'],
-            'created_at' => $n['created_at'],
-        ];
-    }, notices_active($limit));
-    api_ok(['items' => $items]);
+    $r = notices_search($_GET, max(1, (int)($_GET['page'] ?? 1)), $limit);
+    api_ok(['items' => array_map('api_notice_format', $r['items']), 'total' => $r['total'], 'counts' => $r['counts'], 'areas' => notice_areas()]);
 }
 
-if ($method === 'POST') {
-    $u = api_require_user();
-    $body = api_json_body();
-    try {
-        $id = notice_create(
-            $u['id'],
-            (string)($body['title'] ?? ''),
-            (string)($body['body'] ?? ''),
-            (string)($body['expires_at'] ?? '')
-        );
-        api_ok(['id' => $id, 'status' => 'pending'], 201);
-    } catch (InvalidArgumentException $e) {
-        api_error($e->getMessage(), 422);
+if (!in_array($method, ['POST', 'PUT', 'DELETE'], true)) api_error('Method not allowed.', 405);
+
+$u = api_require_user();
+$uid = (int)$u['id'];
+$body = api_json_body();
+$id = (int)($body['id'] ?? $_GET['id'] ?? 0);
+$photos = $_FILES['photos'] ?? [];
+// PUT (fix and send again) and DELETE are how app 1.2 asks; pictures can only come with POST
+$action = ['PUT' => 'resend', 'DELETE' => 'remove'][$method] ?? (string)($body['action'] ?? 'create');
+try {
+    switch ($action) {
+        case 'create':
+            $copy = (int)($body['copy_of'] ?? 0) ?: null;
+            if ($copy && (!($old = notice_get($copy)) || !notice_closed($old))) api_error(t('Not found.'), 422);
+            api_ok(['id' => notice_create($uid, $body, $photos, $copy), 'status' => 'pending'], 201);
+        case 'resend':
+            notice_resend($id, $uid, $body, $photos);
+            api_ok(['id' => $id, 'status' => 'pending']);
+        case 'solve':
+            notice_solve($id, $uid);
+            api_ok(['id' => $id, 'status' => 'solved']);
+        case 'extend':
+            notice_extend($id, $uid, $body);
+            api_ok(['id' => $id]);
+        case 'remove':
+            notice_remove($id, $u);
+            api_ok(['removed' => true]);
+        default:
+            api_error('Unknown notices action.', 400);
     }
+} catch (InvalidArgumentException $e) {
+    api_error($e->getMessage(), 422, $e instanceof FieldException ? ['field' => $e->field] : []);
 }
-
-if ($method === 'PUT') { // fix and send again
-    $u = api_require_user();
-    $body = api_json_body();
-    $id = (int)($body['id'] ?? 0);
-    try {
-        notice_resend($id, $u['id'], (string)($body['title'] ?? ''), (string)($body['body'] ?? ''), (string)($body['expires_at'] ?? ''));
-        api_ok(['id' => $id, 'status' => 'pending']);
-    } catch (InvalidArgumentException $e) {
-        api_error($e->getMessage(), 422);
-    }
-}
-
-if ($method === 'DELETE') {
-    $u = api_require_user();
-    $body = api_json_body();
-    $id = (int)($body['id'] ?? $_GET['id'] ?? 0);
-    try {
-        notice_remove($id, $u);
-        api_ok(['removed' => true]);
-    } catch (InvalidArgumentException $e) {
-        api_error($e->getMessage(), 422);
-    }
-}
-
-api_error('Method not allowed.', 405);

@@ -38,8 +38,8 @@ class ReviewV2Test extends TestCase
     {
         $poster = $this->makeUser('p@x.com');
         $admin = $this->makeUser('a@x.com', true);
-        $n1 = notice_create($poster, 'Water off Saturday', 'Some body text here', date('Y-m-d'));
-        $n2 = notice_create($poster, 'Road closed Sunday', 'Some body text here', date('Y-m-d'));
+        $n1 = notice_create($poster, ['title' => 'Water off Saturday', 'body' => 'Some body text here', 'expires_at' => date('Y-m-d')]);
+        $n2 = notice_create($poster, ['title' => 'Road closed Sunday', 'body' => 'Some body text here', 'expires_at' => date('Y-m-d')]);
         notice_set_status($n1, 'approved');
         notice_set_status($n2, 'approved');
         notice_remove($n1, $this->userRow($poster));
