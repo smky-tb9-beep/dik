@@ -2,15 +2,17 @@
 function admin_queue(): array
 {
     return [
-        'businesses' => db()->query("SELECT b.*, u.name AS user_name, u.email AS user_email FROM businesses b
+        'businesses' => db()->query("SELECT b.*, u.name AS user_name, u.email AS user_email, u.phone AS user_phone, u.uses AS user_uses FROM businesses b
             LEFT JOIN users u ON u.id = b.owner_id WHERE b.status = 'pending' ORDER BY b.created_at")->fetchAll(),
-        'claims' => db()->query("SELECT c.*, b.name AS business_name, u.name AS user_name, u.email AS user_email
+        'claims' => db()->query("SELECT c.*, b.name AS business_name, u.name AS user_name, u.email AS user_email, u.phone AS user_phone, u.uses AS user_uses
             FROM claims c JOIN businesses b ON b.id = c.business_id JOIN users u ON u.id = c.user_id
             WHERE c.status = 'pending' ORDER BY c.created_at")->fetchAll(),
-        'notices' => db()->query("SELECT n.*, u.name AS user_name, u.email AS user_email FROM notices n
+        'notices' => db()->query("SELECT n.*, u.name AS user_name, u.email AS user_email, u.phone AS user_phone, u.uses AS user_uses FROM notices n
             JOIN users u ON u.id = n.user_id WHERE n.status = 'pending' ORDER BY n.created_at")->fetchAll(),
-        'jobs' => db()->query("SELECT j.*, u.name AS user_name, u.email AS user_email FROM jobs j
+        'jobs' => db()->query("SELECT j.*, u.name AS user_name, u.email AS user_email, u.phone AS user_phone, u.uses AS user_uses FROM jobs j
             JOIN users u ON u.id = j.user_id WHERE j.status = 'pending' ORDER BY j.created_at")->fetchAll(),
+        'donors' => db()->query("SELECT d.*, u.name AS user_name, u.email AS user_email, u.phone AS user_phone, u.uses AS user_uses FROM donors d
+            JOIN users u ON u.id = d.user_id WHERE d.status = 'pending' AND d.hidden = 0 ORDER BY d.updated_at")->fetchAll(),
     ];
 }
 
@@ -185,6 +187,7 @@ function admin_waiting(): int
 {
     return (int)db()->query("SELECT (SELECT COUNT(*) FROM businesses WHERE status = 'pending') + (SELECT COUNT(*) FROM claims WHERE status = 'pending')
         + (SELECT COUNT(*) FROM notices WHERE status = 'pending') + (SELECT COUNT(*) FROM jobs WHERE status = 'pending')
+        + (SELECT COUNT(*) FROM donors WHERE status = 'pending' AND hidden = 0)
         + (SELECT COUNT(*) FROM suggestions WHERE status = 'pending')")->fetchColumn();
 }
 

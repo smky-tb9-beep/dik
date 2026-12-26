@@ -107,7 +107,7 @@ function api_token_user(?string $plainToken): ?array
     if ($plainToken === null || $plainToken === '') return null;
     $hash = hash('sha256', $plainToken);
     $q = db()->prepare('SELECT t.id AS token_id, t.pw_version, t.expires_at,
-        u.id, u.name, u.email, u.area, u.is_admin, u.password_hash
+        u.id, u.name, u.email, u.area, u.phone, u.uses, u.is_admin, u.password_hash
         FROM api_tokens t JOIN users u ON u.id = t.user_id
         WHERE t.token_hash = ? AND t.expires_at > NOW() LIMIT 1');
     $q->execute([$hash]);
@@ -118,13 +118,27 @@ function api_token_user(?string $plainToken): ?array
         return null;
     }
     db()->prepare('UPDATE api_tokens SET last_used_at = NOW() WHERE id = ?')->execute([$row['token_id']]);
-    return [
-        'id' => (int)$row['id'],
-        'name' => $row['name'],
-        'email' => $row['email'],
-        'area' => $row['area'],
-        'is_admin' => (bool)$row['is_admin'],
-    ];
+    return api_user_format($row);
+}
+
+/** A person's own profile. The phone goes to nobody else through the API. */
+function api_user_format(array $u): array
+{
+    return ['id' => (int)$u['id'], 'name' => $u['name'], 'email' => $u['email'], 'area' => $u['area'], 'phone' => $u['phone'],
+        'uses' => array_values(array_filter(explode(',', (string)$u['uses']))), 'is_admin' => (bool)$u['is_admin']];
+}
+
+/** Ready-made reasons are saved in English; the person reads them in their own language. */
+function api_reason(array $row): ?string
+{
+    return isset($row['reject_reason']) ? t($row['reject_reason']) : null;
+}
+
+/** The person's own job or notice, with its status. */
+function api_post_format(array $p): array
+{
+    return ['id' => (int)$p['id'], 'reject_reason' => api_reason($p)]
+        + array_intersect_key($p, array_flip(['title', 'employer', 'area', 'description', 'contact', 'body', 'status', 'expires_at', 'created_at']));
 }
 
 function api_token_revoke(?string $plainToken): void

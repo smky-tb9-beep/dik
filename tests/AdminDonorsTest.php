@@ -5,6 +5,7 @@ class AdminDonorsTest extends TestCase
     {
         $u = $this->makeUser("d$area@x.com");
         donor_save($u, ['blood_group' => 'O+', 'area' => $area, 'phone' => '0333-7654321', 'available' => '1']);
+        $this->approveDonors();
         return (int)donor_get($u)['id'];
     }
 

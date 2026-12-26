@@ -1,0 +1,50 @@
+<?php
+// The admin's decision on anything people send, and the reason they see on My account.
+
+/** Ready-made reasons, saved in English so each person reads them in their own language. */
+function review_reasons(): array
+{
+    return [t('The photo is not clear.'), t('The phone number is wrong.'), t('It is already listed.'), t('Important details are missing.'), t('This is not allowed here.')];
+}
+
+function review_reason(?string $reason): ?string
+{
+    $reason = mb_substr(trim((string)$reason), 0, 300);
+    return $reason === '' ? null : $reason;
+}
+
+/** $table is a fixed name from code, never user input. A post its owner took down stays down. */
+function review_set(string $table, int $id, string $status, ?string $reason = null): void
+{
+    if (!in_array($status, ['approved', 'rejected'], true)) throw new InvalidArgumentException(t('Bad status.'));
+    $q = db()->prepare("SELECT status FROM $table WHERE id = ?");
+    $q->execute([$id]);
+    if ($q->fetchColumn() === 'removed') throw new InvalidArgumentException(t('The person who posted this has taken it down.'));
+    db()->prepare("UPDATE $table SET status = ?, reject_reason = ? WHERE id = ?")
+        ->execute([$status, $status === 'approved' ? null : review_reason($reason), $id]);
+}
+
+/** user id => ['shops' => names of their live businesses, 'donor' => approved donor]: what is proven, not what was ticked. */
+function users_proven(array $userIds): array
+{
+    $ids = implode(',', array_unique(array_map('intval', $userIds))) ?: '0';
+    $out = [];
+    foreach (db()->query("SELECT owner_id, name FROM businesses WHERE status = 'approved' AND owner_id IN ($ids) ORDER BY name") as $r) $out[(int)$r['owner_id']]['shops'][] = $r['name'];
+    foreach (db()->query("SELECT user_id FROM donors WHERE status = 'approved' AND hidden = 0 AND user_id IN ($ids)") as $r) $out[(int)$r['user_id']]['donor'] = true;
+    return array_map(function ($p) { return $p + ['shops' => [], 'donor' => false]; }, $out);
+}
+
+/** Everything waiting for the admin in one list, oldest first: [['type', 'at', 'row', 'proven'], …]. */
+function admin_inbox(): array
+{
+    $list = [];
+    foreach (admin_queue() + ['suggestions' => suggestions_pending()] as $kind => $rows) {
+        $type = ['businesses' => 'business', 'claims' => 'claim', 'notices' => 'notice', 'jobs' => 'job', 'donors' => 'donor', 'suggestions' => 'suggestion'][$kind];
+        foreach ($rows as $r) $list[] = ['type' => $type, 'at' => $kind === 'donors' ? $r['updated_at'] : $r['created_at'], 'row' => $r];
+    }
+    usort($list, function ($a, $b) { return strcmp($a['at'], $b['at']) ?: $a['row']['id'] <=> $b['row']['id']; });
+    $who = function (array $i): int { return (int)($i['row']['user_id'] ?? $i['row']['owner_id'] ?? 0); };
+    $proven = users_proven(array_map($who, $list));
+    foreach ($list as &$i) $i['proven'] = $proven[$who($i)] ?? ['shops' => [], 'donor' => false];
+    return $list;
+}

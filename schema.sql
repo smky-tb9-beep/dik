@@ -270,6 +270,21 @@ CREATE TABLE IF NOT EXISTS device_push_tokens (
   FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- Accounts and roles (2026-12-26). uses = what the person ticked; an approved business or donor entry is the proof.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS phone VARCHAR(30) NULL;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS uses SET('business','donor','hire','look') NOT NULL DEFAULT '';
+-- Donors listed before approval existed become approved when the column is added; the second line makes new ones wait.
+ALTER TABLE donors ADD COLUMN IF NOT EXISTS status ENUM('pending','approved','rejected') NOT NULL DEFAULT 'approved';
+ALTER TABLE donors ALTER COLUMN status SET DEFAULT 'pending';
+ALTER TABLE donors ADD COLUMN IF NOT EXISTS reject_reason VARCHAR(300) NULL;
+ALTER TABLE businesses ADD COLUMN IF NOT EXISTS reject_reason VARCHAR(300) NULL;
+ALTER TABLE claims ADD COLUMN IF NOT EXISTS reject_reason VARCHAR(300) NULL;
+ALTER TABLE jobs ADD COLUMN IF NOT EXISTS reject_reason VARCHAR(300) NULL;
+ALTER TABLE notices ADD COLUMN IF NOT EXISTS reject_reason VARCHAR(300) NULL;
+-- removed = taken down by the person who posted it; rejected = by an admin
+ALTER TABLE jobs MODIFY status ENUM('pending','approved','rejected','removed') NOT NULL DEFAULT 'pending';
+ALTER TABLE notices MODIFY status ENUM('pending','approved','rejected','removed') NOT NULL DEFAULT 'pending';
+
 -- AI answers saved before the 2026-12-26 accuracy fixes may be wrong; they are only a 7-day cache. Pinned answers stay.
 DELETE FROM ai_answers WHERE pinned = 0 AND created_at < '2026-12-27 12:00:00';
 

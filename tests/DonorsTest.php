@@ -40,6 +40,7 @@ class DonorsTest extends TestCase
         donor_save($this->makeUser('a@x.com'), $this->d(['blood_group' => 'O+']));
         donor_save($this->makeUser('b@x.com'), $this->d(['blood_group' => 'B+']));
         donor_save($this->makeUser('c@x.com'), $this->d(['blood_group' => 'O+', 'available' => '']));
+        $this->approveDonors();
         $this->assertCount(2, donors_search(null, null));
         $this->assertSame(['O+'], array_column(donors_search('O+', null), 'blood_group'));
         $this->assertCount(2, donors_search('weird', null)); // unknown group = no filter
@@ -50,6 +51,7 @@ class DonorsTest extends TestCase
         donor_save($this->makeUser('a@x.com'), $this->d(['area' => 'Saddar', 'last_donated' => date('Y-m-d', strtotime('-10 days'))]));
         donor_save($this->makeUser('b@x.com'), $this->d(['area' => 'Saddar', 'last_donated' => date('Y-m-d', strtotime('-200 days'))]));
         donor_save($this->makeUser('c@x.com'), $this->d(['area' => 'Topanwala']));
+        $this->approveDonors();
         $r = donors_search(null, 'topan');
         $this->assertSame('Topanwala', $r[0]['area']);
         $this->assertSame(date('Y-m-d', strtotime('-200 days')), $r[1]['last_donated']);

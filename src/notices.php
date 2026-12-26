@@ -22,6 +22,7 @@ function notice_clean(string $title, string $body, string $expiresAt): array
 function notice_create(int $userId, string $title, string $body, string $expiresAt): int
 {
     $n = notice_clean($title, $body, $expiresAt);
+    user_require_phone($userId);
     db()->prepare('INSERT INTO notices (user_id, title, body, expires_at) VALUES (?,?,?,?)')->execute([$userId, $n['title'], $n['body'], $n['expires_at']]);
     return (int)db()->lastInsertId();
 }
@@ -51,10 +52,17 @@ function notices_active(int $limit = 20): array
     return $q->fetchAll();
 }
 
-function notice_set_status(int $id, string $status): void
+function notice_set_status(int $id, string $status, ?string $reason = null): void
 {
-    if (!in_array($status, ['approved', 'rejected'], true)) throw new InvalidArgumentException(t('Bad status.'));
-    db()->prepare('UPDATE notices SET status = ? WHERE id = ?')->execute([$status, $id]);
+    review_set('notices', $id, $status, $reason);
+}
+
+/** The poster corrects a waiting or rejected notice; it goes (back) to the queue. */
+function notice_resend(int $id, int $userId, string $title, string $body, string $expiresAt): void
+{
+    post_resend('notices', $id, $userId);
+    notice_update($id, $title, $body, $expiresAt);
+    post_requeue('notices', $id);
 }
 
 function notice_remove(int $id, array $user): void
@@ -62,7 +70,28 @@ function notice_remove(int $id, array $user): void
     post_remove('notices', $id, $user);
 }
 
-/** Shared by jobs and notices ($table is a fixed name from code, never user input). */
+/** A person's own jobs or notices, newest first ($table is a fixed name from code, never user input). */
+function posts_by_user(string $table, int $userId): array
+{
+    $q = db()->prepare("SELECT * FROM $table WHERE user_id = ? ORDER BY created_at DESC, id DESC");
+    $q->execute([$userId]);
+    return $q->fetchAll();
+}
+
+/** Stops unless the post is the person's own and still waiting or rejected: a live post could be changed after approval. */
+function post_resend(string $table, int $id, int $userId): void
+{
+    $q = db()->prepare("SELECT 1 FROM $table WHERE id = ? AND user_id = ? AND status IN ('pending','rejected')");
+    $q->execute([$id, $userId]);
+    if (!$q->fetch()) throw new InvalidArgumentException(t('Only your own post that is waiting or not accepted can be changed.'));
+}
+
+function post_requeue(string $table, int $id): void
+{
+    db()->prepare("UPDATE $table SET created_at = IF(status = 'rejected', NOW(), created_at), status = 'pending', reject_reason = NULL WHERE id = ?")->execute([$id]);
+}
+
+/** Shared by jobs and notices ($table is a fixed name from code, never user input). An admin's take-down counts as rejected. */
 function post_remove(string $table, int $id, array $user): void
 {
     $q = db()->prepare("SELECT user_id FROM $table WHERE id = ?");
@@ -71,5 +100,5 @@ function post_remove(string $table, int $id, array $user): void
     if ($owner === false || ((int)$owner !== (int)$user['id'] && empty($user['is_admin']))) {
         throw new InvalidArgumentException(t('You can only remove your own post.'));
     }
-    db()->prepare("UPDATE $table SET status = 'rejected' WHERE id = ?")->execute([$id]);
+    db()->prepare("UPDATE $table SET status = ? WHERE id = ?")->execute([(int)$owner === (int)$user['id'] ? 'removed' : 'rejected', $id]);
 }

@@ -200,10 +200,35 @@ function listing_owner_update(int $id, int $userId, array $data): void
     db()->prepare("UPDATE businesses SET $set WHERE id = ?")->execute(array_merge(array_values($c), [$id]));
 }
 
-function listing_set_status(int $id, string $status): void
+function listing_set_status(int $id, string $status, ?string $reason = null): void
 {
-    if (!in_array($status, ['approved', 'rejected'], true)) throw new InvalidArgumentException(t('Bad status.'));
-    db()->prepare('UPDATE businesses SET status = ? WHERE id = ?')->execute([$status, $id]);
+    review_set('businesses', $id, $status, $reason);
+}
+
+/** The owner corrects a waiting or rejected business; it goes (back) to the queue. The old photo stays unless a new one is sent. */
+function listing_resend(int $id, int $userId, array $data, array $file = []): void
+{
+    $q = db()->prepare("SELECT status, proof_photo FROM businesses WHERE id = ? AND owner_id = ? AND status IN ('pending','rejected')");
+    $q->execute([$id, $userId]);
+    $old = $q->fetch();
+    if (!$old) throw new InvalidArgumentException(t('Only your own business that is waiting or not accepted can be sent again.'));
+    user_require_phone($userId);
+    $c = listing_clean($data, array_values(array_unique(array_merge(['name', 'category', 'area', 'phone'],
+        array_intersect(['address', 'lat', 'lng', 'hours', 'description'], array_keys($data))))));
+    $c['phone_norm'] = normalize_phone($c['phone']);
+    $dup = db()->prepare("SELECT 1 FROM businesses WHERE phone_norm = ? AND id <> ? AND status <> 'rejected'");
+    $dup->execute([$c['phone_norm'], $id]);
+    if ($dup->fetch()) throw new InvalidArgumentException(t('This phone number is already listed.'));
+    $photo = ($file['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE ? null : store_proof_photo($file);
+    if ($photo) $c['proof_photo'] = $photo;
+    try {
+        db()->prepare('UPDATE businesses SET ' . implode(', ', array_map(function ($k) { return "$k = ?"; }, array_keys($c)))
+            . ", created_at = IF(status = 'rejected', NOW(), created_at), status = 'pending', reject_reason = NULL WHERE id = ?")->execute(array_merge(array_values($c), [$id]));
+    } catch (Throwable $e) {
+        if ($photo) @unlink(PROOF_DIR . "/$photo");
+        throw $e;
+    }
+    if ($photo && proof_name_ok((string)$old['proof_photo'])) @unlink(PROOF_DIR . '/' . $old['proof_photo']);
 }
 
 /** Shown when an added business's phone is already listed. Names of unreviewed submissions stay private. */
@@ -219,6 +244,7 @@ function duplicate_phone_message(array $dup): string
 function listing_submit(array $data, array $file, int $ownerId): int
 {
     listing_clean($data, ['name', 'category', 'area', 'phone']);
+    user_require_phone($ownerId);
     $photo = store_proof_photo($file);
     try {
         return listing_create($data, $ownerId, $photo);

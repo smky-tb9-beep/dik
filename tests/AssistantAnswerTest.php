@@ -70,6 +70,7 @@ class AssistantAnswerTest extends TestCase
     {
         $u = $this->makeUser();
         donor_save($u, ['blood_group' => 'O+', 'area' => 'Saddar', 'phone' => '0333-7654321', 'available' => '1']);
+        $this->approveDonors();
         $guest = assistant_answer('O+ blood saddar', null);
         $this->assertSame('donors', $guest['intent']);
         $this->assertStringNotContainsString('7654321', $guest['html']);

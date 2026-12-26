@@ -150,6 +150,7 @@ final class ApiTest extends TestCase
         $this->assertSame('I found 1 place:', $res['text']);
         $this->assertCount(1, $res['cards']);
         donor_save($this->makeUser('d@x.com'), ['blood_group' => 'O+', 'area' => 'City', 'phone' => '03001234567', 'available' => 1]);
+        $this->approveDonors();
         $this->assertSame("Available O+ donors:\nO+ User \u{00B7} City\nLog in to see phone numbers.", api_ask_structured('O+ blood donor', null)['text']);
         $this->assertSame("Tom & Jerry's", api_plain_text('<p>Tom &amp; Jerry&#039;s</p>'));
     }

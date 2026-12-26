@@ -62,6 +62,13 @@ try {
             api_ok(['id' => $id, 'status' => 'pending'], 201);
             break;
 
+        case 'resend':
+            $u = api_require_user();
+            $id = (int)($body['id'] ?? 0);
+            listing_resend($id, $u['id'], $body, $_FILES['proof'] ?? []);
+            api_ok(['id' => $id, 'status' => 'pending']);
+            break;
+
         case 'update':
             $u = api_require_user();
             $id = (int)($body['id'] ?? 0);

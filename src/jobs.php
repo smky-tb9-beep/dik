@@ -19,6 +19,7 @@ function job_clean(array $d): array
 function job_create(int $userId, array $d): int
 {
     $f = job_clean($d);
+    user_require_phone($userId);
     db()->prepare('INSERT INTO jobs (user_id, title, employer, area, description, contact, expires_at) VALUES (?,?,?,?,?,?,?)')
         ->execute([$userId, $f['title'], $f['employer'], $f['area'], $f['description'], $f['contact'], $f['expires_at']]);
     return (int)db()->lastInsertId();
@@ -41,10 +42,17 @@ function jobs_active(int $limit = 50): array
     return $q->fetchAll();
 }
 
-function job_set_status(int $id, string $status): void
+function job_set_status(int $id, string $status, ?string $reason = null): void
 {
-    if (!in_array($status, ['approved', 'rejected'], true)) throw new InvalidArgumentException(t('Bad status.'));
-    db()->prepare('UPDATE jobs SET status = ? WHERE id = ?')->execute([$status, $id]);
+    review_set('jobs', $id, $status, $reason);
+}
+
+/** The poster corrects a waiting or rejected job; it goes (back) to the queue. */
+function job_resend(int $id, int $userId, array $d): void
+{
+    post_resend('jobs', $id, $userId);
+    job_update($id, $d);
+    post_requeue('jobs', $id);
 }
 
 /** The poster or an admin can take a live job down early. */

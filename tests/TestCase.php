@@ -4,8 +4,11 @@ abstract class TestCase extends PHPUnit\Framework\TestCase
     protected function setUp(): void
     {
         $db = db();
+        $tables = ['device_push_tokens', 'api_tokens', 'business_photos', 'listing_stats', 'listing_rewards', 'assistant_feedback', 'settings', 'suggestions', 'ai_answers', 'ai_usage', 'assistant_hits', 'assistant_log', 'mandi_rates', 'donors', 'jobs', 'password_resets', 'claims', 'notices', 'businesses', 'users'];
+        // TRUNCATE forces a disk write even on an empty table, so only the tables that hold rows are emptied
+        $used = $db->query(implode(' UNION ALL ', array_map(function ($t) { return "(SELECT '$t' FROM $t LIMIT 1)"; }, $tables)))->fetchAll(PDO::FETCH_COLUMN);
         $db->exec('SET FOREIGN_KEY_CHECKS=0');
-        foreach (['device_push_tokens', 'api_tokens', 'business_photos', 'listing_stats', 'listing_rewards', 'assistant_feedback', 'settings', 'suggestions', 'ai_answers', 'ai_usage', 'assistant_hits', 'assistant_log', 'mandi_rates', 'donors', 'jobs', 'password_resets', 'claims', 'notices', 'businesses', 'users'] as $t) $db->exec("TRUNCATE $t");
+        foreach ($used as $t) $db->exec("TRUNCATE $t");
         $db->exec('SET FOREIGN_KEY_CHECKS=1');
         $db->exec('DELETE FROM categories');
         categories_seed_defaults();
@@ -14,9 +17,14 @@ abstract class TestCase extends PHPUnit\Framework\TestCase
 
     protected function makeUser(string $email = 'u@x.com', bool $admin = false): int
     {
-        db()->prepare('INSERT INTO users (name,email,password_hash,area,is_admin) VALUES (?,?,?,?,?)')
-            ->execute(['User', $email, password_hash('password1', PASSWORD_DEFAULT), 'City', (int)$admin]);
+        db()->prepare('INSERT INTO users (name,email,password_hash,area,is_admin,phone) VALUES (?,?,?,?,?,?)')
+            ->execute(['User', $email, password_hash('password1', PASSWORD_DEFAULT), 'City', (int)$admin, '0300-7654321']);
         return (int)db()->lastInsertId();
+    }
+
+    protected function approveDonors(): void
+    {
+        db()->exec("UPDATE donors SET status = 'approved'");
     }
 
     protected function makeBusiness(array $over = []): int

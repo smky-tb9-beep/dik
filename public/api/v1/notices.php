@@ -36,6 +36,18 @@ if ($method === 'POST') {
     }
 }
 
+if ($method === 'PUT') { // fix and send again
+    $u = api_require_user();
+    $body = api_json_body();
+    $id = (int)($body['id'] ?? 0);
+    try {
+        notice_resend($id, $u['id'], (string)($body['title'] ?? ''), (string)($body['body'] ?? ''), (string)($body['expires_at'] ?? ''));
+        api_ok(['id' => $id, 'status' => 'pending']);
+    } catch (InvalidArgumentException $e) {
+        api_error($e->getMessage(), 422);
+    }
+}
+
 if ($method === 'DELETE') {
     $u = api_require_user();
     $body = api_json_body();

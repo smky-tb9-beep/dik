@@ -1,5 +1,39 @@
 <?php
-function user_register(string $name, string $email, string $password, string $area): int
+/** What a person can tick at sign-up. A tick proves nothing: an approved business or donor entry does. */
+const USER_USES = ['business', 'donor', 'hire', 'look'];
+
+/** The ticks from a form (use_business=1 …) or the app ("uses": ["business"]), ready to save. "look" gives way to any other tick. */
+function user_uses(array $d): string
+{
+    $picked = array_values(array_filter(USER_USES, function ($k) use ($d) {
+        return isset($d['uses']) && is_array($d['uses']) ? in_array($k, $d['uses'], true) : !empty($d["use_$k"]);
+    }));
+    if (!$picked) throw new InvalidArgumentException(t('Please choose what you will use Apna Dera for.'));
+    return implode(',', count($picked) > 1 ? array_diff($picked, ['look']) : $picked);
+}
+
+/** Name, area, phone and ticks on My account. No review needed: none of them gives a role. */
+function user_update(int $userId, array $d): void
+{
+    $name = trim((string)($d['name'] ?? ''));
+    $area = trim((string)($d['area'] ?? ''));
+    if ($name === '' || mb_strlen($name) > 100) throw new InvalidArgumentException(t('Please enter your name.'));
+    if ($area === '' || mb_strlen($area) > 100) throw new InvalidArgumentException(t('Please enter your area.'));
+    db()->prepare('UPDATE users SET name = ?, area = ?, phone = ?, uses = ? WHERE id = ?')
+        ->execute([$name, $area, phone_clean((string)($d['phone'] ?? '')), user_uses($d), $userId]);
+}
+
+/** Everything sent for review needs a number the admin can call. Accounts made before 2026-12-26 may have none. */
+function user_require_phone(int $userId): void
+{
+    $q = db()->prepare('SELECT phone FROM users WHERE id = ?');
+    $q->execute([$userId]);
+    $phone = $q->fetchColumn(); // false: no such account, which the insert itself refuses
+    if ($phone === null || $phone === '') throw new InvalidArgumentException(t('Please add your phone number in My account first (on the website or in the latest app).'));
+}
+
+/** $extra: phone and ticks. The website always sends both; app 1.2 and older send neither. */
+function user_register(string $name, string $email, string $password, string $area, array $extra = []): int
 {
     $name = trim($name);
     $area = trim($area);
@@ -8,9 +42,11 @@ function user_register(string $name, string $email, string $password, string $ar
     if ($area === '' || mb_strlen($area) > 100) throw new InvalidArgumentException(t('Please enter your area.'));
     if (!filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 190) throw new InvalidArgumentException(t('Please enter a valid email.'));
     if (strlen($password) < 8) throw new InvalidArgumentException(t('Password must be at least 8 characters.'));
+    $phone = $extra ? phone_clean((string)($extra['phone'] ?? '')) : null;
+    $uses = $extra ? user_uses($extra) : '';
     try {
-        db()->prepare('INSERT INTO users (name, email, password_hash, area) VALUES (?,?,?,?)')
-            ->execute([$name, $email, password_hash($password, PASSWORD_DEFAULT), $area]);
+        db()->prepare('INSERT INTO users (name, email, password_hash, area, phone, uses) VALUES (?,?,?,?,?,?)')
+            ->execute([$name, $email, password_hash($password, PASSWORD_DEFAULT), $area, $phone, $uses]);
     } catch (PDOException $e) {
         if ($e->errorInfo[1] === 1062) throw new InvalidArgumentException(t('This email is already registered. Please log in.'));
         throw $e;
@@ -91,7 +127,7 @@ function password_version(string $hash): string
 function current_user(): ?array
 {
     if (empty($_SESSION['uid'])) return null;
-    $q = db()->prepare('SELECT id, name, email, area, is_admin, password_hash FROM users WHERE id = ?');
+    $q = db()->prepare('SELECT id, name, email, area, phone, uses, is_admin, password_hash FROM users WHERE id = ?');
     $q->execute([$_SESSION['uid']]);
     $u = $q->fetch();
     if (!$u || !hash_equals(password_version($u['password_hash']), (string)($_SESSION['pwv'] ?? ''))) {
