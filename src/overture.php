@@ -76,7 +76,7 @@ function geo_distance_m(float $lat1, float $lng1, float $lat2, float $lng2): flo
 function listing_upsert_overture(array $row): string
 {
     $norm = normalize_phone($row['phone']);
-    $vals = [$row['name'], $row['category'], $row['phone'], $norm, $row['address'], $row['lat'], $row['lng']];
+    $vals = [$row['name'], $row['category'], phone_tidy($row['phone']), $norm, $row['address'], $row['lat'], $row['lng']];
     $q = db()->prepare('SELECT id, source, owner_id FROM businesses WHERE overture_id = ?');
     $q->execute([$row['overture_id']]);
     $existing = $q->fetch();

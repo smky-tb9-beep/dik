@@ -329,6 +329,15 @@ function assistant_is_open_now(?string $hours, ?int $nowTs = null): ?bool
 {
     $h = strtolower(trim((string)$hours));
     if ($h === '') return null;
+    $ts = $nowTs ?? time();
+    if ($p = hours_parse($h)) {
+        [$from, $to, $open, $close] = $p;
+        $on = function (int $day) use ($from, $to): bool { return $from <= $to ? $day >= $from && $day <= $to : $day >= $from || $day <= $to; };
+        $now = (int)date('G', $ts) * 60 + (int)date('i', $ts);
+        $today = (int)date('N', $ts) - 1;
+        if ($open < $close) return $on($today) && $now >= $open && $now <= $close;
+        return ($on($today) && $now >= $open) || ($on(($today + 6) % 7) && $now <= $close); // past midnight belongs to the day before
+    }
     if (preg_match('/\b24\s*\/\s*7\b|\b24\s*hours?\b|\bopen\s*24\b/i', $h)) return true;
     if (!preg_match('/(\d{1,2})(?::(\d{2}))?\s*(am|pm)?\s*(?:-|to|–|—)\s*(\d{1,2})(?::(\d{2}))?\s*(am|pm)?/i', $h, $m)) {
         return null;
@@ -340,7 +349,6 @@ function assistant_is_open_now(?string $hours, ?int $nowTs = null): ?bool
     };
     $start = $toMin((int)$m[1], (int)($m[2] ?: 0), $m[3] !== '' ? strtolower($m[3]) : null);
     $end = $toMin((int)$m[4], (int)($m[5] ?: 0), ($m[6] ?? '') !== '' ? strtolower($m[6]) : null);
-    $ts = $nowTs ?? time();
     $cur = (int)date('G', $ts) * 60 + (int)date('i', $ts);
     if ($end >= $start) return $cur >= $start && $cur <= $end;
     return $cur >= $start || $cur <= $end; // crosses midnight

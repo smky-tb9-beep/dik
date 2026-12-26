@@ -14,7 +14,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     try {
         switch ($_POST['action'] ?? '') {
             case 'save':
-                listing_admin_save($id, $_POST);
+                listing_admin_save($id, hours_post($_POST));
                 flash(t('Saved.'));
                 redirect($here);
             case 'photo':
@@ -26,7 +26,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 flash(t('Deleted.'));
                 redirect($here);
             case 'describe':
-                $draft = ai_describe(array_intersect_key($_POST, array_flip(['name', 'category', 'area', 'address', 'hours', 'description', 'facts'])));
+                $draft = ai_describe(array_intersect_key(hours_post($_POST), array_flip(['name', 'category', 'area', 'address', 'hours', 'description', 'facts'])));
                 $_POST['description'] = $draft;
                 $editId = $id;
                 break;
@@ -78,7 +78,7 @@ if ($editId) {
     <section class="card">
       <h2><?= e(t('Business details')) ?></h2>
       <div class="fields">
-        <?= admin_listing_fields($v, (string)$b['area'] !== '') ?>
+        <?= admin_listing_fields($v, $b['hours'], (string)$b['area'] !== '') ?>
         <?php if (AI_TOKEN !== ''): ?><div class="full"><button class="secondary sm" name="action" value="describe" formnovalidate><?= icon('sparkles') ?><?= e(t('Write the description with AI')) ?></button></div><?php endif; ?>
       </div>
       <details><summary><?= e(t('Position on the map')) ?></summary>

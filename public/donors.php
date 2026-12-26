@@ -74,7 +74,7 @@ layout_header(t('Blood donors'));
       </select>
     </label>
     <label><?= e(t('Area / Mohalla')) ?> <input name="area" required maxlength="100" value="<?= e($f['area'] ?? $user['area']) ?>"></label>
-    <label><?= e(t('Phone')) ?> <input type="tel" dir="ltr" name="phone" required maxlength="30" value="<?= e($f['phone'] ?? '') ?>"></label>
+    <label><?= e(t('Phone')) ?> <?= phone_input($f['phone'] ?? '') ?></label>
     <label><?= e(t('Last donation (optional)')) ?> <input type="date" name="last_donated" max="<?= date('Y-m-d') ?>" value="<?= e($f['last_donated'] ?? '') ?>"></label>
     <label class="check"><input type="checkbox" name="available" value="1" <?= donor_form_available($_POST, $mine) ? 'checked' : '' ?>> <?= e(t('I am available to donate now')) ?></label>
     <p class="muted"><?= e(t('Your phone number is shown only to logged-in users.')) ?></p>

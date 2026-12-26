@@ -36,7 +36,7 @@ class SuggestionsTest extends TestCase
     public function test_nothing_changes_until_applied(): void
     {
         $id = $this->makeBusiness(['hours' => 'old']);
-        suggestion_create($id, ['hours' => 'new']);
+        suggestion_create($id, ['hours' => 'Fri 9am-1pm']);
         $this->assertSame('old', $this->biz($id)['hours']);
         $this->assertCount(1, suggestions_pending());
         $this->assertSame('old', suggestions_pending()[0]['current_hours']);
@@ -64,7 +64,7 @@ class SuggestionsTest extends TestCase
     public function test_dismiss_leaves_listing(): void
     {
         $id = $this->makeBusiness(['hours' => 'old']);
-        $s = suggestion_create($id, ['hours' => 'new', 'closed' => '1']);
+        $s = suggestion_create($id, ['hours' => 'Fri 9am-1pm', 'closed' => '1']);
         suggestion_dismiss($s);
         $b = $this->biz($id);
         $this->assertSame('old', $b['hours']);
@@ -76,11 +76,11 @@ class SuggestionsTest extends TestCase
     public function test_apply_to_hidden_listing_keeps_it_hidden(): void
     {
         $id = $this->makeBusiness();
-        $s = suggestion_create($id, ['hours' => '10-6']);
+        $s = suggestion_create($id, ['hours' => 'Mon-Fri 10am-6pm']);
         listing_set_status($id, 'rejected');
         suggestion_apply($s);
         $b = $this->biz($id);
-        $this->assertSame('10-6', $b['hours']);
+        $this->assertSame('Mon-Fri 10am-6pm', $b['hours']);
         $this->assertSame('rejected', $b['status']);
     }
 

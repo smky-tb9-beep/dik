@@ -13,7 +13,8 @@ function suggestion_create(int $businessId, array $d): int
     }
     $closed = !empty($d['closed']) ? 1 : 0;
     if (!$closed && !array_filter($f)) throw new InvalidArgumentException(t('Please fill in at least one field.'));
-    if ($f['phone'] !== null && normalize_phone($f['phone']) === null) throw new InvalidArgumentException(t('Please enter a valid phone number.'));
+    if ($f['phone'] !== null) $f['phone'] = phone_clean($f['phone']);
+    if ($f['hours'] !== null) $f['hours'] = hours_clean($f['hours']);
     db()->prepare('INSERT INTO suggestions (business_id, phone, hours, address, closed, note) VALUES (?,?,?,?,?,?)')
         ->execute([$businessId, $f['phone'], $f['hours'], $f['address'], $closed, $f['note']]);
     return (int)db()->lastInsertId();

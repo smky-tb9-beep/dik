@@ -95,6 +95,9 @@ form.stack label,.fields label{display:grid;gap:var(--s1);font-weight:600;font-s
 form.stack label.check{display:flex;align-items:center;gap:var(--s2);font-weight:500;color:var(--ink)}
 form.stack label.check input{width:1.25rem;height:1.25rem;accent-color:var(--brand)}
 fieldset{border:1px solid var(--line);border-radius:var(--r);padding:var(--s3) var(--s4);display:grid;gap:var(--s2)}
+fieldset.hours{border:0;padding:0;margin:0;min-width:0;grid-template-columns:repeat(auto-fit,minmax(120px,1fr))}
+fieldset.hours legend{padding:0;margin-block-end:var(--s1)}
+fieldset.hours:has(option[value="24h"]:checked) [name=hours_close]{visibility:hidden}
 legend{font-weight:600;font-size:.875rem;color:var(--ink-2);padding-inline:var(--s1)}
 
 /* ---------- Page layout ---------- */

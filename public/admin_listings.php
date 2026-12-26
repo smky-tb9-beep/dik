@@ -12,7 +12,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if ($f['size'] > 2 * 1024 * 1024) throw new InvalidArgumentException(t('CSV is too large (max 2 MB). Split it into smaller files.'));
             $result = listings_import_csv($f['tmp_name']);
         } else {
-            $id = listing_admin_create($_POST);
+            $id = listing_admin_create(hours_post($_POST));
             flash(t('Added: {name}', ['name' => $_POST['name']]));
             redirect(isset($_POST['another']) ? 'admin_listings.php' : 'admin_manage.php?edit=' . $id);
         }
@@ -47,7 +47,7 @@ echo admin_tabs('admin_manage.php');
 
 <details class="card"<?= $result || ($_POST['action'] ?? '') === 'csv' ? ' open' : '' ?>><summary><?= e(t('Bulk import from a spreadsheet')) ?></summary>
 <p><a href="listings_template.csv" download><?= e(t('Download the CSV template')) ?></a>. <?= e(t('Fill one business per row in Excel or Google Sheets, then save as "CSV UTF-8" (keeps Urdu text).')) ?></p>
-<p class="muted"><?= e(t('Columns:')) ?> <code dir="ltr">name, category, area, phone, address, hours, description</code>. <?= e(t('Category can be the short name (pharmacy) or the label (Pharmacies). Rows whose phone, or name + area, is already listed are skipped, so re-uploading the same file is safe.')) ?></p>
+<p class="muted"><?= e(t('Columns:')) ?> <code dir="ltr">name, category, area, phone, address, hours, description</code>. <?= e(t('Category can be the short name (pharmacy) or the label (Pharmacies). Rows whose phone, or name + area, is already listed are skipped, so re-uploading the same file is safe.')) ?> <?= e(t('Write opening hours like Mon-Sat 9am-9pm, or 24/7.')) ?></p>
 <details><summary><?= e(t('Category names')) ?></summary><ul><?php foreach (categories_map() as $k => $label): ?><li><code><?= e($k) ?></code>: <?= e($label) ?></li><?php endforeach; ?></ul></details>
 <form class="stack" method="post" enctype="multipart/form-data">
   <?= csrf_field() ?>

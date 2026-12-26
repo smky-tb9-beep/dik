@@ -15,4 +15,4 @@ COPY . /var/www/html
 COPY --from=vendor /app/vendor /var/www/html/vendor
 RUN mkdir -p storage/cache storage/proofs && chown -R www-data:www-data storage
 # schema.sql is re-runnable, so every deploy applies new tables and columns before serving.
-CMD ["sh", "-c", "MYSQL_PWD=\"$DB_PASS\" mariadb --skip-ssl -h \"$DB_HOST\" -P \"$DB_PORT\" -u \"$DB_USER\" \"$DB_NAME\" < schema.sql && exec apache2-foreground"]
+CMD ["sh", "-c", "MYSQL_PWD=\"$DB_PASS\" mariadb --skip-ssl -h \"$DB_HOST\" -P \"$DB_PORT\" -u \"$DB_USER\" \"$DB_NAME\" < schema.sql && { php bin/tidy_listings.php || true; } && exec apache2-foreground"]

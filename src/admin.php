@@ -203,7 +203,7 @@ function admin_tabs(string $current): string
 }
 
 /** The business fields shared by the add and edit pages. $v returns the escaped value of a field. */
-function admin_listing_fields(callable $v, bool $areaRequired = true): string
+function admin_listing_fields(callable $v, ?string $hours = null, bool $areaRequired = true): string
 {
     $input = function (string $name, string $label, int $max, string $attrs = '') use ($v): string {
         return '<label>' . e($label) . ' <input name="' . $name . '" maxlength="' . $max . '" ' . $attrs . ' value="' . $v($name) . '"></label>';
@@ -212,9 +212,9 @@ function admin_listing_fields(callable $v, bool $areaRequired = true): string
     foreach (array_keys(categories_map()) as $k) $options .= '<option value="' . e($k) . '"' . ($v('category') === e($k) ? ' selected' : '') . '>' . e(category_label($k)) . '</option>';
     return $input('name', t('Business name'), 200, 'required dir="auto"')
         . '<label>' . e(t('Category')) . ' <select name="category" required>' . $options . '</select></label>'
-        . $input('phone', t('Phone'), 30, 'type="tel" dir="ltr"')
-        . $input('hours', t('Opening hours'), 255, 'dir="auto" placeholder="Mon-Sat 9am-5pm"')
+        . '<label>' . e(t('Phone')) . ' ' . phone_input(html_entity_decode($v('phone'), ENT_QUOTES, 'UTF-8'), false) . '</label>'
         . $input('area', t('Area / Mohalla'), 100, 'dir="auto"' . ($areaRequired ? ' required' : ''))
-        . $input('address', t('Address'), 255, 'dir="auto"')
+        . str_replace('<label>', '<label class="full">', $input('address', t('Address'), 255, 'dir="auto"'))
+        . hours_fields($hours, $_POST)
         . '<label class="full">' . e(t('Description')) . ' <textarea name="description" dir="auto" maxlength="2000" rows="6" placeholder="' . e(t('For a doctor, write the specialty: heart, skin, child…')) . '">' . $v('description') . '</textarea></label>';
 }

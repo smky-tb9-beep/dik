@@ -2,8 +2,8 @@
 /** Insert or refresh an OSM row; never touches rows that an owner has claimed or that came from elsewhere. */
 function listing_upsert_osm(array $row): string
 {
-    $phone = $row['phone'] !== null ? mb_substr($row['phone'], 0, 30) : null;
-    $vals = [$row['name'], $row['category'], $phone, normalize_phone($phone), $row['address'], $row['lat'], $row['lng'], $row['hours']];
+    $phone = $row['phone'] !== null ? phone_tidy(mb_substr($row['phone'], 0, 30)) : null;
+    $vals = [$row['name'], $row['category'], $phone, normalize_phone($phone), $row['address'], $row['lat'], $row['lng'], hours_tidy($row['hours'])];
     $q = db()->prepare('SELECT id, source, owner_id FROM businesses WHERE osm_id = ?');
     $q->execute([$row['osm_id']]);
     $existing = $q->fetch();
@@ -147,15 +147,17 @@ function listing_clean(array $d, array $keys): array
                 if ($v === '' || mb_strlen($v) > 100) throw new InvalidArgumentException(t('Please enter the area.'));
                 break;
             case 'phone':
-                if (normalize_phone($v) === null || mb_strlen($v) > 30) throw new InvalidArgumentException(t('Please enter a valid phone number.'));
+                $v = phone_clean($v);
                 break;
             case 'lat':
             case 'lng':
                 $lim = $k === 'lat' ? 90 : 180;
                 $v = ($v === '' || !is_numeric($v) || abs((float)$v) > $lim) ? null : round((float)$v, 6);
                 break;
-            case 'address':
             case 'hours':
+                $v = hours_clean($v);
+                break;
+            case 'address':
                 $v = $v === '' ? null : mb_substr($v, 0, 255);
                 break;
             case 'description':

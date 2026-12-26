@@ -53,10 +53,10 @@ class ClaimsTest extends TestCase
     {
         $u = $this->makeUser();
         $b = $this->makeBusiness(['name' => 'Original', 'owner_id' => $u, 'phone' => '03001111111', 'phone_norm' => '03001111111']);
-        listing_owner_update($b, $u, ['name' => 'Hacked', 'hours' => '9am-9pm', 'phone' => '0300-2222222', 'status' => 'approved']);
+        listing_owner_update($b, $u, ['name' => 'Hacked', 'hours' => 'Mon-Sun 9am-9pm', 'phone' => '0300-2222222', 'status' => 'approved']);
         $row = db()->query("SELECT * FROM businesses WHERE id = $b")->fetch();
         $this->assertSame('Original', $row['name']);
-        $this->assertSame('9am-9pm', $row['hours']);
+        $this->assertSame('Mon-Sun 9am-9pm', $row['hours']);
         $this->assertSame('03002222222', $row['phone_norm']);
     }
 

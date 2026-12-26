@@ -8,8 +8,7 @@ function donor_save(int $userId, array $d): void
     if (!in_array($group, BLOOD_GROUPS, true)) throw new InvalidArgumentException(t('Please choose your blood group.'));
     $area = trim((string)($d['area'] ?? ''));
     if ($area === '' || mb_strlen($area) > 100) throw new InvalidArgumentException(t('Please enter the area.'));
-    $phone = trim((string)($d['phone'] ?? ''));
-    if (normalize_phone($phone) === null || mb_strlen($phone) > 30) throw new InvalidArgumentException(t('Please enter a valid phone number.'));
+    $phone = phone_clean((string)($d['phone'] ?? ''));
     $last = trim((string)($d['last_donated'] ?? ''));
     if ($last !== '') {
         $dt = DateTime::createFromFormat('!Y-m-d', $last);

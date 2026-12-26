@@ -23,10 +23,10 @@ class AdminManageTest extends TestCase
     public function test_update_partial_keys_only(): void
     {
         $id = $this->makeBusiness(['name' => 'Keep Me']);
-        listing_admin_update($id, ['hours' => '9-5']);
+        listing_admin_update($id, ['hours' => 'mon to sat 9:00am-5pm']);
         $r = $this->row($id);
         $this->assertSame('Keep Me', $r['name']);
-        $this->assertSame('9-5', $r['hours']);
+        $this->assertSame('Mon-Sat 9am-5pm', $r['hours']);
     }
 
     public function test_empty_phone_clears_it(): void
