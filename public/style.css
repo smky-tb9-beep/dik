@@ -95,9 +95,13 @@ form.stack label,.fields label{display:grid;gap:var(--s1);font-weight:600;font-s
 form.stack label.check{display:flex;align-items:center;gap:var(--s2);font-weight:500;color:var(--ink)}
 form.stack label.check input{width:1.25rem;height:1.25rem;accent-color:var(--brand)}
 fieldset{border:1px solid var(--line);border-radius:var(--r);padding:var(--s3) var(--s4);display:grid;gap:var(--s2)}
-fieldset.hours{border:0;padding:0;margin:0;min-width:0;grid-template-columns:repeat(auto-fit,minmax(120px,1fr))}
+fieldset.hours{border:0;padding:0;margin:0;min-width:0}
+.hours-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) 44px;gap:var(--s2);align-items:center}
+.hours-row[hidden]{display:none}
+.hours-row button{min-height:44px;padding:0}
+.hours p{margin:0}
 fieldset.hours legend{padding:0;margin-block-end:var(--s1)}
-fieldset.hours:has(option[value="24h"]:checked) [name=hours_close]{visibility:hidden}
+.hours-row:has(option[value="24h"]:checked) [name^=hours_close]{visibility:hidden}
 legend{font-weight:600;font-size:.875rem;color:var(--ink-2);padding-inline:var(--s1)}
 
 /* ---------- Page layout ---------- */
@@ -290,7 +294,7 @@ form.card{margin-block-end:var(--s4)}
 @media (max-width:980px){.edit-cols{grid-template-columns:minmax(0,1fr)}}
 .card summary::after{content:"";width:.5em;height:.5em;border:solid;border-width:0 2px 2px 0;transform:rotate(45deg);margin-inline-start:var(--s2)}
 .card details[open] summary::after,details.card[open] > summary::after{transform:rotate(-135deg)}
-@media (max-width:600px){.edit-bar h1{flex-basis:100%}.fields{grid-template-columns:minmax(0,1fr)}.admin-tabs{flex-wrap:nowrap;overflow-x:auto}.admin-tabs a{flex:none}}
+@media (max-width:600px){.hours-row{grid-template-columns:repeat(2,minmax(0,1fr)) 44px;padding-block-end:var(--s3);border-block-end:1px solid var(--line)}.hours-row select:nth-child(3){grid-row:2;grid-column:1}.hours-row select:nth-child(4){grid-row:2;grid-column:2}.hours-row button{grid-row:1;grid-column:3}.edit-bar h1{flex-basis:100%}.fields{grid-template-columns:minmax(0,1fr)}.admin-tabs{flex-wrap:nowrap;overflow-x:auto}.admin-tabs a{flex:none}}
 
 /* Tables */
 .admin-tabs{display:flex;flex-wrap:wrap;gap:var(--s1);margin-block-end:var(--s5);border-block-end:1px solid var(--line);padding-block-end:var(--s2)}
@@ -305,6 +309,10 @@ td.actions{display:table-cell;white-space:nowrap;text-align:end}
 td.actions .inline,td.actions .btn{margin-inline-end:var(--s1)}
 .quality{list-style:none;margin:0 0 var(--s5);padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:var(--s2)}
 .quality a{display:block;padding:var(--s3) var(--s4);border:1px solid var(--line);border-radius:var(--r-lg);background:var(--surface);color:var(--ink-2);text-decoration:none;font-size:.875rem}
+.quality.stats{margin-block-end:var(--s4)}
+.quality.stats li{padding:var(--s3) var(--s4);border:1px solid var(--line);border-radius:var(--r-lg);background:var(--bg);color:var(--ink-2);font-size:.875rem}
+.quality.stats small{color:var(--ink-3)}
+.biz-bar > div{flex:1 1 180px;min-width:0}.biz-bar h2{margin:0;overflow-wrap:anywhere}
 .quality a:hover{border-color:var(--brand-line)}
 .quality b{display:block;font-size:1.5rem;color:var(--ink)}
 .badge-verified{color:var(--brand);border-color:var(--brand-line);background:var(--brand-soft)}

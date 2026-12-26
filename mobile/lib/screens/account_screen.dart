@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../services/api_client.dart';
 import '../theme/dis_theme.dart';
 import '../widgets/business_card.dart';
+import '../widgets/hours_field.dart';
 
 class AccountScreen extends StatefulWidget {
   final DisApiClient api;
@@ -445,7 +446,7 @@ class _AccountScreenState extends State<AccountScreen> {
                 TextField(
                   controller: phoneCtrl,
                   keyboardType: TextInputType.phone,
-                  decoration: InputDecoration(labelText: ur ? 'فون نمبر' : 'Phone Number'),
+                  decoration: InputDecoration(labelText: ur ? 'فون نمبر' : 'Phone Number', hintText: '0300-1234567'),
                 ),
                 const SizedBox(height: 10),
                 TextField(
@@ -453,10 +454,7 @@ class _AccountScreenState extends State<AccountScreen> {
                   decoration: InputDecoration(labelText: ur ? 'پتہ (اختیاری)' : 'Address (optional)'),
                 ),
                 const SizedBox(height: 10),
-                TextField(
-                  controller: hoursCtrl,
-                  decoration: InputDecoration(labelText: ur ? 'اوقات (اختیاری)' : 'Hours (optional)'),
-                ),
+                HoursField(controller: hoursCtrl, isUr: ur),
                 const SizedBox(height: 10),
                 TextField(
                   controller: descCtrl,

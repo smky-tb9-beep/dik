@@ -330,13 +330,15 @@ function assistant_is_open_now(?string $hours, ?int $nowTs = null): ?bool
     $h = strtolower(trim((string)$hours));
     if ($h === '') return null;
     $ts = $nowTs ?? time();
-    if ($p = hours_parse($h)) {
-        [$from, $to, $open, $close] = $p;
-        $on = function (int $day) use ($from, $to): bool { return $from <= $to ? $day >= $from && $day <= $to : $day >= $from || $day <= $to; };
+    if ($parts = hours_parse($h)) {
         $now = (int)date('G', $ts) * 60 + (int)date('i', $ts);
         $today = (int)date('N', $ts) - 1;
-        if ($open < $close) return $on($today) && $now >= $open && $now <= $close;
-        return ($on($today) && $now >= $open) || ($on(($today + 6) % 7) && $now <= $close); // past midnight belongs to the day before
+        foreach ($parts as [$from, $to, $open, $close]) {
+            $on = function (int $day) use ($from, $to): bool { return $from <= $to ? $day >= $from && $day <= $to : $day >= $from || $day <= $to; };
+            if ($open < $close ? $on($today) && $now >= $open && $now <= $close
+                : ($on($today) && $now >= $open) || ($on(($today + 6) % 7) && $now <= $close)) return true; // past midnight belongs to the day before
+        }
+        return false;
     }
     if (preg_match('/\b24\s*\/\s*7\b|\b24\s*hours?\b|\bopen\s*24\b/i', $h)) return true;
     if (!preg_match('/(\d{1,2})(?::(\d{2}))?\s*(am|pm)?\s*(?:-|to|–|—)\s*(\d{1,2})(?::(\d{2}))?\s*(am|pm)?/i', $h, $m)) {

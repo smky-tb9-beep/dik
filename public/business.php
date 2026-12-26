@@ -39,7 +39,7 @@ layout_header($b['name'], 'narrow');
   <dl class="details">
     <dt><?= icon('phone') ?><?= e(t('Phone')) ?></dt><dd><?= $b['phone'] ? '<span dir="ltr">' . e($b['phone']) . '</span>' : '<span class="muted">' . e(t('Not added yet')) . '</span>' ?></dd>
     <dt><?= icon('map-pin') ?><?= e(t('Address')) ?></dt><dd><?= ($b['address'] || $b['area']) ? e(trim(($b['address'] ?? '') . ($b['address'] && $b['area'] ? ', ' : '') . ($b['area'] ?? ''))) : '<span class="muted">' . e(t('Not added yet')) . '</span>' ?></dd>
-    <dt><?= icon('clock') ?><?= e(t('Hours')) ?></dt><dd><?= $b['hours'] ? e($b['hours']) : '<span class="muted">' . e(t('Not added yet')) . '</span>' ?></dd>
+    <dt><?= icon('clock') ?><?= e(t('Hours')) ?></dt><dd><?= $b['hours'] ? implode('<br>', array_map('e', hours_lines($b['hours']))) . (($open = assistant_is_open_now($b['hours'])) === null ? '' : ' <span class="tag' . ($open ? ' on' : '') . '">' . e($open ? t('Open now') : t('Closed now')) . '</span>') : '<span class="muted">' . e(t('Not added yet')) . '</span>' ?></dd>
   </dl>
   <?php if ($b['description']): ?><p style="margin:var(--s5) 0 0"><?= nl2br(e($b['description'])) ?></p><?php endif; ?>
 </div>

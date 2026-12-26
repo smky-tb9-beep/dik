@@ -3,6 +3,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../config.dart';
 import '../services/api_client.dart';
 import '../theme/dis_theme.dart';
+import 'hours_field.dart';
 
 /// Launches phone dialer, WhatsApp, or Google Maps directions cleanly.
 class DisLauncher {
@@ -578,12 +579,13 @@ class BusinessCard extends StatelessWidget {
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setD) => AlertDialog(
           title: Text(isUr ? 'تصحیح تجویز کریں' : 'Suggest an Edit'),
+          scrollable: true,
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              TextField(controller: phoneCtrl, decoration: InputDecoration(labelText: isUr ? 'نیا فون نمبر' : 'New Phone')),
+              TextField(controller: phoneCtrl, keyboardType: TextInputType.phone, decoration: InputDecoration(labelText: isUr ? 'نیا فون نمبر' : 'New Phone', hintText: '0300-1234567')),
               const SizedBox(height: 8),
-              TextField(controller: hoursCtrl, decoration: InputDecoration(labelText: isUr ? 'اوقات' : 'Hours')),
+              HoursField(controller: hoursCtrl, isUr: isUr),
               const SizedBox(height: 8),
               TextField(controller: noteCtrl, decoration: InputDecoration(labelText: isUr ? 'نوٹ' : 'Note')),
               CheckboxListTile(
