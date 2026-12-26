@@ -1,0 +1,395 @@
+import 'package:flutter/material.dart';
+import 'package:geolocator/geolocator.dart';
+import 'package:image_picker/image_picker.dart';
+import '../theme/dis_theme.dart';
+import 'hours_field.dart';
+
+bool _dark(BuildContext c) => Theme.of(c).brightness == Brightness.dark;
+
+Color disAccent(BuildContext c) => _dark(c) ? DisColors.orb2 : DisColors.brand;
+
+ButtonStyle disPrimaryButton(BuildContext c) => FilledButton.styleFrom(
+      backgroundColor: disAccent(c),
+      foregroundColor: _dark(c) ? DisColors.slate900 : Colors.white,
+      minimumSize: const Size(0, 46),
+    );
+
+/// Keeps phones and dates in order inside an Urdu line.
+String ltr(Object? s) => '\u2066${s ?? ''}\u2069';
+
+String isoDate(DateTime d) =>
+    '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+
+/// What people use the app for. A tick gives no role; our approval does.
+Map<String, (IconData, String)> disUses(bool ur) => {
+      'business': (Icons.storefront_outlined, ur ? 'میرا اپنا کاروبار ہے' : 'I own a business'),
+      'donor': (Icons.water_drop_outlined, ur ? 'میں خون عطیہ کرنا چاہتا/چاہتی ہوں' : 'I want to donate blood'),
+      'hire': (Icons.work_outline_rounded, ur ? 'مجھے ملازم چاہیے' : 'I want to hire'),
+      'look': (Icons.search_rounded, ur ? 'صرف دیکھنا ہے' : 'Just looking'),
+    };
+
+class UsesPicker extends StatelessWidget {
+  final Set<String> selected;
+  final bool isUr;
+  final VoidCallback onChanged;
+  const UsesPicker({super.key, required this.selected, required this.isUr, required this.onChanged});
+
+  @override
+  Widget build(BuildContext context) => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            isUr ? 'آپ اپنا ڈیرہ کس لیے استعمال کریں گے؟' : 'What will you use Apna Dera for?',
+            style: const TextStyle(fontWeight: FontWeight.w700),
+          ),
+          for (final e in disUses(isUr).entries)
+            CheckboxListTile(
+              contentPadding: EdgeInsets.zero,
+              dense: true,
+              activeColor: disAccent(context),
+              secondary: Icon(e.value.$1, size: 20),
+              title: Text(e.value.$2, style: const TextStyle(fontSize: 14.5)),
+              value: selected.contains(e.key),
+              onChanged: (v) {
+                v == true ? selected.add(e.key) : selected.remove(e.key);
+                onChanged();
+              },
+            ),
+        ],
+      );
+}
+
+class ReasonBox extends StatelessWidget {
+  final String text;
+  const ReasonBox(this.text, {super.key});
+
+  @override
+  Widget build(BuildContext context) => Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: DisColors.danger.withValues(alpha: _dark(context) ? 0.16 : 0.07),
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Text(text, style: const TextStyle(height: 1.4)),
+      );
+}
+
+/// One titled part of a form.
+class FormPart extends StatelessWidget {
+  final String title;
+  final String? help;
+  final List<Widget> children;
+  const FormPart(this.title, {super.key, this.help, required this.children});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(title, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+            if (help != null)
+              Text(
+                help!,
+                style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant, height: 1.4),
+              ),
+            for (final c in children) Padding(padding: const EdgeInsets.only(top: 14), child: c),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A full page with one form and its send button always in view. Closes with true once [send] succeeds.
+class EntryForm extends StatefulWidget {
+  final String title;
+  final String sendLabel;
+  final String? reason;
+  final bool isUr;
+  final Map<String, String> initial;
+  final List<Widget> Function(EntryFormState f) parts;
+  final Future<void> Function(Map<String, String> values) send;
+
+  const EntryForm({
+    super.key,
+    required this.title,
+    required this.sendLabel,
+    this.reason,
+    required this.isUr,
+    this.initial = const {},
+    required this.parts,
+    required this.send,
+  });
+
+  @override
+  State<EntryForm> createState() => EntryFormState();
+}
+
+class EntryFormState extends State<EntryForm> {
+  final _form = GlobalKey<FormState>();
+  final Map<String, TextEditingController> _ctrl = {};
+  late final Map<String, String> _picked = Map.of(widget.initial);
+  bool _busy = false;
+  bool _locating = false;
+  String? _error;
+
+  bool get _ur => widget.isUr;
+
+  TextEditingController _controller(String key) =>
+      _ctrl.putIfAbsent(key, () => TextEditingController(text: widget.initial[key] ?? ''));
+
+  @override
+  void dispose() {
+    for (final c in _ctrl.values) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  Widget text(
+    String key,
+    String label, {
+    int min = 1,
+    required int max,
+    int lines = 1,
+    String? hint,
+    TextInputType? keyboard,
+  }) =>
+      TextFormField(
+        controller: _controller(key),
+        maxLength: max,
+        minLines: lines,
+        maxLines: lines == 1 ? 1 : lines + 4,
+        keyboardType: keyboard ?? (lines > 1 ? TextInputType.multiline : null),
+        textDirection: keyboard == TextInputType.phone ? TextDirection.ltr : null,
+        decoration: InputDecoration(labelText: label, hintText: hint, counterText: '', alignLabelWithHint: true),
+        validator: (v) {
+          final n = (v ?? '').trim().length;
+          if (n >= min) return null;
+          if (n == 0) return _ur ? 'یہ خانہ پُر کریں' : 'Please fill this in';
+          return _ur ? 'کم از کم $min حروف لکھیں' : 'Write at least $min letters';
+        },
+      );
+
+  Widget phone(String key) => text(
+        key,
+        _ur ? 'فون نمبر' : 'Phone number',
+        max: 20,
+        hint: '0300-1234567',
+        keyboard: TextInputType.phone,
+      );
+
+  Widget pick(String key, String label, Map<String, String> options) => DropdownButtonFormField<String>(
+        initialValue: options.containsKey(_picked[key]) ? _picked[key] : null,
+        isExpanded: true,
+        decoration: InputDecoration(labelText: label),
+        items: [for (final e in options.entries) DropdownMenuItem(value: e.key, child: Text(e.value))],
+        validator: (v) => v == null ? (_ur ? 'ایک منتخب کریں' : 'Please choose one') : null,
+        onChanged: (v) => setState(() => _picked[key] = v ?? ''),
+      );
+
+  Widget date(String key, String label, {required DateTime first, required DateTime last, bool optional = false}) {
+    final value = _picked[key] ?? '';
+    return InkWell(
+      borderRadius: BorderRadius.circular(14),
+      onTap: () async {
+        final now = DateTime.tryParse(value) ?? DateTime.now();
+        final d = await showDatePicker(
+          context: context,
+          firstDate: first,
+          lastDate: last,
+          initialDate: now.isBefore(first) ? first : (now.isAfter(last) ? last : now),
+        );
+        if (d != null && mounted) setState(() => _picked[key] = isoDate(d));
+      },
+      child: InputDecorator(
+        isEmpty: value.isEmpty,
+        decoration: InputDecoration(
+          labelText: label,
+          suffixIcon: optional && value.isNotEmpty
+              ? IconButton(
+                  tooltip: _ur ? 'تاریخ ہٹائیں' : 'Clear date',
+                  icon: const Icon(Icons.close, size: 18),
+                  onPressed: () => setState(() => _picked[key] = ''),
+                )
+              : const Icon(Icons.calendar_today_outlined, size: 18),
+        ),
+        child: value.isEmpty ? null : Text(ltr(value)),
+      ),
+    );
+  }
+
+  Widget toggle(String key, String label) => SwitchListTile(
+        contentPadding: EdgeInsets.zero,
+        title: Text(label),
+        activeThumbColor: disAccent(context),
+        value: _picked[key] == '1',
+        onChanged: (v) => setState(() => _picked[key] = v ? '1' : '0'),
+      );
+
+  Widget hours() => HoursField(controller: _controller('hours'), isUr: _ur);
+
+  Widget uses() {
+    final set = (_picked['uses'] ?? '').split(',').where((s) => s.isNotEmpty).toSet();
+    return UsesPicker(selected: set, isUr: _ur, onChanged: () => setState(() => _picked['uses'] = set.join(',')));
+  }
+
+  Widget photo() {
+    Future<void> take(ImageSource source) async {
+      final x = await ImagePicker().pickImage(source: source, maxWidth: 1600, imageQuality: 80);
+      if (x != null && mounted) setState(() => _picked['photo'] = x.path);
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: OutlinedButton.icon(
+                onPressed: () => take(ImageSource.camera),
+                icon: const Icon(Icons.camera_alt_outlined, size: 18),
+                label: Text(_ur ? 'کیمرہ' : 'Camera'),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: OutlinedButton.icon(
+                onPressed: () => take(ImageSource.gallery),
+                icon: const Icon(Icons.photo_library_outlined, size: 18),
+                label: Text(_ur ? 'گیلری' : 'Gallery'),
+              ),
+            ),
+          ],
+        ),
+        if ((_picked['photo'] ?? '').isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: _done(_ur ? 'تصویر شامل ہو گئی' : 'Photo added'),
+          ),
+      ],
+    );
+  }
+
+  Widget _done(String text) => Row(
+        children: [
+          Icon(Icons.check_circle_rounded, size: 18, color: disAccent(context)),
+          const SizedBox(width: 6),
+          Text(text, style: TextStyle(color: disAccent(context), fontWeight: FontWeight.w600)),
+        ],
+      );
+
+  /// Saves the shop's place on the map from where the person stands.
+  Widget location() => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          OutlinedButton.icon(
+            onPressed: _locating ? null : _locate,
+            icon: const Icon(Icons.my_location_rounded, size: 18),
+            label: Text(_ur ? 'نقشے پر جگہ شامل کریں (اختیاری)' : 'Add its place on the map (optional)'),
+          ),
+          if ((_picked['lat'] ?? '').isNotEmpty) _done(_ur ? 'جگہ شامل ہو گئی' : 'Place added'),
+        ],
+      );
+
+  Future<void> _locate() async {
+    setState(() => _locating = true);
+    try {
+      var perm = await Geolocator.checkPermission();
+      if (perm == LocationPermission.denied) perm = await Geolocator.requestPermission();
+      if (perm == LocationPermission.denied || perm == LocationPermission.deniedForever) {
+        throw const PermissionDeniedException('');
+      }
+      final p = await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(accuracy: LocationAccuracy.high, timeLimit: Duration(seconds: 15)),
+      );
+      _picked['lat'] = p.latitude.toStringAsFixed(6);
+      _picked['lng'] = p.longitude.toStringAsFixed(6);
+      _error = null;
+    } catch (_) {
+      _error = _ur ? 'مقام نہیں مل سکا۔ فون کی لوکیشن آن کر کے دوبارہ کوشش کریں۔' : 'Could not get your location. Turn on location and try again.';
+    }
+    if (mounted) setState(() => _locating = false);
+  }
+
+  Future<void> _send() async {
+    FocusScope.of(context).unfocus();
+    if (!_form.currentState!.validate()) {
+      setState(() => _error = _ur ? 'سرخ نشان والے خانے درست کریں۔' : 'Please correct the fields marked in red.');
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await widget.send({..._picked, for (final e in _ctrl.entries) e.key: e.value.text.trim()});
+      if (mounted) Navigator.pop(context, true);
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _error = e.toString();
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(title: Text(widget.title, style: const TextStyle(fontWeight: FontWeight.w800))),
+        body: Column(
+          children: [
+            Expanded(
+              child: Form(
+                key: _form,
+                // Not a lazy list: every field must exist to be checked before sending.
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (widget.reason != null) ReasonBox('${_ur ? 'وجہ' : 'Reason'}: ${widget.reason}'),
+                      for (final p in widget.parts(this)) Padding(padding: const EdgeInsets.only(top: 12), child: p),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            Material(
+              color: Theme.of(context).colorScheme.surface,
+              child: SafeArea(
+                top: false,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (_error != null)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 8),
+                          child: Semantics(
+                            liveRegion: true,
+                            child: Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error, fontWeight: FontWeight.w600)),
+                          ),
+                        ),
+                      FilledButton(
+                        style: disPrimaryButton(context),
+                        onPressed: _busy ? null : _send,
+                        child: Text(_busy ? '…' : widget.sendLabel),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+}

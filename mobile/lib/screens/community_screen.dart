@@ -4,6 +4,7 @@ import '../services/api_client.dart';
 import '../services/offline_cache.dart';
 import '../theme/dis_theme.dart';
 import '../widgets/business_card.dart';
+import '../widgets/entry_form.dart';
 
 class CommunityScreen extends StatefulWidget {
   final DisApiClient api;
@@ -11,12 +12,16 @@ class CommunityScreen extends StatefulWidget {
   final int initialSubTab;
   final VoidCallback? onOpenAccount;
 
+  /// Opens a form on My account: 'donor', 'jobs' or 'notices'.
+  final void Function(String form)? onPost;
+
   const CommunityScreen({
     super.key,
     required this.api,
     required this.isUr,
     this.initialSubTab = 0,
     this.onOpenAccount,
+    this.onPost,
   });
 
   @override
@@ -147,16 +152,17 @@ class _CommunityScreenState extends State<CommunityScreen> {
                     api: widget.api,
                     isUr: ur,
                     onOpenAccount: widget.onOpenAccount,
+                    onPost: () => widget.onPost?.call('donor'),
                   ),
                   _JobsTab(
                     api: widget.api,
                     isUr: ur,
-                    onOpenAccount: widget.onOpenAccount,
+                    onPost: () => widget.onPost?.call('jobs'),
                   ),
                   _NoticesTab(
                     api: widget.api,
                     isUr: ur,
-                    onOpenAccount: widget.onOpenAccount,
+                    onPost: () => widget.onPost?.call('notices'),
                   ),
                 ],
               ),
@@ -167,6 +173,36 @@ class _CommunityScreenState extends State<CommunityScreen> {
     );
   }
 }
+
+/// The one way from a public list to its form.
+Widget _postButton(BuildContext context, String label, VoidCallback onTap) => Align(
+      alignment: AlignmentDirectional.centerEnd,
+      child: FilledButton.icon(
+        style: disPrimaryButton(context),
+        onPressed: onTap,
+        icon: const Icon(Icons.add_rounded, size: 18),
+        label: Text(label),
+      ),
+    );
+
+/// List with the post button as its first row.
+Widget _postList({required Future<void> Function() onRefresh, required Widget button, required int count, required Widget Function(int i) item}) =>
+    RefreshIndicator(
+      onRefresh: onRefresh,
+      child: ListView.separated(
+        padding: const EdgeInsets.fromLTRB(16, 2, 16, 24),
+        itemCount: count + 1,
+        separatorBuilder: (_, __) => const SizedBox(height: 10),
+        itemBuilder: (_, i) => i == 0 ? button : item(i - 1),
+      ),
+    );
+
+Widget _tile(IconData icon, Color color) => Container(
+      width: 44,
+      height: 44,
+      decoration: BoxDecoration(color: color.withValues(alpha: 0.13), borderRadius: BorderRadius.circular(12)),
+      child: Icon(icon, size: 22, color: color),
+    );
 
 Widget _emptyState(
   BuildContext context, {
@@ -381,7 +417,8 @@ class _DonorsTab extends StatefulWidget {
   final DisApiClient api;
   final bool isUr;
   final VoidCallback? onOpenAccount;
-  const _DonorsTab({required this.api, required this.isUr, this.onOpenAccount});
+  final VoidCallback onPost;
+  const _DonorsTab({required this.api, required this.isUr, this.onOpenAccount, required this.onPost});
 
   @override
   State<_DonorsTab> createState() => _DonorsTabState();
@@ -464,16 +501,14 @@ class _DonorsTabState extends State<_DonorsTab> {
                       subtitle: ur
                           ? 'اگر آپ خون عطیہ کرنا چاہتے ہیں تو اپنے اکاؤنٹ سے رجسٹر کریں۔'
                           : 'Help save lives in D.I. Khan by registering as a volunteer blood donor.',
-                      actionLabel: ur ? 'عطیہ دہندہ بنیں' : 'Register as Donor',
-                      onAction: widget.onOpenAccount,
+                      actionLabel: ur ? 'عطیہ دہندہ بنیں' : 'Become a donor',
+                      onAction: widget.onPost,
                     )
-                  : RefreshIndicator(
+                  : _postList(
                       onRefresh: _load,
-                      child: ListView.separated(
-                        padding: const EdgeInsets.fromLTRB(16, 2, 16, 24),
-                        itemCount: _items.length,
-                        separatorBuilder: (_, __) => const SizedBox(height: 10),
-                        itemBuilder: (_, i) {
+                      button: _postButton(context, ur ? 'عطیہ دہندہ بنیں' : 'Become a donor', widget.onPost),
+                      count: _items.length,
+                      item: (i) {
                           final d = _items[i];
                           final phone = d['phone']?.toString() ?? '';
                           return Card(
@@ -549,7 +584,6 @@ class _DonorsTabState extends State<_DonorsTab> {
                             ),
                           );
                         },
-                      ),
                     ),
         ),
       ],
@@ -604,8 +638,8 @@ class _DonorsTabState extends State<_DonorsTab> {
 class _JobsTab extends StatefulWidget {
   final DisApiClient api;
   final bool isUr;
-  final VoidCallback? onOpenAccount;
-  const _JobsTab({required this.api, required this.isUr, this.onOpenAccount});
+  final VoidCallback onPost;
+  const _JobsTab({required this.api, required this.isUr, required this.onPost});
 
   @override
   State<_JobsTab> createState() => _JobsTabState();
@@ -659,24 +693,27 @@ class _JobsTabState extends State<_JobsTab> {
         subtitle: ur
             ? 'اگر آپ کو عملے کی ضرورت ہے تو اپنے اکاؤنٹ سے مفت ملازمت پوسٹ کریں۔'
             : 'Hiring in D.I. Khan? Post a local job opening for free from your account.',
-        actionLabel: ur ? 'ملازمت پوسٹ کریں' : 'Post a Job',
-        onAction: widget.onOpenAccount,
+        actionLabel: ur ? 'ملازمت کا اشتہار دیں' : 'Post a job',
+        onAction: widget.onPost,
       );
     }
-    return RefreshIndicator(
+    return _postList(
       onRefresh: _load,
-      child: ListView.separated(
-        padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
-        itemCount: _items.length,
-        separatorBuilder: (_, __) => const SizedBox(height: 10),
-        itemBuilder: (_, i) {
+      button: _postButton(context, ur ? 'ملازمت کا اشتہار دیں' : 'Post a job', widget.onPost),
+      count: _items.length,
+      item: (i) {
           final j = _items[i];
           final contact = j['contact']?.toString() ?? '';
           final hasDigits = RegExp(r'\d{7,}').hasMatch(contact);
           return Card(
             child: Padding(
               padding: const EdgeInsets.all(15),
-              child: Column(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _tile(Icons.work_outline_rounded, DisColors.blue),
+                  const SizedBox(width: 12),
+                  Expanded(child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   if (j['sponsored'] == true) ...[
@@ -691,23 +728,20 @@ class _JobsTabState extends State<_JobsTab> {
                   Text(
                     '${j['employer'] ?? ''} • ${j['area'] ?? ''}',
                     style: theme.textTheme.bodySmall?.copyWith(
-                      color: DisColors.blue,
-                      fontWeight: FontWeight.w700,
+                      color: theme.colorScheme.onSurfaceVariant,
                     ),
                   ),
                   const SizedBox(height: 8),
                   Text(
                     j['description']?.toString() ?? '',
-                    maxLines: 3,
-                    overflow: TextOverflow.ellipsis,
                   ),
                   const SizedBox(height: 12),
                   Row(
                     children: [
                       Expanded(
                         child: Text(
-                          contact,
-                          style: theme.textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w600),
+                          '$contact\n${ur ? "آخری تاریخ" : "Open until"} ${ltr(j['expires_at'])}',
+                          style: theme.textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w600, height: 1.5),
                         ),
                       ),
                       if (hasDigits)
@@ -720,11 +754,12 @@ class _JobsTabState extends State<_JobsTab> {
                     ],
                   ),
                 ],
+              )),
+                ],
               ),
             ),
           );
         },
-      ),
     );
   }
 }
@@ -732,8 +767,8 @@ class _JobsTabState extends State<_JobsTab> {
 class _NoticesTab extends StatefulWidget {
   final DisApiClient api;
   final bool isUr;
-  final VoidCallback? onOpenAccount;
-  const _NoticesTab({required this.api, required this.isUr, this.onOpenAccount});
+  final VoidCallback onPost;
+  const _NoticesTab({required this.api, required this.isUr, required this.onPost});
 
   @override
   State<_NoticesTab> createState() => _NoticesTabState();
@@ -787,22 +822,25 @@ class _NoticesTabState extends State<_NoticesTab> {
         subtitle: ur
             ? 'شہر کے اہم اعلانات، اجتماعات یا عوامی پیغامات یہاں شائع ہوتے ہیں۔'
             : 'Share a community announcement, event, or public notice for D.I. Khan.',
-        actionLabel: ur ? 'اعلان پوسٹ کریں' : 'Post a Notice',
-        onAction: widget.onOpenAccount,
+        actionLabel: ur ? 'اعلان کریں' : 'Post a notice',
+        onAction: widget.onPost,
       );
     }
-    return RefreshIndicator(
+    return _postList(
       onRefresh: _load,
-      child: ListView.separated(
-        padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
-        itemCount: _items.length,
-        separatorBuilder: (_, __) => const SizedBox(height: 10),
-        itemBuilder: (_, i) {
+      button: _postButton(context, ur ? 'اعلان کریں' : 'Post a notice', widget.onPost),
+      count: _items.length,
+      item: (i) {
           final n = _items[i];
           return Card(
             child: Padding(
               padding: const EdgeInsets.all(15),
-              child: Column(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _tile(Icons.campaign_outlined, DisColors.amber),
+                  const SizedBox(width: 12),
+                  Expanded(child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   if (n['sponsored'] == true) ...[
@@ -820,18 +858,19 @@ class _NoticesTabState extends State<_NoticesTab> {
                     [
                       if (n['poster'] != null) n['poster'].toString(),
                       if (n['expires_at'] != null)
-                        '${ur ? "آخری تاریخ" : "Until"} ${n['expires_at']}',
+                        '${ur ? "آخری تاریخ" : "Until"} ${ltr(n['expires_at'])}',
                     ].join(' • '),
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: theme.colorScheme.onSurfaceVariant,
                     ),
                   ),
                 ],
+              )),
+                ],
               ),
             ),
           );
         },
-      ),
     );
   }
 }

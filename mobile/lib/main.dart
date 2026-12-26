@@ -221,7 +221,7 @@ class _DisShellState extends State<DisShell> {
     });
   }
 
-  void _openAccount() {
+  void _openAccount([String? open]) {
     HapticFeedback.lightImpact();
     Navigator.of(context).push(
       DisPageRoute<void>(
@@ -229,6 +229,7 @@ class _DisShellState extends State<DisShell> {
           api: widget.api,
           categories: _categories,
           isUr: widget.isUr,
+          open: open,
           onAuthChanged: () {
             if (mounted) setState(() {});
           },
@@ -355,6 +356,7 @@ class _DisShellState extends State<DisShell> {
                 isUr: ur,
                 initialSubTab: _communitySubTab,
                 onOpenAccount: _openAccount,
+                onPost: _openAccount,
               ),
             ),
           if (_visitedTabs.contains(4))

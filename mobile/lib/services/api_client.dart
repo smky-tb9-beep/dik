@@ -65,8 +65,10 @@ class DisApiClient {
     return _decode(res);
   }
 
-  Future<dynamic> delete(String path, {Map<String, dynamic>? body}) async {
-    final req = http.Request('DELETE', _uri(path));
+  Future<dynamic> delete(String path, {Map<String, dynamic>? body}) => _write('DELETE', path, body);
+
+  Future<dynamic> _write(String method, String path, Map<String, dynamic>? body) async {
+    final req = http.Request(method, _uri(path));
     req.headers.addAll(_headers(jsonBody: body != null));
     if (body != null) req.body = jsonEncode(body);
     final streamed = await _client.send(req).timeout(const Duration(seconds: 12));
@@ -172,6 +174,8 @@ class DisApiClient {
     required String email,
     required String password,
     required String area,
+    required String phone,
+    required Set<String> uses,
   }) async {
     final data = await post('/auth.php', {
       'action': 'register',
@@ -179,12 +183,20 @@ class DisApiClient {
       'email': email,
       'password': password,
       'area': area,
+      'phone': phone,
+      'uses': uses.toList(),
       'device_name': 'Apna Dera app',
     });
     final m = Map<String, dynamic>.from(data as Map);
     bearerToken = m['token']?.toString();
     return m;
   }
+
+  Future<void> updateProfile(Map<String, String> v) => post('/auth.php', {
+        'action': 'update',
+        ...v,
+        'uses': (v['uses'] ?? '').split(','),
+      });
 
   Future<void> logout() async {
     try {
@@ -210,35 +222,25 @@ class DisApiClient {
 
   // ---- Submissions, Claims, Suggestions, Community Writes ----
 
-  Future<Map<String, dynamic>> submitBusiness({
-    required String name,
-    required String category,
-    required String area,
-    required String phone,
-    required String proofImagePath,
-    String? address,
-    String? hours,
-    String? description,
-  }) async {
+  /// Sends a new business, or with [id] corrects one that is waiting or not accepted.
+  Future<void> sendBusiness(Map<String, String> fields, {int? id, String? photoPath}) async {
     final req = http.MultipartRequest(
       'POST',
-      _uri('/listings.php', {'action': 'create'}),
+      _uri('/listings.php', {'action': id == null ? 'create' : 'resend'}),
     );
     req.headers.addAll(_headers());
-    req.fields['name'] = name;
-    req.fields['category'] = category;
-    req.fields['area'] = area;
-    req.fields['phone'] = phone;
-    if (address != null && address.isNotEmpty) req.fields['address'] = address;
-    if (hours != null && hours.isNotEmpty) req.fields['hours'] = hours;
-    if (description != null && description.isNotEmpty) {
-      req.fields['description'] = description;
+    req.fields.addAll(fields);
+    if (id != null) req.fields['id'] = '$id';
+    if (photoPath != null && photoPath.isNotEmpty) {
+      req.files.add(await http.MultipartFile.fromPath('proof', photoPath));
     }
-    req.files.add(await http.MultipartFile.fromPath('proof', proofImagePath));
-    final streamed = await req.send().timeout(const Duration(seconds: 25));
-    final res = await http.Response.fromStream(streamed);
-    return Map<String, dynamic>.from(_decode(res) as Map);
+    final streamed = await _client.send(req).timeout(const Duration(seconds: 25));
+    _decode(await http.Response.fromStream(streamed));
   }
+
+  /// Contact details of a live business, saved at once.
+  Future<void> updateBusiness(int id, Map<String, String> fields) =>
+      post('/listings.php', {'action': 'update', 'id': id, ...fields});
 
   Future<void> suggestEdit({
     required int businessId,
@@ -289,35 +291,12 @@ class DisApiClient {
     await delete('/donors.php');
   }
 
-  Future<void> createJob({
-    required String title,
-    required String employer,
-    required String area,
-    required String description,
-    required String contact,
-    required String expiresAt,
-  }) async {
-    await post('/jobs.php', {
-      'title': title,
-      'employer': employer,
-      'area': area,
-      'description': description,
-      'contact': contact,
-      'expires_at': expiresAt,
-    });
-  }
+  /// [page] is 'jobs' or 'notices'. With [id] it corrects one that is waiting or not accepted.
+  Future<void> sendPost(String page, Map<String, String> fields, {int? id}) => id == null
+      ? post('/$page.php', fields)
+      : _write('PUT', '/$page.php', {'id': id, ...fields});
 
-  Future<void> createNotice({
-    required String title,
-    required String body,
-    required String expiresAt,
-  }) async {
-    await post('/notices.php', {
-      'title': title,
-      'body': body,
-      'expires_at': expiresAt,
-    });
-  }
+  Future<void> removePost(String page, int id) => delete('/$page.php', body: {'id': id});
 
   // ---- Ask DIS & Voice ----
 

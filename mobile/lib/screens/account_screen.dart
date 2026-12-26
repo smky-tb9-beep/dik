@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:image_picker/image_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../services/api_client.dart';
 import '../theme/dis_theme.dart';
 import '../widgets/business_card.dart';
-import '../widgets/hours_field.dart';
+import '../widgets/entry_form.dart';
 
 class AccountScreen extends StatefulWidget {
   final DisApiClient api;
@@ -12,12 +11,16 @@ class AccountScreen extends StatefulWidget {
   final bool isUr;
   final VoidCallback onAuthChanged;
 
+  /// Form to open first: 'business', 'donor', 'jobs' or 'notices'. A guest logs in before it.
+  final String? open;
+
   const AccountScreen({
     super.key,
     required this.api,
     required this.categories,
     required this.isUr,
     required this.onAuthChanged,
+    this.open,
   });
 
   @override
@@ -28,11 +31,15 @@ class _AccountScreenState extends State<AccountScreen> {
   bool _isRegister = false;
   bool _loading = false;
   Map<String, dynamic>? _profile;
+  late String? _open = widget.open;
+  final Set<String> _uses = {};
+  String? _error;
 
   final _nameCtrl = TextEditingController();
   final _emailCtrl = TextEditingController();
   final _passCtrl = TextEditingController();
   final _areaCtrl = TextEditingController();
+  final _phoneCtrl = TextEditingController();
 
   @override
   void initState() {
@@ -46,6 +53,7 @@ class _AccountScreenState extends State<AccountScreen> {
     _emailCtrl.dispose();
     _passCtrl.dispose();
     _areaCtrl.dispose();
+    _phoneCtrl.dispose();
     super.dispose();
   }
 
@@ -68,6 +76,9 @@ class _AccountScreenState extends State<AccountScreen> {
         _profile = data;
         _loading = false;
       });
+      final open = _open;
+      _open = null;
+      if (open != null) _openForm(open);
     } catch (e) {
       if (e is ApiException && e.statusCode == 401) {
         widget.api.bearerToken = null;
@@ -82,7 +93,10 @@ class _AccountScreenState extends State<AccountScreen> {
   }
 
   Future<void> _submitAuth() async {
-    setState(() => _loading = true);
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
     try {
       if (_isRegister) {
         await widget.api.register(
@@ -90,7 +104,12 @@ class _AccountScreenState extends State<AccountScreen> {
           email: _emailCtrl.text.trim(),
           password: _passCtrl.text,
           area: _areaCtrl.text.trim(),
+          phone: _phoneCtrl.text.trim(),
+          uses: _uses,
         );
+        // One tick leads straight to its form, as on the website.
+        final picked = _uses.length == 1 ? _uses.first : null;
+        _open ??= const {'business': 'business', 'donor': 'donor', 'hire': 'jobs'}[picked];
       } else {
         await widget.api.login(_emailCtrl.text.trim(), _passCtrl.text);
       }
@@ -98,8 +117,10 @@ class _AccountScreenState extends State<AccountScreen> {
       await _loadProfile();
     } catch (e) {
       if (!mounted) return;
-      setState(() => _loading = false);
-      _snack(e.toString());
+      setState(() {
+        _loading = false;
+        _error = e.toString();
+      });
     }
   }
 
@@ -164,9 +185,24 @@ class _AccountScreenState extends State<AccountScreen> {
       ),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
-          : widget.api.isLoggedIn && _profile != null
-              ? _buildDashboard(context, ur)
-              : _buildAuthForm(context, ur),
+          : !widget.api.isLoggedIn
+              ? _buildAuthForm(context, ur)
+              : _profile != null
+                  ? _buildDashboard(context, ur)
+                  : Center(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(ur ? 'آپ کا اکاؤنٹ نہیں کھل سکا۔' : 'Could not load your account.'),
+                          const SizedBox(height: 12),
+                          FilledButton(
+                            style: disPrimaryButton(context),
+                            onPressed: _loadProfile,
+                            child: Text(ur ? 'دوبارہ کوشش کریں' : 'Try again'),
+                          ),
+                        ],
+                      ),
+                    ),
     );
   }
 
@@ -207,6 +243,17 @@ class _AccountScreenState extends State<AccountScreen> {
             ),
           ),
           const SizedBox(height: 12),
+          TextField(
+            controller: _phoneCtrl,
+            keyboardType: TextInputType.phone,
+            textDirection: TextDirection.ltr,
+            decoration: InputDecoration(
+              labelText: ur ? 'فون نمبر' : 'Phone number',
+              hintText: '0300-1234567',
+              helperText: ur ? 'یہ نمبر صرف ہماری ٹیم دیکھتی ہے۔' : 'Only our team sees this number.',
+            ),
+          ),
+          const SizedBox(height: 12),
         ],
         TextField(
           controller: _emailCtrl,
@@ -221,14 +268,19 @@ class _AccountScreenState extends State<AccountScreen> {
             labelText: ur ? 'پاس ورڈ (کم از کم 8 حروف)' : 'Password (min 8 chars)',
           ),
         ),
+        if (_isRegister) ...[
+          const SizedBox(height: 16),
+          UsesPicker(selected: _uses, isUr: ur, onChanged: () => setState(() {})),
+        ],
         const SizedBox(height: 20),
+        if (_error != null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: Semantics(liveRegion: true, child: ReasonBox(_error!)),
+          ),
         FilledButton(
           onPressed: _submitAuth,
-          style: FilledButton.styleFrom(
-            minimumSize: const Size.fromHeight(48),
-            backgroundColor: DisColors.slate900,
-            foregroundColor: Colors.white,
-          ),
+          style: disPrimaryButton(context),
           child: Text(
             _isRegister
                 ? (ur ? 'اکاؤنٹ بنائیں' : 'Create Account')
@@ -237,7 +289,10 @@ class _AccountScreenState extends State<AccountScreen> {
         ),
         const SizedBox(height: 12),
         TextButton(
-          onPressed: () => setState(() => _isRegister = !_isRegister),
+          onPressed: () => setState(() {
+            _isRegister = !_isRegister;
+            _error = null;
+          }),
           child: Text(
             _isRegister
                 ? (ur ? 'پہلے سے اکاؤنٹ ہے؟ لاگ ان کریں' : 'Already have an account? Sign in')
@@ -252,115 +307,257 @@ class _AccountScreenState extends State<AccountScreen> {
     );
   }
 
+  List<Map<String, dynamic>> _list(String key) =>
+      (_profile![key] as List? ?? []).map((e) => Map<String, dynamic>.from(e as Map)).toList();
+
+  Map<String, dynamic> get _user => Map<String, dynamic>.from(_profile!['user'] as Map);
+
+  Map<String, dynamic>? get _donor =>
+      _profile!['donor'] is Map ? Map<String, dynamic>.from(_profile!['donor'] as Map) : null;
+
   Widget _buildDashboard(BuildContext context, bool ur) {
     final theme = Theme.of(context);
-    final user = Map<String, dynamic>.from(_profile!['user'] as Map);
-    final donor = _profile!['donor'] is Map
-        ? Map<String, dynamic>.from(_profile!['donor'] as Map)
-        : null;
-    final listings = (_profile!['listings'] as List? ?? [])
-        .map((e) => Map<String, dynamic>.from(e as Map))
-        .toList();
+    final muted = theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant, height: 1.45);
+    final user = _user;
+    final donor = _donor;
+    final listings = _list('listings');
+    final claims = _list('claims');
+    final posts = [
+      for (final p in _list('jobs')) {...p, 'page': 'jobs'},
+      for (final p in _list('notices')) {...p, 'page': 'notices'},
+    ]..sort((a, b) => '${b['created_at']}'.compareTo('${a['created_at']}'));
+    final approved = listings.where((b) => b['status'] == 'approved').length;
+    final waiting = [...listings, ...claims].any((b) => b['status'] == 'pending');
+    final fix = ur ? 'درست کر کے دوبارہ بھیجیں' : 'Fix and resend';
+    final edit = ur ? 'ترمیم' : 'Edit';
+    final noPhone = '${user['phone'] ?? ''}'.isEmpty;
+
+    Widget label(String text, [List<Widget> actions = const []]) => Padding(
+          padding: const EdgeInsets.only(top: 22, bottom: 6),
+          child: Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Text(text, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+              Wrap(children: actions),
+            ],
+          ),
+        );
+    Widget link(String text, VoidCallback onTap, {Color? color}) => TextButton(
+          style: TextButton.styleFrom(
+            foregroundColor: color ?? disAccent(context),
+            minimumSize: const Size(0, 48),
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+          ),
+          onPressed: onTap,
+          child: Text(text, style: const TextStyle(fontWeight: FontWeight.w700)),
+        );
+    Widget entry({
+      required IconData icon,
+      required Color color,
+      required String title,
+      String? sub,
+      Widget? status,
+      String? reason,
+      List<Widget> actions = const [],
+    }) =>
+        Padding(
+          padding: const EdgeInsets.fromLTRB(14, 14, 14, 10),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(color: color.withValues(alpha: 0.13), borderRadius: BorderRadius.circular(11)),
+                child: Icon(icon, size: 21, color: color),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(title, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15.5)),
+                    if (sub != null) Text(sub, style: muted),
+                    if (status != null) Padding(padding: const EdgeInsets.only(top: 5), child: status),
+                    if (reason != null)
+                      Padding(padding: const EdgeInsets.only(top: 8), child: ReasonBox('${ur ? 'وجہ' : 'Reason'}: $reason')),
+                    if (actions.isNotEmpty) Transform.translate(offset: Offset(ur ? 12 : -12, 0), child: Wrap(children: actions)),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        );
+    Widget sheet(List<Widget> rows) => Card(
+          child: Column(
+            children: [
+              for (final (i, r) in rows.indexed) ...[if (i > 0) const Divider(height: 1), r],
+            ],
+          ),
+        );
+    String? reasonOf(Map<String, dynamic> m) => m['status'] == 'rejected' ? m['reject_reason']?.toString() : null;
 
     return RefreshIndicator(
       onRefresh: _loadProfile,
       child: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
         children: [
-          Card(
-            child: ListTile(
-              leading: CircleAvatar(
-                backgroundColor: DisColors.slate900,
-                foregroundColor: Colors.white,
+          Row(
+            children: [
+              CircleAvatar(
+                radius: 28,
+                backgroundColor: disAccent(context),
+                foregroundColor: theme.brightness == Brightness.dark ? DisColors.slate900 : Colors.white,
                 child: Text(
-                  (user['name']?.toString() ?? 'U').substring(0, 1).toUpperCase(),
-                  style: const TextStyle(fontWeight: FontWeight.w800),
+                  '${user['name']}'.characters.take(1).toString().toUpperCase(),
+                  style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 20),
                 ),
               ),
-              title: Text(
-                user['name']?.toString() ?? '',
-                style: const TextStyle(fontWeight: FontWeight.w800),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('${user['name']}', style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+                    Text([user['area'], if (!noPhone) ltr(user['phone'])].join(' · '), style: muted),
+                  ],
+                ),
               ),
-              subtitle: Text('${user['email']} • ${user['area']}'),
-            ),
+              link(edit, () => _openForm('details')),
+            ],
           ),
-          const SizedBox(height: 16),
-          Text(
-            ur ? 'شامل کریں' : 'Contribute',
-            style: theme.textTheme.titleMedium?.copyWith(
-              fontWeight: FontWeight.w800,
+          if (noPhone)
+            Padding(
+              padding: const EdgeInsets.only(top: 14),
+              child: Card(
+                child: ListTile(
+                  leading: Icon(Icons.phone_outlined, color: disAccent(context)),
+                  title: Text(ur ? 'فون نمبر شامل کریں' : 'Add phone number', style: const TextStyle(fontWeight: FontWeight.w700)),
+                  subtitle: Text(ur
+                      ? 'یہ صرف ہماری ٹیم دیکھتی ہے، تاکہ آپ کی بھیجی ہوئی چیز کی جانچ ہو سکے۔'
+                      : 'Only our team sees it, to check what you send.'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => _openForm('details'),
+                ),
+              ),
             ),
-          ),
-          const SizedBox(height: 8),
-          Card(
-            child: Column(
-              children: [
-                ListTile(
-                  leading: const Icon(Icons.add_business_rounded, color: DisColors.brand),
-                  title: Text(ur ? 'نیا کاروبار شامل کریں' : 'Submit a Business'),
-                  subtitle: Text(ur ? 'تصویری ثبوت کے ساتھ' : 'With camera or gallery proof photo'),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => _openSubmitBusiness(ur),
+          label(ur ? 'میرے کاروبار' : 'My businesses', [
+            link(ur ? 'کاروبار شامل کریں' : 'Add business', () => _openForm('business')),
+          ]),
+          if (listings.isEmpty && claims.isEmpty)
+            sheet([
+              Padding(
+                padding: const EdgeInsets.all(18),
+                child: Text(ur ? 'ابھی آپ کا کوئی کاروبار نہیں۔' : 'You have no businesses yet.', style: muted),
+              ),
+            ])
+          else if (listings.isNotEmpty)
+            sheet([
+              for (final b in listings)
+                entry(
+                  icon: disCategoryIcon(_categoryIcon(b['category'])),
+                  color: disCategoryStyle(_categoryIcon(b['category'])).fg,
+                  title: '${b['name']}',
+                  sub: [b['category_label'], if ('${b['area'] ?? ''}'.isNotEmpty) b['area']].join(' · '),
+                  status: StatusDot.of(b, ur),
+                  reason: reasonOf(b),
+                  actions: [
+                    link(b['status'] == 'rejected' ? fix : edit, () => _openForm('business', b)),
+                    if (b['status'] == 'approved') link(ur ? 'ملازمت کا اشتہار دیں' : 'Post a job', () => _openForm('jobs')),
+                  ],
                 ),
-                const Divider(height: 1),
-                ListTile(
-                  leading: const Icon(Icons.water_drop_rounded, color: DisColors.danger),
-                  title: Text(ur ? 'خون عطیہ پروفائل' : 'Blood Donor Profile'),
-                  subtitle: Text(
-                    donor != null
-                        ? '${donor['blood_group']} • ${donor['available'] == 1 ? (ur ? "دستیاب" : "Available") : (ur ? "غیر دستیاب" : "Paused")}'
-                        : (ur ? 'بطور عطیہ دہندہ رجسٹر کریں' : 'Register as a blood donor'),
-                  ),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => _openDonorSheet(ur, donor, user['area']?.toString() ?? ''),
+            ]),
+          if (claims.isNotEmpty) ...[
+            label(ur ? 'میرے دعوے' : 'My claims'),
+            sheet([
+              for (final c in claims)
+                entry(
+                  icon: Icons.verified_outlined,
+                  color: DisColors.teal,
+                  title: '${c['business_name']}',
+                  sub: c['status'] == 'rejected' && c['has_owner'] == true
+                      ? (ur ? 'اس کاروبار کا مالک پہلے سے موجود ہے۔' : 'This business already has an owner.')
+                      : null,
+                  status: StatusDot.of(c, ur),
+                  reason: c['has_owner'] == true ? null : reasonOf(c),
+                  actions: [
+                    if (c['status'] == 'rejected' && c['has_owner'] != true) link(fix, () => _openForm('claim', c)),
+                  ],
                 ),
-                const Divider(height: 1),
-                ListTile(
-                  leading: const Icon(Icons.work_outline_rounded, color: DisColors.blue),
-                  title: Text(ur ? 'ملازمت پوسٹ کریں' : 'Post a Job'),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => _openJobSheet(ur),
+            ]),
+          ],
+          label(ur ? 'میری ملازمتیں اور اعلانات' : 'My jobs and notices', [
+            link(ur ? 'ملازمت کا اشتہار دیں' : 'Post a job', () => _openForm('jobs')),
+            link(ur ? 'اعلان کریں' : 'Post a notice', () => _openForm('notices')),
+          ]),
+          sheet([
+            if (posts.isEmpty)
+              Padding(
+                padding: const EdgeInsets.all(18),
+                child: Text(ur ? 'ابھی کچھ پوسٹ نہیں کیا۔' : 'Nothing posted yet.', style: muted),
+              ),
+            for (final p in posts)
+              entry(
+                icon: p['page'] == 'jobs' ? Icons.work_outline_rounded : Icons.campaign_outlined,
+                color: p['page'] == 'jobs' ? DisColors.blue : DisColors.amber,
+                title: '${p['title']}',
+                sub: '${p['page'] == 'jobs' ? (ur ? 'ملازمت' : 'Job') : (ur ? 'اعلان' : 'Notice')} · '
+                    '${ur ? 'آخری تاریخ' : 'Show until'} ${ltr(p['expires_at'])}',
+                status: StatusDot.of(p, ur),
+                reason: reasonOf(p),
+                actions: [
+                  if (p['status'] == 'pending' || p['status'] == 'rejected')
+                    link(p['status'] == 'rejected' ? fix : edit, () => _openForm('${p['page']}', p)),
+                  if (p['status'] == 'approved' && !StatusDot.expired(p))
+                    link(ur ? 'ہٹا دیں' : 'Take down', () => _takeDown(p), color: DisColors.danger),
+                ],
+              ),
+          ]),
+          label(ur ? 'میرے کردار' : 'My roles'),
+          sheet([
+            entry(
+              icon: Icons.storefront_outlined,
+              color: disAccent(context),
+              title: ur ? 'کاروبار کے مالک' : 'Business owner',
+              sub: approved > 0
+                  ? (ur ? 'منظور شدہ دکانیں: $approved' : 'Approved shops: $approved')
+                  : (ur ? 'ہر دکان کے لیے ہماری منظوری ضروری ہے' : 'Each shop needs our approval'),
+              status: approved > 0
+                  ? StatusDot(DisColors.orb2, ur ? 'منظور شدہ' : 'Approved')
+                  : (waiting ? StatusDot.of(const {'status': 'pending'}, ur) : null),
+            ),
+            entry(
+              icon: Icons.water_drop_outlined,
+              color: DisColors.danger,
+              title: ur ? 'خون کا عطیہ دہندہ' : 'Blood donor',
+              sub: donor == null
+                  ? (ur ? 'ہماری ٹیم ہر عطیہ دہندہ کی جانچ کرتی ہے' : 'Our team checks every donor')
+                  : ltr(donor['blood_group']),
+              status: donor == null
+                  ? null
+                  : '${donor['hidden']}' == '1'
+                      ? StatusDot(DisColors.slate400, ur ? 'ہماری ٹیم نے چھپایا' : 'Hidden by our team')
+                      : donor['status'] == 'approved'
+                          ? StatusDot(DisColors.orb2, ur ? 'منظور شدہ' : 'Approved')
+                          : StatusDot.of(donor, ur),
+              reason: donor == null ? null : reasonOf(donor),
+              actions: [
+                link(
+                  donor == null ? (ur ? 'عطیہ دہندہ بنیں' : 'Become a donor') : (donor['status'] == 'rejected' ? fix : edit),
+                  () => _openForm('donor'),
                 ),
-                const Divider(height: 1),
-                ListTile(
-                  leading: const Icon(Icons.campaign_outlined, color: DisColors.amber),
-                  title: Text(ur ? 'اعلان پوسٹ کریں' : 'Post a Community Notice'),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => _openNoticeSheet(ur),
-                ),
+                if (donor != null)
+                  link(ur ? 'فہرست سے نام ہٹائیں' : 'Remove me from the list', _removeDonor, color: DisColors.danger),
               ],
             ),
-          ),
-          if (listings.isNotEmpty) ...[
-            const SizedBox(height: 20),
-            Text(
-              ur ? 'میرے کاروبار' : 'My Businesses',
-              style: theme.textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w800,
-              ),
+            entry(
+              icon: Icons.work_outline_rounded,
+              color: DisColors.blue,
+              title: ur ? 'ملازم رکھنا' : 'Hiring',
+              sub: ur ? 'ہماری ٹیم ہر ملازمت کی جانچ کرتی ہے' : 'Our team checks every job',
             ),
-            const SizedBox(height: 8),
-            ...listings.map(
-              (b) => Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: Card(
-                  child: ListTile(
-                    title: Text(
-                      b['name']?.toString() ?? '',
-                      style: const TextStyle(fontWeight: FontWeight.w700),
-                    ),
-                    subtitle: Text('${b['category_label']} • ${b['area'] ?? ''}'),
-                    trailing: Chip(
-                      label: Text(
-                        b['status']?.toString() ?? 'pending',
-                        style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ],
+          ]),
           const SizedBox(height: 20),
           TextButton(
             onPressed: () => DisLauncher.privacyPolicy(ur),
@@ -376,415 +573,364 @@ class _AccountScreenState extends State<AccountScreen> {
     );
   }
 
-  Future<void> _openSubmitBusiness(bool ur) async {
-    final nameCtrl = TextEditingController();
-    final areaCtrl = TextEditingController();
-    final phoneCtrl = TextEditingController();
-    final addressCtrl = TextEditingController();
-    final hoursCtrl = TextEditingController();
-    final descCtrl = TextEditingController();
-    String selectedCat = widget.categories.isNotEmpty
-        ? widget.categories.first['slug'].toString()
-        : 'grocery';
-    XFile? photo;
-    bool busy = false;
-
-    await showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setModal) => Padding(
-          padding: EdgeInsets.fromLTRB(
-            20,
-            4,
-            20,
-            MediaQuery.of(ctx).viewInsets.bottom + 24,
-          ),
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  ur ? 'کاروبار شامل کریں' : 'Submit a Business',
-                  style: Theme.of(ctx).textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                const SizedBox(height: 14),
-                TextField(
-                  controller: nameCtrl,
-                  decoration: InputDecoration(labelText: ur ? 'کاروبار کا نام' : 'Business Name'),
-                ),
-                const SizedBox(height: 10),
-                DropdownButtonFormField<String>(
-                  initialValue: selectedCat,
-                  decoration: InputDecoration(labelText: ur ? 'زمرہ' : 'Category'),
-                  items: widget.categories
-                      .map(
-                        (c) => DropdownMenuItem(
-                          value: c['slug'].toString(),
-                          child: Text(
-                            ur && (c['name_ur']?.toString().isNotEmpty ?? false)
-                                ? c['name_ur'].toString()
-                                : c['name_en'].toString(),
-                          ),
-                        ),
-                      )
-                      .toList(),
-                  onChanged: (v) {
-                    if (v != null) setModal(() => selectedCat = v);
-                  },
-                ),
-                const SizedBox(height: 10),
-                TextField(
-                  controller: areaCtrl,
-                  decoration: InputDecoration(labelText: ur ? 'علاقہ' : 'Area'),
-                ),
-                const SizedBox(height: 10),
-                TextField(
-                  controller: phoneCtrl,
-                  keyboardType: TextInputType.phone,
-                  decoration: InputDecoration(labelText: ur ? 'فون نمبر' : 'Phone Number', hintText: '0300-1234567'),
-                ),
-                const SizedBox(height: 10),
-                TextField(
-                  controller: addressCtrl,
-                  decoration: InputDecoration(labelText: ur ? 'پتہ (اختیاری)' : 'Address (optional)'),
-                ),
-                const SizedBox(height: 10),
-                HoursField(controller: hoursCtrl, isUr: ur),
-                const SizedBox(height: 10),
-                TextField(
-                  controller: descCtrl,
-                  decoration: InputDecoration(
-                    labelText: ur ? 'تفصیل (اختیاری)' : 'Description (optional)',
-                    hintText: ur
-                        ? 'ڈاکٹر کے لیے شعبہ لکھیں: دل، جلد، بچے…'
-                        : 'For a doctor, write the specialty: heart, skin, child…',
-                  ),
-                ),
-                const SizedBox(height: 12),
-                Row(
-                  children: [
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        onPressed: () async {
-                          final picked = await ImagePicker().pickImage(
-                            source: ImageSource.camera,
-                            maxWidth: 1600,
-                            imageQuality: 80,
-                          );
-                          if (picked != null) setModal(() => photo = picked);
-                        },
-                        icon: const Icon(Icons.camera_alt_outlined, size: 18),
-                        label: Text(ur ? 'کیمرہ' : 'Camera'),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        onPressed: () async {
-                          final picked = await ImagePicker().pickImage(
-                            source: ImageSource.gallery,
-                            maxWidth: 1600,
-                            imageQuality: 80,
-                          );
-                          if (picked != null) setModal(() => photo = picked);
-                        },
-                        icon: const Icon(Icons.photo_library_outlined, size: 18),
-                        label: Text(ur ? 'گیلری' : 'Gallery'),
-                      ),
-                    ),
-                  ],
-                ),
-                if (photo != null)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 6),
-                    child: Text(
-                      '✓ ${photo!.name}',
-                      style: const TextStyle(color: DisColors.brand, fontWeight: FontWeight.w600),
-                    ),
-                  ),
-                const SizedBox(height: 16),
-                FilledButton(
-                  style: FilledButton.styleFrom(
-                    minimumSize: const Size.fromHeight(46),
-                    backgroundColor: DisColors.slate900,
-                    foregroundColor: Colors.white,
-                  ),
-                  onPressed: busy
-                      ? null
-                      : () async {
-                          if (photo == null) {
-                            _snack(ur ? 'براہ کرم دکان کی تصویر منتخب کریں' : 'Please attach a proof photo');
-                            return;
-                          }
-                          setModal(() => busy = true);
-                          try {
-                            await widget.api.submitBusiness(
-                              name: nameCtrl.text.trim(),
-                              category: selectedCat,
-                              area: areaCtrl.text.trim(),
-                              phone: phoneCtrl.text.trim(),
-                              address: addressCtrl.text.trim(),
-                              hours: hoursCtrl.text.trim(),
-                              description: descCtrl.text.trim(),
-                              proofImagePath: photo!.path,
-                            );
-                            if (ctx.mounted) Navigator.pop(ctx);
-                            _snack(ur ? 'درخواست جمع ہو گئی (منظوری زیرِ غور)' : 'Submitted for review!');
-                            _loadProfile();
-                          } catch (e) {
-                            setModal(() => busy = false);
-                            _snack(e.toString());
-                          }
-                        },
-                  child: Text(busy ? '...' : (ur ? 'جمع کروائیں' : 'Submit for Review')),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
+  String? _categoryIcon(Object? slug) {
+    for (final c in widget.categories) {
+      if (c['slug'] == slug) return c['icon']?.toString();
+    }
+    return slug?.toString();
   }
 
-  Future<void> _openDonorSheet(
-    bool ur,
-    Map<String, dynamic>? existing,
-    String defaultArea,
-  ) async {
-    const groups = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
-    String group = existing?['blood_group']?.toString() ?? 'O+';
-    final areaCtrl = TextEditingController(
-      text: existing?['area']?.toString() ?? defaultArea,
-    );
-    final phoneCtrl = TextEditingController(
-      text: existing?['phone']?.toString() ?? '',
-    );
-    bool available = existing == null || existing['available'] == 1;
-    bool busy = false;
-
-    await showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setModal) => Padding(
-          padding: EdgeInsets.fromLTRB(
-            20,
-            4,
-            20,
-            MediaQuery.of(ctx).viewInsets.bottom + 24,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                ur ? 'خون عطیہ پروفائل' : 'Blood Donor Profile',
-                style: Theme.of(ctx).textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-              const SizedBox(height: 14),
-              DropdownButtonFormField<String>(
-                initialValue: group,
-                decoration: InputDecoration(labelText: ur ? 'بلڈ گروپ' : 'Blood Group'),
-                items: groups
-                    .map((g) => DropdownMenuItem(value: g, child: Text(g)))
-                    .toList(),
-                onChanged: (v) {
-                  if (v != null) setModal(() => group = v);
-                },
-              ),
-              const SizedBox(height: 10),
-              TextField(
-                controller: areaCtrl,
-                decoration: InputDecoration(labelText: ur ? 'علاقہ' : 'Area'),
-              ),
-              const SizedBox(height: 10),
-              TextField(
-                controller: phoneCtrl,
-                keyboardType: TextInputType.phone,
-                decoration: InputDecoration(labelText: ur ? 'فون نمبر' : 'Phone Number'),
-              ),
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                title: Text(ur ? 'خون عطیہ کے لیے دستیاب' : 'Available to donate'),
-                value: available,
-                onChanged: (v) => setModal(() => available = v),
-              ),
-              const SizedBox(height: 10),
-              FilledButton(
-                style: FilledButton.styleFrom(
-                  minimumSize: const Size.fromHeight(46),
-                  backgroundColor: DisColors.danger,
-                  foregroundColor: Colors.white,
-                ),
-                onPressed: busy
-                    ? null
-                    : () async {
-                        setModal(() => busy = true);
-                        try {
-                          await widget.api.saveDonor(
-                            bloodGroup: group,
-                            area: areaCtrl.text.trim(),
-                            phone: phoneCtrl.text.trim(),
-                            available: available,
-                          );
-                          if (ctx.mounted) Navigator.pop(ctx);
-                          _snack(ur ? 'محفوظ ہو گیا' : 'Donor profile saved');
-                          _loadProfile();
-                        } catch (e) {
-                          setModal(() => busy = false);
-                          _snack(e.toString());
-                        }
-                      },
-                child: Text(ur ? 'محفوظ کریں' : 'Save Donor Profile'),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Future<void> _openJobSheet(bool ur) async {
-    final titleCtrl = TextEditingController();
-    final empCtrl = TextEditingController();
-    final areaCtrl = TextEditingController();
-    final contactCtrl = TextEditingController();
-    final descCtrl = TextEditingController();
-    final defaultExp = DateTime.now().add(const Duration(days: 14));
-    final expStr =
-        '${defaultExp.year}-${defaultExp.month.toString().padLeft(2, '0')}-${defaultExp.day.toString().padLeft(2, '0')}';
-
-    await showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      builder: (ctx) => Padding(
-        padding: EdgeInsets.fromLTRB(
-          20,
-          4,
-          20,
-          MediaQuery.of(ctx).viewInsets.bottom + 24,
-        ),
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                ur ? 'ملازمت پوسٹ کریں' : 'Post a Job',
-                style: Theme.of(ctx).textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-              const SizedBox(height: 12),
-              TextField(controller: titleCtrl, decoration: InputDecoration(labelText: ur ? 'ملازمت کا عنوان' : 'Job Title')),
-              const SizedBox(height: 10),
-              TextField(controller: empCtrl, decoration: InputDecoration(labelText: ur ? 'ادارہ / دکان' : 'Employer / Shop')),
-              const SizedBox(height: 10),
-              TextField(controller: areaCtrl, decoration: InputDecoration(labelText: ur ? 'علاقہ' : 'Area')),
-              const SizedBox(height: 10),
-              TextField(controller: contactCtrl, decoration: InputDecoration(labelText: ur ? 'رابطہ نمبر' : 'Contact')),
-              const SizedBox(height: 10),
-              TextField(controller: descCtrl, maxLines: 3, decoration: InputDecoration(labelText: ur ? 'تفصیل (کم از کم 20 حروف)' : 'Description (min 20 chars)')),
-              const SizedBox(height: 16),
-              FilledButton(
-                style: FilledButton.styleFrom(
-                  minimumSize: const Size.fromHeight(46),
-                  backgroundColor: DisColors.slate900,
-                  foregroundColor: Colors.white,
-                ),
-                onPressed: () async {
-                  try {
-                    await widget.api.createJob(
-                      title: titleCtrl.text.trim(),
-                      employer: empCtrl.text.trim(),
-                      area: areaCtrl.text.trim(),
-                      contact: contactCtrl.text.trim(),
-                      description: descCtrl.text.trim(),
-                      expiresAt: expStr,
-                    );
-                    if (ctx.mounted) Navigator.pop(ctx);
-                    _snack(ur ? 'ملازمت منظوری کے لیے جمع ہو گئی' : 'Job submitted for review!');
-                  } catch (e) {
-                    _snack(e.toString());
-                  }
-                },
-                child: Text(ur ? 'جمع کروائیں' : 'Submit Job'),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Future<void> _openNoticeSheet(bool ur) async {
-    final titleCtrl = TextEditingController();
-    final bodyCtrl = TextEditingController();
-    final defaultExp = DateTime.now().add(const Duration(days: 7));
-    final expStr =
-        '${defaultExp.year}-${defaultExp.month.toString().padLeft(2, '0')}-${defaultExp.day.toString().padLeft(2, '0')}';
-
-    await showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      builder: (ctx) => Padding(
-        padding: EdgeInsets.fromLTRB(
-          20,
-          4,
-          20,
-          MediaQuery.of(ctx).viewInsets.bottom + 24,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              ur ? 'اعلان پوسٹ کریں' : 'Post a Notice',
-              style: Theme.of(ctx).textTheme.titleLarge?.copyWith(
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-            const SizedBox(height: 12),
-            TextField(controller: titleCtrl, decoration: InputDecoration(labelText: ur ? 'عنوان' : 'Title')),
-            const SizedBox(height: 10),
-            TextField(controller: bodyCtrl, maxLines: 4, decoration: InputDecoration(labelText: ur ? 'تفصیل' : 'Notice Details')),
-            const SizedBox(height: 16),
-            FilledButton(
-              style: FilledButton.styleFrom(
-                minimumSize: const Size.fromHeight(46),
-                backgroundColor: DisColors.slate900,
-                foregroundColor: Colors.white,
-              ),
-              onPressed: () async {
-                try {
-                  await widget.api.createNotice(
-                    title: titleCtrl.text.trim(),
-                    body: bodyCtrl.text.trim(),
-                    expiresAt: expStr,
-                  );
-                  if (ctx.mounted) Navigator.pop(ctx);
-                  _snack(ur ? 'اعلان منظوری کے لیے جمع ہو گیا' : 'Notice submitted for review!');
-                } catch (e) {
-                  _snack(e.toString());
-                }
-              },
-              child: Text(ur ? 'جمع کروائیں' : 'Submit Notice'),
+  Future<bool> _confirm(String question, String yes) async =>
+      await showDialog<bool>(
+        context: context,
+        builder: (c) => AlertDialog(
+          content: Text(question),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(c, false), child: Text(widget.isUr ? 'منسوخ کریں' : 'Cancel')),
+            TextButton(
+              style: TextButton.styleFrom(foregroundColor: DisColors.danger),
+              onPressed: () => Navigator.pop(c, true),
+              child: Text(yes),
             ),
           ],
         ),
-      ),
+      ) ??
+      false;
+
+  Future<void> _then(Future<void> Function() action, String done) async {
+    try {
+      await action();
+      _snack(done);
+    } catch (e) {
+      _snack(e.toString());
+    }
+    if (mounted) await _loadProfile();
+  }
+
+  Future<void> _takeDown(Map<String, dynamic> p) async {
+    final ur = widget.isUr;
+    if (!await _confirm(ur ? '”${p['title']}“ ہٹا دیں؟' : 'Take down “${p['title']}”?', ur ? 'ہٹا دیں' : 'Take down')) return;
+    await _then(() => widget.api.removePost('${p['page']}', p['id'] as int), ur ? 'ہٹا دیا گیا۔' : 'Removed.');
+  }
+
+  Future<void> _removeDonor() async {
+    final ur = widget.isUr;
+    if (!await _confirm(
+      ur ? 'عطیہ دہندگان کی فہرست سے اپنا نام ہٹائیں؟' : 'Remove yourself from the donor list?',
+      ur ? 'ہٹا دیں' : 'Remove',
+    )) {
+      return;
+    }
+    await _then(widget.api.deleteDonor, ur ? 'اب آپ عطیہ دہندگان میں شامل نہیں۔' : 'You are no longer listed as a donor.');
+  }
+
+  /// Opens one form as its own page, then comes back here with fresh statuses.
+  Future<void> _openForm(String kind, [Map<String, dynamic>? old]) async {
+    final ur = widget.isUr;
+    if (kind != 'details' && '${_user['phone'] ?? ''}'.isEmpty && !(kind == 'donor' && _donor != null) && old?['status'] != 'approved') {
+      await _openForm('details'); // sending anything needs a phone number our team can call
+      if (!mounted || _profile == null || '${_user['phone'] ?? ''}'.isEmpty) return;
+    }
+    final form = switch (kind) {
+      'details' => _detailsForm(ur),
+      'donor' => _donorForm(ur),
+      'claim' => _claimForm(ur, old!),
+      'business' => old?['status'] == 'approved' ? _liveBusinessForm(ur, old!) : _businessForm(ur, old),
+      'jobs' => _jobForm(ur, old),
+      _ => _noticeForm(ur, old),
+    };
+    ScaffoldMessenger.of(context).clearSnackBars(); // it would cover the form's send button
+    final sent = await Navigator.of(context).push<bool>(MaterialPageRoute(builder: (_) => form));
+    if (sent != true || !mounted) return;
+    _snack(kind == 'details' || old?['status'] == 'approved'
+        ? (ur ? 'محفوظ ہو گیا۔' : 'Saved.')
+        : (ur ? 'شکریہ! ہماری ٹیم اسے دیکھے گی۔' : 'Thank you! Our team will check it.'));
+    await _loadProfile();
+  }
+
+  Map<String, String> _initial(Map<String, dynamic>? old, List<String> keys) =>
+      {for (final k in keys) k: '${old?[k] ?? ''}'};
+
+  String? _reason(Map<String, dynamic>? old) => old?['status'] == 'rejected' ? old!['reject_reason']?.toString() : null;
+
+  EntryForm _detailsForm(bool ur) {
+    final u = _user;
+    return EntryForm(
+      title: ur ? 'آپ کی تفصیلات' : 'Your details',
+      sendLabel: ur ? 'محفوظ کریں' : 'Save',
+      isUr: ur,
+      initial: {..._initial(u, ['name', 'area', 'phone']), 'uses': (u['uses'] as List? ?? []).join(',')},
+      parts: (f) => [
+        FormPart(
+          ur ? 'آپ کے بارے میں' : 'About you',
+          help: ur
+              ? 'فون نمبر صرف ہماری ٹیم دیکھتی ہے۔ یہ ایپ یا ویب سائٹ پر نہیں دکھایا جاتا۔'
+              : 'Only our team sees your phone number. It is not shown in the app or on the site.',
+          children: [
+            f.text('name', ur ? 'پورا نام' : 'Full name', max: 100),
+            f.text('area', ur ? 'علاقہ / محلہ' : 'Area / Mohalla', max: 100),
+            f.phone('phone'),
+          ],
+        ),
+        FormPart(
+          ur ? 'آپ یہاں کیا کرتے ہیں' : 'What you do here',
+          help: ur
+              ? 'آپ اسے کسی بھی وقت بدل سکتے ہیں۔ دکان یا عطیہ دہندہ کے اندراج کے لیے ہماری منظوری پھر بھی ضروری ہے۔'
+              : 'You can change this any time. A shop or donor entry still needs our approval.',
+          children: [f.uses()],
+        ),
+      ],
+      send: widget.api.updateProfile,
     );
   }
+
+  FormPart _hoursPart(bool ur, EntryFormState f) => FormPart(
+        ur ? 'اوقاتِ کار' : 'Opening hours',
+        help: ur ? 'جو دن آپ نہ لکھیں وہ بند دکھائے جاتے ہیں۔' : 'Days you leave out are shown as closed.',
+        children: [f.hours()],
+      );
+
+  /// Hours are sent only when changed: some old ones are text our rows cannot rewrite.
+  Map<String, String> _withoutSameHours(Map<String, String> v, Map<String, dynamic>? old) =>
+      old != null && v['hours'] == '${old['hours'] ?? ''}' ? (Map.of(v)..remove('hours')) : v;
+
+  String _descriptionHint(bool ur) =>
+      ur ? 'ڈاکٹر کے لیے شعبہ لکھیں: دل، جلد، بچے…' : 'For a doctor, write the specialty: heart, skin, child…';
+
+  EntryForm _businessForm(bool ur, Map<String, dynamic>? old) => EntryForm(
+        title: old == null ? (ur ? 'اپنا کاروبار شامل کریں' : 'Add your business') : '${old['name']}',
+        sendLabel: ur ? 'جائزے کے لیے بھیجیں' : 'Send for review',
+        isUr: ur,
+        reason: _reason(old),
+        initial: _initial(old, ['name', 'category', 'area', 'phone', 'address', 'hours', 'description', 'lat', 'lng']),
+        parts: (f) => [
+          FormPart(
+            ur ? 'کاروبار' : 'The business',
+            help: ur ? 'ڈائریکٹری میں لوگ سب سے پہلے یہی دیکھتے ہیں۔' : 'What people see first in the directory.',
+            children: [
+              f.text('name', ur ? 'کاروبار کا نام' : 'Business name', max: 200),
+              f.pick('category', ur ? 'زمرہ' : 'Category', {
+                for (final c in widget.categories)
+                  '${c['slug']}': ur && '${c['name_ur'] ?? ''}'.isNotEmpty ? '${c['name_ur']}' : '${c['name_en']}',
+              }),
+              f.text('area', ur ? 'علاقہ / محلہ' : 'Area / Mohalla', max: 100),
+              f.text('description', ur ? 'مختصر تفصیل (اختیاری)' : 'Short description (optional)',
+                  min: 0, max: 2000, lines: 3, hint: _descriptionHint(ur)),
+            ],
+          ),
+          FormPart(
+            ur ? 'رابطہ اور جگہ' : 'Contact and place',
+            help: ur
+                ? 'گاہک اسی نمبر پر کال کرتے اور اسی پتے پر آتے ہیں۔'
+                : 'Customers call this number and follow these directions.',
+            children: [
+              f.phone('phone'),
+              f.text('address', ur ? 'پتہ (اختیاری)' : 'Address (optional)', min: 0, max: 255),
+              f.location(),
+            ],
+          ),
+          _hoursPart(ur, f),
+          FormPart(
+            ur ? 'ثبوت' : 'Proof',
+            help: old == null
+                ? (ur
+                    ? 'اپنی دکان کے سامنے کی تصویر شامل کریں، بورڈ صاف پڑھا جائے۔ یہ صرف ہماری ٹیم دیکھتی ہے۔'
+                    : 'Add a photo of your shop front with a readable signboard. Only our team sees it.')
+                : (ur ? 'نئی تصویر شامل کریں، یا پہلے والی رہنے دیں۔' : 'Add a new photo, or keep the one you sent.'),
+            children: [f.photo()],
+          ),
+        ],
+        send: (v) {
+          final photo = v.remove('photo');
+          if (old == null && (photo ?? '').isEmpty) {
+            throw ApiException(ur ? 'دکان کی تصویر شامل کریں۔' : 'Please add a photo of your shop.', 422);
+          }
+          return widget.api.sendBusiness(_withoutSameHours(v, old), id: old?['id'] as int?, photoPath: photo);
+        },
+      );
+
+  EntryForm _liveBusinessForm(bool ur, Map<String, dynamic> old) => EntryForm(
+        title: '${old['name']}',
+        sendLabel: ur ? 'تبدیلیاں محفوظ کریں' : 'Save changes',
+        isUr: ur,
+        initial: _initial(old, ['phone', 'address', 'hours', 'description']),
+        parts: (f) => [
+          FormPart(
+            ur ? 'رابطہ اور جگہ' : 'Contact and place',
+            help: ur
+                ? 'گاہک اسی نمبر پر کال کرتے اور اسی پتے پر آتے ہیں۔'
+                : 'Customers call this number and follow these directions.',
+            children: [f.phone('phone'), f.text('address', ur ? 'پتہ (اختیاری)' : 'Address (optional)', min: 0, max: 255)],
+          ),
+          _hoursPart(ur, f),
+          FormPart(
+            ur ? 'تفصیل' : 'Description',
+            help: ur ? 'نام یا زمرہ بدلنے کے لیے ہماری ٹیم سے کہیں۔' : 'To change the name or category, please ask our team.',
+            children: [
+              f.text('description', ur ? 'تفصیل (اختیاری)' : 'Description (optional)',
+                  min: 0, max: 2000, lines: 4, hint: _descriptionHint(ur)),
+            ],
+          ),
+        ],
+        send: (v) => widget.api.updateBusiness(old['id'] as int, _withoutSameHours(v, old)),
+      );
+
+  EntryForm _claimForm(bool ur, Map<String, dynamic> old) => EntryForm(
+        title: '${old['business_name']}',
+        sendLabel: ur ? 'جائزے کے لیے بھیجیں' : 'Send for review',
+        isUr: ur,
+        reason: _reason(old),
+        parts: (f) => [
+          FormPart(
+            ur ? 'ملکیت کا دعویٰ' : 'Claim this business',
+            help: ur
+                ? 'لکھیں کہ یہ کاروبار آپ کا ہے، مثلاً کب سے چلا رہے ہیں۔'
+                : 'Tell us how it is yours, for example since when you run it.',
+            children: [f.text('note', ur ? 'آپ کا پیغام' : 'Your note', max: 1000, lines: 4)],
+          ),
+        ],
+        send: (v) => widget.api.claimBusiness(old['business_id'] as int, v['note']!),
+      );
+
+  EntryForm _donorForm(bool ur) {
+    final d = _donor;
+    final u = _user;
+    return EntryForm(
+      title: d == null ? (ur ? 'عطیہ دہندہ بنیں' : 'Become a donor') : (ur ? 'آپ کی تفصیلات' : 'Your donor details'),
+      sendLabel: ur ? 'محفوظ کریں' : 'Save',
+      isUr: ur,
+      reason: _reason(d),
+      initial: {
+        'blood_group': '${d?['blood_group'] ?? ''}',
+        'area': '${d?['area'] ?? u['area'] ?? ''}',
+        'phone': '${d?['phone'] ?? u['phone'] ?? ''}',
+        'last_donated': '${d?['last_donated'] ?? ''}',
+        'available': d == null || '${d['available']}' == '1' ? '1' : '0',
+      },
+      parts: (f) => [
+        FormPart(
+          ur ? 'آپ کا خون' : 'Your blood',
+          help: ur
+              ? 'ہماری ٹیم ہر عطیہ دہندہ کی جانچ کرتی ہے۔ نیا بلڈ گروپ یا فون نمبر دوبارہ چیک ہوتا ہے۔'
+              : 'Our team checks every donor. A new blood group or phone number is checked again.',
+          children: [
+            f.pick('blood_group', ur ? 'بلڈ گروپ' : 'Blood group', {
+              for (final g in const ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-']) g: ltr(g),
+            }),
+            f.date('last_donated', ur ? 'آخری عطیہ (اختیاری)' : 'Last donation (optional)',
+                first: DateTime(2000), last: DateTime.now(), optional: true),
+            f.toggle('available', ur ? 'میں ابھی عطیہ دینے کے لیے دستیاب ہوں' : 'I am available to donate now'),
+          ],
+        ),
+        FormPart(
+          ur ? 'آپ سے رابطہ' : 'How to reach you',
+          help: ur ? 'آپ کا فون نمبر صرف لاگ اِن صارفین کو نظر آئے گا۔' : 'Your phone number is shown only to logged-in users.',
+          children: [f.phone('phone'), f.text('area', ur ? 'علاقہ / محلہ' : 'Area / Mohalla', max: 100)],
+        ),
+      ],
+      send: (v) async {
+        await widget.api.saveDonor(
+          bloodGroup: v['blood_group']!,
+          area: v['area']!,
+          phone: v['phone']!,
+          available: v['available'] == '1',
+          lastDonated: v['last_donated'],
+        );
+      },
+    );
+  }
+
+  Widget _until(bool ur, EntryFormState f) {
+    final now = DateTime.now();
+    return f.date('expires_at', ur ? 'کب تک دکھائیں' : 'Show until', first: now, last: DateTime(now.year, now.month, now.day + 60));
+  }
+
+  /// The date is asked again when the old one has passed.
+  String _expiry(Map<String, dynamic>? old, int days) => old != null && !StatusDot.expired(old)
+      ? '${old['expires_at']}'
+      : isoDate(DateTime.now().add(Duration(days: days)));
+
+  EntryForm _jobForm(bool ur, Map<String, dynamic>? old) => EntryForm(
+        title: old == null ? (ur ? 'ملازمت کا اشتہار دیں' : 'Post a job') : (ur ? 'ملازمت میں ترمیم' : 'Edit job'),
+        sendLabel: ur ? 'جائزے کے لیے بھیجیں' : 'Send for review',
+        isUr: ur,
+        reason: _reason(old),
+        initial: {
+          ..._initial(old, ['title', 'employer', 'area', 'description', 'contact']),
+          'expires_at': _expiry(old, 14),
+        },
+        parts: (f) => [
+          FormPart(
+            ur ? 'ملازمت' : 'The job',
+            help: ur ? 'فہرست میں لوگ سب سے پہلے یہی دیکھتے ہیں۔' : 'What people see first in the list.',
+            children: [
+              f.text('title', ur ? 'ملازمت کا عنوان' : 'Job title', min: 5, max: 150),
+              f.text('employer', ur ? 'ادارہ / دکان' : 'Employer / shop', max: 150),
+              f.text('area', ur ? 'علاقہ / محلہ' : 'Area / Mohalla', max: 100),
+              f.text('description', ur ? 'تفصیل (کام، اوقات، تنخواہ)' : 'Job details (duties, timing, salary)', min: 20, max: 3000, lines: 4),
+            ],
+          ),
+          FormPart(
+            ur ? 'درخواست' : 'Applying',
+            help: ur
+                ? 'ملازمت شائع ہونے کے بعد درخواست کا طریقہ سب کو نظر آتا ہے۔'
+                : 'Everyone can see how to apply once the job is live.',
+            children: [
+              f.text('contact', ur ? 'درخواست کا طریقہ (فون یا پتہ)' : 'How to apply (phone or address)', max: 150),
+              _until(ur, f),
+            ],
+          ),
+        ],
+        send: (v) => widget.api.sendPost('jobs', v, id: old?['id'] as int?),
+      );
+
+  EntryForm _noticeForm(bool ur, Map<String, dynamic>? old) => EntryForm(
+        title: old == null ? (ur ? 'اعلان کریں' : 'Post a notice') : (ur ? 'اعلان میں ترمیم' : 'Edit notice'),
+        sendLabel: ur ? 'جائزے کے لیے بھیجیں' : 'Send for review',
+        isUr: ur,
+        reason: _reason(old),
+        initial: {..._initial(old, ['title', 'body']), 'expires_at': _expiry(old, 7)},
+        parts: (f) => [
+          FormPart(
+            ur ? 'اعلان' : 'The notice',
+            help: ur ? 'اس کے ساتھ آپ کا نام دکھایا جاتا ہے۔' : 'Your name is shown with it.',
+            children: [
+              f.text('title', ur ? 'عنوان' : 'Title', min: 5, max: 150),
+              f.text('body', ur ? 'تفصیل' : 'Details', min: 10, max: 2000, lines: 4),
+              _until(ur, f),
+            ],
+          ),
+        ],
+        send: (v) => widget.api.sendPost('notices', v, id: old?['id'] as int?),
+      );
+}
+
+/// A coloured dot with the state of something the person sent.
+class StatusDot extends StatelessWidget {
+  final Color color;
+  final String label;
+  const StatusDot(this.color, this.label, {super.key});
+
+  static bool expired(Map<String, dynamic> row) =>
+      row['expires_at'] != null && '${row['expires_at']}'.compareTo(isoDate(DateTime.now())) < 0;
+
+  factory StatusDot.of(Map<String, dynamic> row, bool ur) => switch (row['status']) {
+        'approved' when expired(row) => StatusDot(DisColors.slate400, ur ? 'مدت ختم' : 'Expired'),
+        'approved' => StatusDot(DisColors.orb2, ur ? 'فعال' : 'Live'),
+        'rejected' => StatusDot(DisColors.danger, ur ? 'قبول نہیں ہوا' : 'Not accepted'),
+        'removed' => StatusDot(DisColors.slate400, ur ? 'ہٹا دیا گیا' : 'Taken down'),
+        _ => StatusDot(DisColors.amber, ur ? 'جائزے کا منتظر' : 'Waiting for review'),
+      };
+
+  @override
+  Widget build(BuildContext context) => Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(width: 8, height: 8, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
+          const SizedBox(width: 7),
+          Text(label, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+        ],
+      );
 }
 
 /// Explains what is removed and returns the typed password, or null when cancelled.

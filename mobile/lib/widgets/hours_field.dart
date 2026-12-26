@@ -19,6 +19,36 @@ class _HoursFieldState extends State<HoursField> {
   /// [first day, last day, opens, closes]; times in minutes, opens may be [_allDay].
   final List<List<int>> _rows = [];
 
+  /// Saved text the rows cannot show; kept until the person chooses new hours.
+  String? _unread;
+
+  @override
+  void initState() {
+    super.initState();
+    final text = widget.controller.text.trim();
+    if (text.isEmpty) return;
+    for (final part in text.split(RegExp(r'[;,]\s*'))) {
+      final row = _parse(part);
+      if (row == null) {
+        _rows.clear();
+        _unread = text;
+        return;
+      }
+      _rows.add(row);
+    }
+  }
+
+  static List<int>? _parse(String part) {
+    if (part == '24/7') return [0, 6, _allDay, 1020];
+    final m = RegExp(r'^(\w{3})(?:-(\w{3}))? (?:(24 hours)|(\d+)(?::(\d\d))?(am|pm)-(\d+)(?::(\d\d))?(am|pm))$').firstMatch(part);
+    if (m == null) return null;
+    final from = _days.indexOf(m[1]!), to = m[2] == null ? from : _days.indexOf(m[2]!);
+    if (from < 0 || to < 0) return null;
+    if (m[3] != null) return [from, to, _allDay, 1020];
+    int min(String h, String? i, String ap) => int.parse(h) % 12 * 60 + int.parse(i ?? '0') + (ap == 'pm' ? 720 : 0);
+    return [from, to, min(m[4]!, m[5], m[6]!), min(m[7]!, m[8], m[9]!)];
+  }
+
   static String _time(int m) {
     final h = m ~/ 60;
     final min = m % 60 == 0 ? '' : ':${(m % 60).toString().padLeft(2, '0')}';
@@ -26,7 +56,10 @@ class _HoursFieldState extends State<HoursField> {
   }
 
   void _change(VoidCallback fn) {
-    setState(fn);
+    setState(() {
+      fn();
+      _unread = null;
+    });
     widget.controller.text = _rows.map((r) {
       final days = r[0] == r[1] ? _days[r[0]] : '${_days[r[0]]}-${_days[r[1]]}';
       return r[2] == _allDay ? '$days 24 hours' : '$days ${_time(r[2])}-${_time(r[3])}';
@@ -48,11 +81,14 @@ class _HoursFieldState extends State<HoursField> {
   Widget build(BuildContext context) {
     final ur = widget.isUr;
     final days = {for (var d = 0; d < 7; d++) d: (ur ? _daysUr : _days)[d]};
-    final times = {for (var m = 0; m < 1440; m += 30) m: _time(m)};
+    final times = {
+      for (final m in {for (var m = 0; m < 1440; m += 30) m, for (final r in _rows) ...[if (r[2] >= 0) r[2], r[3]]}.toList()..sort()) m: _time(m),
+    };
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
+        if (_unread != null) Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(_unread!)),
         for (final row in _rows) ...[
           Row(children: [
             _pick(row, 0, ur ? 'پہلا دن' : 'First day', days),
