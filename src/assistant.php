@@ -42,7 +42,7 @@ function assistant_parse(string $q, bool $calendar = true): array
 {
     $lex = assistant_lexicon();
     $text = assistant_alias(assistant_normalize($q));
-    $out = ['intent' => 'unknown', 'category' => null, 'specialty' => null, 'alt_category' => null, 'blood_group' => null, 'item' => null, 'terms' => '', 'fiqh' => null, 'days' => [], 'also_calendar' => false];
+    $out = ['intent' => 'unknown', 'category' => null, 'specialty' => null, 'alt_category' => null, 'blood_group' => null, 'item' => null, 'whole' => false, 'terms' => '', 'fiqh' => null, 'days' => [], 'also_calendar' => false];
 
     $specialty = specialty_find($text); // before mandi items: "sugar ka doctor" is not about sugar
 
@@ -100,6 +100,7 @@ function assistant_parse(string $q, bool $calendar = true): array
             $text = assistant_remove($text, $w);
         }
     }
+    $out['whole'] = assistant_find($text, $lex['whole']) !== null;
     $priceWord = $hit('mandi');
     // Fuzzy fallback for minor English/Roman Urdu typos in mandi items when asking about rates (e.g. "pottatoes rate")
     if ($item === null && $priceWord) {
@@ -717,24 +718,37 @@ function assistant_answer(string $q, ?array $user, bool $allowMulti = true, ?flo
                 $html .= $say(t('We do not have this price. We only list mandi rates.')) . assistant_more('mandi.php', t('See all rates'));
                 break;
             }
-            $latest = mandi_latest();
-            if (!$latest) {
+            // "tomato rate in mandi" is the wholesale price, but "mandi rate" alone is what everybody calls the daily list
+            $list = $p['whole'] && ($p['item'] !== null || preg_match('/(?<!\p{L})(?:whole ?sale|thoke?|sabzi mandi|تھوک|ہول سیل|سبزی منڈی)(?!\p{L})/u', assistant_normalize($q))) ? 'whole' : 'shop';
+            $other = $list === 'shop' ? 'whole' : 'shop';
+            $find = function (string $list) use ($p): array {
+                return array_values(array_filter(mandi_newest($list), function ($r) use ($p) { return $p['item'] === null || $r['name_en'] === $p['item']; }));
+            };
+            $fresh = function (array $rows): array { return array_values(array_filter($rows, function ($r) { return $r['age'] <= MANDI_MAX_DAYS; })); };
+            $any = $find($list);
+            $rows = $fresh($any);
+            if (!$rows && ($rows = $fresh($more = $find($other)))) $list = $other; // only on the other list: say so by its name
+            $any = array_merge($any, $more ?? []);
+            $link = 'mandi.php' . ($list === 'whole' ? '?list=whole' : '');
+            if (!$any && $p['item'] === null) {
                 $html .= $say(t('Mandi rates have not been added yet.'));
                 break;
             }
-            $rows = $latest['rows'];
-            if ($p['item'] !== null) {
-                $rows = array_values(array_filter($rows, function ($r) use ($p) { return $r['name_en'] === $p['item']; }));
-                if (!$rows) {
-                    $html .= $say(t('There is no rate for {item} on {date}.', ['item' => t($p['item']), 'date' => fmt_date($latest['date'])])) . assistant_more('mandi.php', t('See all rates'));
-                    break;
-                }
+            if (!$rows) {
+                $item = array_values(array_filter(mandi_items(), function ($i) use ($p) { return $i['name_en'] === $p['item']; }))[0] ?? null;
+                $name = $item ? mandi_name($item) : t((string)$p['item']);
+                $html .= $say(!$any ? t('We do not have a rate for {item}.', ['item' => $name])
+                    : ($p['item'] === null ? t('There are no new rates since {date}.', ['date' => fmt_date(max(array_column($any, 'rate_date')))])
+                        : t('There is no new rate for {item} since {date}.', ['item' => $name, 'date' => fmt_date(max(array_column($any, 'rate_date')))]))) . assistant_more('mandi.php', t('See all rates'));
+                break;
             }
-            $html .= $say(t('Mandi rates for {date} (Rs):', ['date' => fmt_date($latest['date'])])) . '<ul class="a-rates">';
+            $date = max(array_column($rows, 'rate_date'));
+            $html .= $say(mandi_list_name($list) . ', ' . fmt_date($date) . ' (' . t('Rs') . '):') . '<ul class="a-rates">';
             foreach (array_slice($rows, 0, 6) as $r) {
-                $html .= '<li><span>' . e(mandi_name($r)) . ' <small>/ ' . e(mandi_unit($r)) . '</small></span><b dir="ltr">' . e(mandi_range($r['price_min'], $r['price_max'])) . '</b></li>';
+                $html .= '<li><span>' . e(mandi_name($r)) . ' <small>/ ' . e(mandi_unit($r, $list)) . ($r['rate_date'] === $date ? '' : ' · ' . e(mandi_when($r['rate_date']))) . '</small></span><b dir="ltr">' . e(mandi_range($r['price_min'], $r['price_max'])) . '</b></li>';
             }
-            $html .= '</ul>' . assistant_more('mandi.php', t('See all rates'));
+            $html .= '</ul>' . ($date === date('Y-m-d') ? '' : $say(t('Prices may have changed since then.'))) . assistant_more($link, t('See all rates'))
+                . ($p['item'] === null && $list === 'shop' && $fresh($find('whole')) ? assistant_more('mandi.php?list=whole', mandi_list_name('whole')) : '');
             break;
 
         case 'prayer':

@@ -33,7 +33,7 @@ try {
             $password = (string)($body['password'] ?? '');
             $device = (string)($body['device_name'] ?? 'Mobile');
             if ($email === '' || $password === '') api_error('Email and password are required.', 422);
-            $q = db()->prepare('SELECT id, name, email, area, phone, uses, is_admin, password_hash FROM users WHERE email = ?');
+            $q = db()->prepare('SELECT id, name, email, area, phone, uses, is_admin, rates_helper, password_hash FROM users WHERE email = ?');
             $q->execute([$email]);
             $u = $q->fetch();
             if (!$u || !password_verify($password, $u['password_hash'])) {
@@ -57,7 +57,7 @@ try {
                 array_intersect_key($body, ['phone' => 1, 'uses' => 1]) // app 1.2 and older send neither
             );
             $tok = api_token_issue($uid, (string)($body['device_name'] ?? 'Mobile'));
-            $q = db()->prepare('SELECT id, name, email, area, phone, uses, is_admin FROM users WHERE id = ?');
+            $q = db()->prepare('SELECT id, name, email, area, phone, uses, is_admin, rates_helper FROM users WHERE id = ?');
             $q->execute([$uid]);
             $u = $q->fetch();
             api_ok([

@@ -105,12 +105,23 @@ CREATE TABLE IF NOT EXISTS mandi_items (
   sort SMALLINT NOT NULL DEFAULT 0
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-INSERT IGNORE INTO mandi_items (name_en, name_ur, unit_en, unit_ur, sort) VALUES
- ('Tomato','ٹماٹر','kg','کلو',10), ('Onion','پیاز','kg','کلو',20), ('Potato','آلو','kg','کلو',30),
- ('Wheat flour','آٹا','20 kg','20 کلو',40), ('Sugar','چینی','kg','کلو',50), ('Ghee','گھی','kg','کلو',60),
- ('Rice','چاول','kg','کلو',70), ('Dal chana','دال چنا','kg','کلو',80), ('Chicken','مرغی','kg','کلو',90),
- ('Beef','گائے کا گوشت','kg','کلو',100), ('Mutton','بکرے کا گوشت','kg','کلو',110), ('Milk','دودھ','litre','لیٹر',120),
- ('Eggs','انڈے','dozen','درجن',130), ('Apples','سیب','kg','کلو',140), ('Bananas','کیلے','dozen','درجن',150);
+-- Fixed ids: an item the admin renamed must not come back when this file runs again
+INSERT IGNORE INTO mandi_items (id, name_en, name_ur, unit_en, unit_ur, sort) VALUES
+ (1,'Tomato','ٹماٹر','kg','کلو',10),
+ (2,'Onion','پیاز','kg','کلو',20),
+ (3,'Potato','آلو','kg','کلو',30),
+ (4,'Wheat flour','آٹا','20 kg','20 کلو',40),
+ (5,'Sugar','چینی','kg','کلو',50),
+ (6,'Ghee','گھی','kg','کلو',60),
+ (7,'Rice','چاول','kg','کلو',70),
+ (8,'Dal chana','دال چنا','kg','کلو',80),
+ (9,'Chicken','مرغی','kg','کلو',90),
+ (10,'Beef','گائے کا گوشت','kg','کلو',100),
+ (11,'Mutton','بکرے کا گوشت','kg','کلو',110),
+ (12,'Milk','دودھ','litre','لیٹر',120),
+ (13,'Eggs','انڈے','dozen','درجن',130),
+ (14,'Apples','سیب','kg','کلو',140),
+ (15,'Bananas','کیلے','dozen','درجن',150);
 
 CREATE TABLE IF NOT EXISTS mandi_rates (
   item_id INT UNSIGNED NOT NULL,
@@ -456,3 +467,34 @@ SELECT b.id, b.category, m.to_cat FROM businesses b JOIN (
 ) m ON m.id = b.id AND b.name = m.name COLLATE utf8mb4_unicode_ci AND b.category = m.from_cat COLLATE utf8mb4_unicode_ci;
 UPDATE businesses b JOIN listing_moves m ON m.business_id = b.id AND m.applied = 0
 SET b.category = m.new_category, b.updated_at = b.updated_at, m.applied = 1;
+
+-- Mandi rates: shop and wholesale prices, helpers, photos of the official list (2026-12-26). Rates saved before this are shop prices.
+-- grp and whole_unit_en are NULL only until the updates below fill them; '' means "not on that list".
+ALTER TABLE mandi_items MODIFY unit_en VARCHAR(20) NOT NULL DEFAULT '', MODIFY unit_ur VARCHAR(20) NOT NULL DEFAULT '';
+ALTER TABLE mandi_items ADD COLUMN IF NOT EXISTS grp ENUM('veg','fruit','grocery','meat') NULL;
+ALTER TABLE mandi_items ADD COLUMN IF NOT EXISTS whole_unit_en VARCHAR(20) NULL;
+ALTER TABLE mandi_items ADD COLUMN IF NOT EXISTS whole_unit_ur VARCHAR(20) NULL;
+ALTER TABLE mandi_items ADD COLUMN IF NOT EXISTS hidden TINYINT(1) NOT NULL DEFAULT 0;
+INSERT IGNORE INTO mandi_items (id, name_en, name_ur, unit_en, unit_ur, sort) VALUES
+ (16,'Garlic','لہسن','kg','کلو',31), (17,'Ginger','ادرک','kg','کلو',32), (18,'Green chilli','ہری مرچ','kg','کلو',33),
+ (19,'Lemon','لیموں','kg','کلو',34), (20,'Okra','بھنڈی','kg','کلو',35), (21,'Cauliflower','پھول گوبھی','kg','کلو',36),
+ (22,'Carrot','گاجر','kg','کلو',37), (23,'Oranges','کینو','dozen','درجن',151), (24,'Dhakki dates','ڈھکی کھجور','kg','کلو',152),
+ (25,'Cooking oil','کوکنگ آئل','litre','لیٹر',61);
+UPDATE mandi_items SET grp = CASE WHEN id IN (1,2,3) OR id BETWEEN 16 AND 22 THEN 'veg' WHEN id IN (14,15,23,24) THEN 'fruit' WHEN id BETWEEN 9 AND 13 THEN 'meat' ELSE 'grocery' END WHERE grp IS NULL;
+-- First guesses: someone who knows the Sabzi Mandi should check them
+UPDATE mandi_items SET
+  whole_unit_ur = CASE WHEN id = 1 THEN '10 کلو کریٹ' WHEN id IN (2,3,14,24) OR id BETWEEN 16 AND 22 THEN '40 کلو' WHEN id IN (15,23) THEN 'درجن' ELSE '' END,
+  whole_unit_en = CASE WHEN id = 1 THEN '10 kg crate' WHEN id IN (2,3,14,24) OR id BETWEEN 16 AND 22 THEN '40 kg' WHEN id IN (15,23) THEN 'dozen' ELSE '' END
+  WHERE whole_unit_en IS NULL;
+ALTER TABLE mandi_rates ADD COLUMN IF NOT EXISTS list ENUM('shop','whole') NOT NULL DEFAULT 'shop';
+ALTER TABLE mandi_rates ADD COLUMN IF NOT EXISTS saved_by INT UNSIGNED NULL;
+ALTER TABLE mandi_rates ADD COLUMN IF NOT EXISTS saved_at DATETIME NULL;
+ALTER TABLE mandi_rates DROP PRIMARY KEY, ADD PRIMARY KEY (item_id, list, rate_date);
+ALTER TABLE mandi_rates ADD CONSTRAINT mandi_rates_by FOREIGN KEY IF NOT EXISTS (saved_by) REFERENCES users(id) ON DELETE SET NULL;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS rates_helper TINYINT(1) NOT NULL DEFAULT 0;
+CREATE TABLE IF NOT EXISTS mandi_photos (
+  rate_date DATE PRIMARY KEY,
+  file VARCHAR(40) NOT NULL UNIQUE,
+  saved_by INT UNSIGNED NULL,
+  FOREIGN KEY (saved_by) REFERENCES users(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

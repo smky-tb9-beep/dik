@@ -373,9 +373,9 @@ function ai_answer(string $q, ?callable $request = null, array $history = []): ?
         }
     }
     if (!empty($extra['mandi'])) {
-        $ctxBody .= "\nMandi (" . $extra['mandi']['date'] . ', Rs):';
+        $ctxBody .= "\n" . ($extra['mandi']['list'] === 'whole' ? 'Wholesale prices at the Sabzi Mandi' : 'Shop prices from the official list') . ' (Rs; always say the date):';
         foreach ($extra['mandi']['rows'] as $m) {
-            $ctxBody .= "\n- " . $cleanCtx($m['name_en'] . '/' . $m['unit_en'] . ': ' . mandi_range($m['price_min'], $m['price_max']));
+            $ctxBody .= "\n- " . $cleanCtx($m['name_en'] . '/' . $m[MANDI_LISTS[$extra['mandi']['list']] . '_en'] . ': ' . mandi_range($m['price_min'], $m['price_max']) . ' on ' . $m['rate_date']);
         }
     }
     if ($ctxBody !== '') {
@@ -399,7 +399,7 @@ function ai_answer(string $q, ?callable $request = null, array $history = []): ?
         $landmarksOk = $text === null || ai_landmarks_ok($text, $q . ' ' . $ctxBody);
         $guessed = $text !== null && ai_guessed_bazaar($text, $q . ' ' . $ctxBody);
         if ($text !== null && $landmarksOk && $numbersOk && !$guessed && ai_phones_ok($text, $knownContacts)) {
-            if (!$isFollowup) {
+            if (!$isFollowup && empty($extra['mandi'])) { // a saved answer would give the same price for days
                 $db->exec('DELETE FROM ai_answers WHERE pinned = 0 AND created_at < NOW() - INTERVAL ' . AI_CACHE_DAYS . ' DAY');
                 $db->prepare('REPLACE INTO ai_answers (q_hash, question, answer) VALUES (?, ?, ?)')->execute([$hash, mb_substr($q, 0, 300), $text]);
             }
@@ -561,13 +561,15 @@ function ai_extra_context(string $q, array $history = []): array
         if (assistant_find($norm, $syn) !== null) $matchedItems[] = $name;
     }
     $wantsMandi = !empty($matchedItems) || assistant_find($norm, $lex['mandi']) !== null;
-    if ($wantsMandi && ($latest = mandi_latest())) {
-        $rows = $latest['rows'];
-        if ($matchedItems) {
-            $filtered = array_values(array_filter($rows, function ($r) use ($matchedItems) { return in_array($r['name_en'], $matchedItems, true); }));
-            if ($filtered) $rows = $filtered;
+    if ($wantsMandi) {
+        $lists = $matchedItems && assistant_find($norm, $lex['whole']) !== null ? ['whole', 'shop'] : ['shop', 'whole'];
+        foreach ($lists as $list) {
+            $rows = mandi_list($list)['rows'] ?? [];
+            if ($matchedItems) $rows = array_filter($rows, function ($r) use ($matchedItems) { return in_array($r['name_en'], $matchedItems, true); });
+            if (!$rows) continue;
+            $out['mandi'] = ['list' => $list, 'rows' => array_slice(array_values($rows), 0, 6)];
+            break;
         }
-        $out['mandi'] = ['date' => $latest['date'], 'rows' => array_slice($rows, 0, 6)];
     }
 
     return $out;

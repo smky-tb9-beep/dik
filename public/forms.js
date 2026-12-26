@@ -83,4 +83,11 @@
       }, function () { s.textContent = b.dataset.failed; });
     });
   });
+  // Mandi rates: "Same as last", and a changed price needs a new "Yes, it is right"
+  document.querySelectorAll('[data-en]').forEach(function (row) {
+    var same = row.querySelector('button'), box = row.querySelectorAll('input[inputmode]'), sure = row.querySelector('[type=checkbox]');
+    same.hidden = false;
+    same.addEventListener('click', function () { same.dataset.last.split('|').forEach(function (v, i) { box[i].value = v; }); if (sure) sure.checked = false; });
+    row.addEventListener('input', function (e) { if (sure && e.target !== sure) sure.checked = false; });
+  });
 })();

@@ -57,6 +57,25 @@
     }
   }
 
+  // ---- Mandi rates: the whole list is on the page already, so typing only hides rows
+  var find = document.querySelector('[data-find]');
+  if (find) {
+    var word = find.querySelector('input'), kind = find.querySelector('select'), none = document.querySelector('[data-none]');
+    var filter = function () {
+      var w = word.value.trim().toLowerCase(), any = false;
+      document.querySelectorAll('[data-group]').forEach(function (g) {
+        var here = false;
+        g.querySelectorAll('[data-name]').forEach(function (r) { r.hidden = r.dataset.name.indexOf(w) < 0; if (!r.hidden) here = true; });
+        g.hidden = !here || (kind && kind.value !== '' && kind.value !== g.dataset.group);
+        if (!g.hidden) any = true;
+      });
+      none.textContent = any ? '' : none.dataset.text;
+    };
+    find.hidden = false;
+    find.addEventListener('input', filter);
+    filter(); // the browser may bring back an earlier word
+  }
+
   // ---- Home: suggestions dropdown (ARIA combobox)
   var hero = document.querySelector('form.hero-search');
   var list = document.getElementById('hero-suggest');

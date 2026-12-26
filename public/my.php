@@ -96,6 +96,7 @@ layout_header(t('My account'), 'mid');
         <div class="acts"><form method="post" action="donor_edit.php" class="inline"><?= csrf_field() ?><?php if ($donorState === 'away'): ?><button class="sm" name="action" value="yes"><?= e(t('I can give blood again')) ?></button><?php elseif ($donorState !== 'rest'): ?><button class="secondary sm" name="action" value="gave"><?= e(t('I gave blood today')) ?></button><?php endif; ?></form>
           <?= report_form('caller', 'donor_edit.php', t('Report a caller'), '<input type="hidden" name="action" value="report"><label>' . e(t('The caller\'s number')) . ' ' . phone_input('') . '</label>') ?></div><?php endif; ?></div>
       <?= !$donor ? '<a class="act" href="donor_edit.php">' . e(t('Become a donor')) . '</a>' : donor_dot($donor) ?></div>
+    <?php if (mandi_can_enter($user)): ?><div class="line"><?= icon('wheat') ?><div><b><?= e(t('Mandi rates')) ?></b><small><?= e(t('You help us keep the prices fresh')) ?></small></div><a class="act" href="post_rates.php"><?= e(t('Enter rates')) ?></a></div><?php endif; ?>
     <div class="line"><?= icon('briefcase') ?><div><b><?= e(t('Hiring')) ?></b><small><?= e(t('Our team checks every job')) ?></small></div><a class="act" href="post_job.php"><?= e(t('Post a job')) ?></a></div>
   </div>
 </aside>

@@ -73,6 +73,7 @@ function assistant_lexicon(): array
             'hotel' => ['hotel', 'guest house', 'ہوٹل', 'گیسٹ ہاؤس'],
         ],
         'donors' => ['blood', 'khoon', 'khun', 'donor', 'donors', 'خون', 'ڈونر', 'عطیہ', 'بلڈ گروپ', 'بلڈ', 'ڈونیٹ'], // بلڈ: spoken English as Whisper writes it
+        'whole' => ['wholesale', 'whole sale', 'mandi', 'sabzi mandi', 'thok', 'thoke', 'crate', 'boli', 'منڈی', 'سبزی منڈی', 'تھوک', 'ہول سیل', 'کریٹ', 'بولی'], // prices at the Sabzi Mandi, not in shops
         'mandi' => ['rate', 'rates', 'price', 'prices', 'qeemat', 'keemat', 'bhao', 'bhaao', 'nirkh', 'mandi', 'قیمت', 'ریٹ', 'بھاؤ', 'نرخ', 'منڈی'],
         'prayer' => ['namaz', 'namaaz', 'prayer', 'prayers', 'azan', 'azaan', 'fajr', 'zuhr', 'zohar', 'dhuhr', 'asr', 'maghrib', 'isha', 'نماز', 'نمازوں', 'نمازیں', 'اذان', 'فجر', 'ظہر', 'عصر', 'مغرب', 'عشاء', 'عشا'],
         'fiqh' => [
@@ -112,6 +113,16 @@ function assistant_lexicon(): array
             'Eggs' => ['egg', 'eggs', 'anday', 'ande', 'انڈے', 'انڈا'],
             'Apples' => ['apple', 'apples', 'saib', 'seb', 'سیب'],
             'Bananas' => ['banana', 'bananas', 'kela', 'kelay', 'کیلا', 'کیلے'],
+            'Garlic' => ['garlic', 'lehsan', 'lahsan', 'lehsun', 'lahsun', 'لہسن'],
+            'Ginger' => ['ginger', 'adrak', 'ادرک'],
+            'Green chilli' => ['green chilli', 'green chilies', 'green chillies', 'green chili', 'hari mirch', 'sabz mirch', 'ہری مرچ', 'سبز مرچ'],
+            'Lemon' => ['lemon', 'lemons', 'nimbu', 'nimboo', 'leemu', 'لیموں'],
+            'Okra' => ['okra', 'bhindi', 'lady finger', 'بھنڈی'],
+            'Cauliflower' => ['cauliflower', 'phool gobi', 'gobi', 'gobhi', 'پھول گوبھی', 'گوبھی'],
+            'Carrot' => ['carrot', 'carrots', 'gajar', 'گاجر'],
+            'Oranges' => ['orange', 'oranges', 'kinnow', 'kinno', 'kinoo', 'malta', 'کینو', 'مالٹا'],
+            'Dhakki dates' => ['dhakki dates', 'dhakki', 'khajoor', 'khajur', 'ڈھکی کھجور', 'کھجور', 'کھجوریں'],
+            'Cooking oil' => ['cooking oil', 'khane ka tel', 'کوکنگ آئل', 'کھانے کا تیل'],
         ],
         // words that carry no meaning for search
         'stop' => ['pe', 'in', 'at', 'near', 'me', 'my', 'nearby', 'the', 'a', 'an', 'is', 'are', 'of', 'for', 'to', 'and', 'or', 'where', 'what',
@@ -138,6 +149,18 @@ function assistant_lexicon(): array
         'blood_letters' => ['اے بی' => 'AB', 'اے' => 'A', 'بی' => 'B', 'او' => 'O'],
         'blood_signs' => ['پازیٹو' => '+', 'پوزیٹو' => '+', 'پازیٹیو' => '+', 'پوزیٹیو' => '+', 'نیگیٹو' => '-', 'نیگیٹیو' => '-', 'نیگٹو' => '-'],
     ];
+    // Items the admin added or renamed, by the names they have now
+    $syn = $lex['items'];
+    foreach (mandi_items() as $i) {
+        $names = array_map('assistant_normalize', [$i['name_en'], $i['name_ur']]);
+        $known = $syn[$i['name_en']] ?? null;
+        foreach ($known ? [] : $syn as $key => $words) {
+            if (!array_intersect($names, array_map('assistant_normalize', $words))) continue;
+            $known = $words;
+            unset($lex['items'][$key]); // renamed
+        }
+        $lex['items'][$i['name_en']] = array_values(array_unique(array_merge($known ?? [], $names)));
+    }
     // Merge any admin-added custom categories so Ask DIS understands them automatically
     if (function_exists('categories_all')) {
         foreach (categories_all() as $slug => $c) {

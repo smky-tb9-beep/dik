@@ -4,7 +4,7 @@ $weather = weather_now();
 $prayers = prayer_all();
 $soonest = prayer_soonest($prayers, date('H:i'));
 $hijri = hijri_format(hijri_from_date(date('Y-m-d')));
-$mandi = mandi_latest();
+$mandi = array_values(array_filter([mandi_list('shop'), mandi_list('whole')], function ($l) { return $l && $l['rows']; }))[0] ?? null; // nothing older than 7 days
 $counts = listing_category_counts();
 $total = array_sum($counts);
 $recent = listings_recent(6);
@@ -79,10 +79,11 @@ layout_header(t('Home'), 'none');
     <div>
       <span class="label"><?= e(t('Mandi rates')) ?></span>
       <?php if ($mandi): ?>
-        <a href="mandi.php"><?= e(t('Updated {date}', ['date' => fmt_date($mandi['date'])])) ?></a>
+        <a href="mandi.php"><?= e($mandi['age'] === 0 ? t('Updated today') : t('Updated {date}', ['date' => fmt_date($mandi['date'])])) ?></a>
         <span class="sub"><?= e(t('{n} items', ['n' => count($mandi['rows'])])) ?></span>
       <?php else: ?>
-        <span class="sub"><?= e(t('Coming soon')) ?></span>
+        <a href="mandi.php"><?= e(t('See prices')) ?></a>
+        <span class="sub"><?= e(t('No new rates yet')) ?></span>
       <?php endif; ?>
     </div>
   </section>

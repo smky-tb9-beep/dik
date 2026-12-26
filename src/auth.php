@@ -133,7 +133,7 @@ function password_version(string $hash): string
 function current_user(): ?array
 {
     if (empty($_SESSION['uid'])) return null;
-    $q = db()->prepare('SELECT id, name, email, area, phone, uses, is_admin, password_hash FROM users WHERE id = ?');
+    $q = db()->prepare('SELECT id, name, email, area, phone, uses, is_admin, rates_helper, password_hash FROM users WHERE id = ?');
     $q->execute([$_SESSION['uid']]);
     $u = $q->fetch();
     if (!$u || !hash_equals(password_version($u['password_hash']), (string)($_SESSION['pwv'] ?? ''))) {

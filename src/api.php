@@ -107,7 +107,7 @@ function api_token_user(?string $plainToken): ?array
     if ($plainToken === null || $plainToken === '') return null;
     $hash = hash('sha256', $plainToken);
     $q = db()->prepare('SELECT t.id AS token_id, t.pw_version, t.expires_at,
-        u.id, u.name, u.email, u.area, u.phone, u.uses, u.is_admin, u.password_hash
+        u.id, u.name, u.email, u.area, u.phone, u.uses, u.is_admin, u.rates_helper, u.password_hash
         FROM api_tokens t JOIN users u ON u.id = t.user_id
         WHERE t.token_hash = ? AND t.expires_at > NOW() LIMIT 1');
     $q->execute([$hash]);
@@ -125,7 +125,22 @@ function api_token_user(?string $plainToken): ?array
 function api_user_format(array $u): array
 {
     return ['id' => (int)$u['id'], 'name' => $u['name'], 'email' => $u['email'], 'area' => $u['area'], 'phone' => $u['phone'],
-        'uses' => array_values(array_filter(explode(',', (string)$u['uses']))), 'is_admin' => (bool)$u['is_admin']];
+        'uses' => array_values(array_filter(explode(',', (string)$u['uses']))), 'is_admin' => (bool)$u['is_admin'], 'rates_helper' => (bool)$u['rates_helper']];
+}
+
+/** One list with its true dates; the app works out "Yesterday" itself, so a saved copy never looks new. */
+function api_mandi_list(string $list): array
+{
+    $l = mandi_list($list);
+    return ['date' => $l['date'] ?? null, 'share' => mandi_share($list), 'items' => array_map(function (array $r) use ($list): array {
+        return api_mandi_item($r, $list) + ['date' => $r['rate_date'], 'range' => mandi_range($r['price_min'], $r['price_max']), 'change' => $r['change']];
+    }, $l['rows'] ?? [])];
+}
+
+function api_mandi_item(array $i, string $list): array
+{
+    $u = MANDI_LISTS[$list];
+    return ['id' => (int)$i['id'], 'name_en' => $i['name_en'], 'name_ur' => $i['name_ur'], 'group' => $i['grp'], 'unit_en' => $i["{$u}_en"], 'unit_ur' => $i["{$u}_ur"]];
 }
 
 /** Ready-made reasons are saved in English; the person reads them in their own language. */
