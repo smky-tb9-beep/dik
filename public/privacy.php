@@ -13,6 +13,7 @@ $policy = [
             'Pictures added to a job or notice: public while it is live, then seen only by you and our admins. We remove the location saved inside the photo.',
             'Business photo proof and claim notes: seen only by our admins.',
             'If you help us enter mandi rates: our admins see which prices you entered. The prices stay after you delete your account, without your name.',
+            'If you help us check businesses: only our admins see which ones you checked. The details stay after you delete your account, without your name.',
             'Corrections you suggest for a business: seen by our admins and not linked to you.',
         ]],
         ['Asking the assistant', [
@@ -48,6 +49,7 @@ $policy = [
             'ملازمت یا اعلان کے ساتھ لگائی گئی تصویریں: جب تک وہ فعال رہے سب کو نظر آتی ہیں، پھر صرف آپ اور ہمارے ایڈمن دیکھ سکتے ہیں۔ تصویر میں محفوظ مقام کی معلومات ہم ہٹا دیتے ہیں۔',
             'کاروبار کی تصویری تصدیق اور دعوے کی تفصیل: صرف ہمارے ایڈمن دیکھتے ہیں۔',
             'اگر آپ منڈی کے نرخ درج کرنے میں ہماری مدد کرتے ہیں: ہمارے ایڈمن دیکھ سکتے ہیں کہ کون سے نرخ آپ نے درج کیے۔ اکاؤنٹ حذف کرنے کے بعد نرخ آپ کے نام کے بغیر رہتے ہیں۔',
+            'اگر آپ کاروباروں کی جانچ میں ہماری مدد کرتے ہیں: صرف ہمارے ایڈمن دیکھ سکتے ہیں کہ کون سے کاروبار آپ نے چیک کیے۔ اکاؤنٹ حذف کرنے کے بعد تفصیلات آپ کے نام کے بغیر رہتی ہیں۔',
             'کاروبار کے لیے آپ کی تجویز کردہ درستی: ہمارے ایڈمن دیکھتے ہیں، اور یہ آپ کے نام سے منسلک نہیں ہوتی۔',
         ]],
         ['اسسٹنٹ سے سوال پوچھنا', [

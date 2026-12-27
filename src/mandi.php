@@ -295,12 +295,7 @@ function mandi_helpers(): array
 
 function mandi_helper_add(string $email): void
 {
-    $q = db()->prepare('SELECT id, is_admin FROM users WHERE email = ?');
-    $q->execute([mb_strtolower(trim($email))]);
-    $u = $q->fetch();
-    if (!$u) throw new FieldException('email', t('No account uses this email. Ask them to sign up first.'));
-    if ($u['is_admin']) throw new FieldException('email', t('Admins can already enter rates.'));
-    db()->prepare('UPDATE users SET rates_helper = 1 WHERE id = ?')->execute([$u['id']]);
+    helper_add($email, 'rates_helper', t('Admins can already enter rates.'));
 }
 
 function mandi_helper_remove(int $userId): void

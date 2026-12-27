@@ -35,6 +35,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $error = $e;
     }
 }
+$details = details_for([$id])[$id] ?? [];
 $v = function (string $k) use ($b): string { return e($_POST[$k] ?? (string)$b[$k]); };
 layout_header($b['name'], 'mid');
 ?>
@@ -46,8 +47,9 @@ layout_header($b['name'], 'mid');
   <?= form_error($error) ?>
   <?= csrf_field() ?>
   <?php if (!$live): ?>
-  <?= business_form_parts($v, $b['hours'], $_POST, $b['proof_photo'] !== null) ?>
+  <?= business_form_parts($v, $b['hours'], $_POST, $b['proof_photo'] !== null, $details) ?>
   <?php else: ?>
+  <?php if ($boxes = details_form($b['category'], $details, $_POST)): ?><?= form_part(t('Good to know'), t('Optional. Visitors see these first, and Lehar answers from them. Leave out what you are not sure about.'), '<input type="hidden" name="details" value="1">' . $boxes) ?><?php endif; ?>
   <?= form_part(t('Contact and place'), t('Customers call this number and follow these directions.'),
       '<label>' . e(t('Phone')) . ' ' . phone_input($_POST['phone'] ?? $b['phone']) . '</label><label>' . e(t('Address')) . ' <input name="address" dir="auto" maxlength="255" value="' . $v('address') . '"></label>') ?>
   <?= form_part(t('Opening hours'), t('Days you leave out are shown as closed.'), hours_fields($b['hours'], $_POST)) ?>

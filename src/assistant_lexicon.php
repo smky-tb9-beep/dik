@@ -180,3 +180,70 @@ function assistant_lexicon(): array
     }
     return $GLOBALS['__lexicon_cache'] = $lex;
 }
+
+/** What people write for a checked detail ("field-option" of DETAILS). Only those of the category asked about are used. */
+const DETAIL_WORDS = [
+    'services-delivery' => ['home delivery', 'delivery', 'deliver', 'delivers', 'ghar tak', 'ہوم ڈیلیوری', 'ڈیلیوری', 'گھر تک'],
+    'services-open24' => ['24 hours', '24 hour', '24 7', '24 ghante', '24 ghantay', 'raat ko', 'all night', '24 گھنٹے', 'چوبیس گھنٹے', 'رات کو'],
+    'services-injections' => ['injection', 'injections', 'teeka', 'انجکشن', 'ٹیکہ'],
+    'services-animals' => ['animal medicine', 'veterinary', 'janwar', 'janwaron', 'جانور', 'جانوروں'],
+    'also-ambulance' => ['ambulance', 'ایمبولینس'],
+    'also-sehat' => ['sehat card', 'sehat sahulat', 'health card', 'صحت کارڈ', 'صحت سہولت'],
+    'for-girls' => ['girls', 'girl', 'larkiyon', 'larkiyan', 'لڑکیوں', 'لڑکیاں'],
+    'for-boys' => ['boys', 'boy', 'larkon', 'larkay', 'لڑکوں', 'لڑکے'],
+    'for-women' => ['women', 'ladies', 'female', 'khawateen', 'خواتین', 'عورتوں'],
+    'for-men' => ['men', 'gents', 'male', 'mard', 'mardon', 'مرد', 'مردوں'],
+    'also-van' => ['van', 'school van', 'وین'],
+    'also-bus' => ['bus', 'college bus', 'بس'],
+    'also-hostel' => ['hostel', 'ہاسٹل'],
+    'also-hifz' => ['hifz', 'حفظ'],
+    'also-evening' => ['evening', 'evening classes', 'shaam', 'شام'],
+    'food-bbq' => ['bbq', 'barbecue', 'tikka', 'باربی کیو', 'تکہ'],
+    'food-fast' => ['burger', 'pizza', 'shawarma', 'برگر'],
+    'food-chinese' => ['chinese', 'چائنیز'],
+    'food-bakery' => ['bakery', 'cake', 'sweets', 'mithai', 'بیکری', 'کیک', 'مٹھائی'],
+    'food-tea' => ['tea', 'chai', 'coffee', 'چائے', 'کافی'],
+    'services-takeaway' => ['take away', 'takeaway', 'parcel', 'پارسل'],
+    'services-family' => ['family hall', 'family', 'فیملی'],
+    'services-parking' => ['parking', 'پارکنگ'],
+    'also-parking' => ['parking', 'پارکنگ'],
+    'also-ac' => ['ac', 'air conditioned', 'air conditioning', 'اے سی'],
+    'also-family' => ['family room', 'family rooms', 'family', 'فیملی'],
+    'also-power' => ['generator', 'ups', 'backup power', 'جنریٹر'],
+    'also-wifi' => ['wifi', 'wi fi', 'internet', 'وائی فائی'],
+    'also-catering' => ['catering', 'کیٹرنگ'],
+    'also-women_hall' => ['separate hall', 'ladies hall', 'الگ ہال'],
+    'kinds-cars' => ['car', 'cars', 'gari', 'gaari', 'گاڑی', 'گاڑیوں'],
+    'kinds-motorcycles' => ['motorcycle', 'motorcycles', 'motorbike', 'bike', 'موٹر سائیکل'],
+    'kinds-tractors' => ['tractor', 'tractors', 'ٹریکٹر'],
+    'kinds-trucks' => ['truck', 'trucks', 'ٹرک'],
+    'services-repair' => ['repair', 'repairing', 'mechanic', 'marammat', 'مرمت'],
+    'services-parts' => ['spare parts', 'parts', 'پارٹس'],
+    'services-tyres' => ['tyre', 'tyres', 'tire', 'puncture', 'ٹائر', 'پنکچر'],
+    'services-wholesale' => ['wholesale', 'thok', 'تھوک', 'ہول سیل'],
+    'services-installments' => ['installment', 'installments', 'instalments', 'qist', 'qiston', 'قسط', 'قسطوں'],
+    'services-bridal' => ['bridal', 'bride', 'dulhan', 'دلہن', 'برائیڈل'],
+    'services-home' => ['home service', 'گھر پر'],
+    'pay-easypaisa' => ['easypaisa', 'easy paisa', 'jazzcash', 'jazz cash', 'ایزی پیسہ', 'جاز کیش'],
+    'pay-card' => ['bank card', 'debit card', 'credit card', 'کارڈ'],
+    'also-trainer' => ['trainer', 'ٹرینر'],
+];
+
+/** Checked details named in normalized $norm, as filters for listing_search(). */
+function assistant_detail_filters(string $norm, ?string $category): array
+{
+    $out = [];
+    foreach (details_fields($category) as $field => $f) {
+        foreach (array_keys($f['options']) as $k) if (assistant_find($norm, DETAIL_WORDS["$field-$k"] ?? []) !== null) $out[] = [$field, (string)$k];
+    }
+    return $out;
+}
+
+/** The search terms without the words that became filters or name the category: only an area or a name is left. */
+function assistant_detail_strip(string $terms, array $filters, ?string $category): string
+{
+    $drop = explode(' ', 'with having has wali wala walay wale sath saath jis jahan karne karta karti service والی والا والے ساتھ جس جہاں');
+    foreach ($filters as [$field, $k]) foreach (DETAIL_WORDS["$field-$k"] as $w) $drop = array_merge($drop, explode(' ', $w));
+    foreach (assistant_lexicon()['categories'][$category] ?? [] as $w) $drop = array_merge($drop, explode(' ', $w));
+    return implode(' ', array_diff(explode(' ', $terms), $drop));
+}

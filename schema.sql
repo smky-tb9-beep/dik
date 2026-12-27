@@ -576,3 +576,21 @@ SELECT b.id, b.category, m.to_cat FROM businesses b JOIN (
 ON DUPLICATE KEY UPDATE applied = IF(listing_moves.new_category = 'other', 0, applied), new_category = IF(listing_moves.new_category = 'other', VALUES(new_category), listing_moves.new_category);
 UPDATE businesses b JOIN listing_moves m ON m.business_id = b.id AND m.applied = 0
 SET b.category = m.new_category, b.updated_at = b.updated_at, m.applied = 1;
+
+-- A few checked details for each type of business (src/details.php), and helpers who phone or visit (2026-12-27).
+CREATE TABLE IF NOT EXISTS business_details (
+  business_id INT UNSIGNED NOT NULL,
+  field VARCHAR(20) NOT NULL,
+  value VARCHAR(100) NOT NULL,
+  PRIMARY KEY (business_id, field, value),
+  INDEX (field, value),
+  FOREIGN KEY (business_id) REFERENCES businesses(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+ALTER TABLE businesses ADD COLUMN IF NOT EXISTS checked_at DATETIME NULL;
+ALTER TABLE businesses ADD COLUMN IF NOT EXISTS checked_how ENUM('phone','visit','owner') NULL;
+ALTER TABLE businesses ADD COLUMN IF NOT EXISTS checked_by INT UNSIGNED NULL;
+ALTER TABLE businesses ADD COLUMN IF NOT EXISTS later_until DATE NULL; -- "No answer, later": at the end of the helpers' list until this day
+ALTER TABLE businesses ADD CONSTRAINT businesses_checked_by FOREIGN KEY IF NOT EXISTS (checked_by) REFERENCES users(id) ON DELETE SET NULL;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS listings_helper TINYINT(1) NOT NULL DEFAULT 0;
+ALTER TABLE suggestions ADD COLUMN IF NOT EXISTS user_id INT UNSIGNED NULL; -- the helper who sent it; NULL for visitors
+ALTER TABLE suggestions ADD CONSTRAINT suggestions_user FOREIGN KEY IF NOT EXISTS (user_id) REFERENCES users(id) ON DELETE SET NULL;

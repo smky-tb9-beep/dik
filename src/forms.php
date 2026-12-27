@@ -75,7 +75,7 @@ function form_part(string $title, string $help, string $fields): string
 }
 
 /** The whole business form for people: add, or correct and send again. $v returns the escaped value of a field. */
-function business_form_parts(callable $v, ?string $hours, array $post, bool $hasPhoto): string
+function business_form_parts(callable $v, ?string $hours, array $post, bool $hasPhoto, array $details = []): string
 {
     $options = '<option value="">' . e(t('Choose…')) . '</option>';
     foreach (array_keys(categories_map()) as $k) $options .= '<option value="' . e($k) . '"' . ($v('category') === e($k) ? ' selected' : '') . '>' . e(category_label($k)) . '</option>';
@@ -87,6 +87,7 @@ function business_form_parts(callable $v, ?string $hours, array $post, bool $has
             . '<label>' . e(t('Category')) . ' <select name="category" required>' . $options . '</select></label>'
             . '<label>' . e(t('Area / Mohalla')) . ' <input name="area" dir="auto" required maxlength="100" value="' . $v('area') . '"></label>'
             . '<label class="full">' . e(t('Short description')) . ' <textarea name="description" dir="auto" maxlength="2000" rows="3" placeholder="' . e(t('For a doctor, write the specialty: heart, skin, child…')) . '">' . $v('description') . '</textarea></label>')
+        . details_form_all(html_entity_decode($v('category'), ENT_QUOTES, 'UTF-8'), $details, $post, function (string $boxes): string { return form_part(t('Good to know'), t('Optional. Visitors see these first, and Lehar answers from them. Leave out what you are not sure about.'), $boxes); })
         . form_part(t('Contact and place'), t('Customers call this number and follow these directions.'),
             '<label>' . e(t('Phone')) . ' ' . phone_input(html_entity_decode($v('phone'), ENT_QUOTES, 'UTF-8')) . '</label>'
             . '<label>' . e(t('Address')) . ' <input name="address" dir="auto" maxlength="255" value="' . $v('address') . '"></label>' . $position)

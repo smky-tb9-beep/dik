@@ -11,6 +11,24 @@ if ($method === 'GET') {
         api_ok(api_listing_format($b));
     }
 
+    if (isset($_GET['fields'])) api_ok(['fields' => details_form_data((string)$_GET['fields'])]);
+    if (isset($_GET['form'])) { // the owner's or helper's form of one business
+        $u = api_require_user();
+        $s = db()->prepare('SELECT * FROM businesses WHERE id = ?');
+        $s->execute([(int)$_GET['form']]);
+        $b = $s->fetch();
+        if (!$b || ((int)$b['owner_id'] !== $u['id'] && !listing_can_check($u, $b))) api_error('Forbidden.', 403);
+        api_ok(['item' => api_listing_format($b), 'version' => details_version((int)$b['id']), 'fields' => details_form_data($b['category'], details_for([$b['id']])[$b['id']] ?? [])]);
+    }
+    if (isset($_GET['to_check'])) {
+        $u = api_require_user();
+        if (!listing_is_helper($u)) api_error('Forbidden.', 403);
+        $tab = (string)$_GET['to_check'];
+        $page = max(1, (int)($_GET['page'] ?? 1));
+        $r = listings_to_check($u, $tab, (string)($_GET['category'] ?? ''), (string)($_GET['area'] ?? ''), $page);
+        api_ok(['items' => api_listings_format($r['items']), 'total' => $r['total'], 'page' => $page, 'counts' => listings_to_check_counts($u), 'areas' => listing_check_areas($u, $tab)]);
+    }
+
     $q = isset($_GET['q']) ? (string)$_GET['q'] : null;
     $cat = isset($_GET['category']) && $_GET['category'] !== '' ? (string)$_GET['category'] : null;
     $page = max(1, (int)($_GET['page'] ?? 1));
@@ -19,13 +37,14 @@ if ($method === 'GET') {
     $lng = isset($_GET['lng']) && is_numeric($_GET['lng']) ? (float)$_GET['lng'] : null;
 
     [$lat, $lng, $farKm] = visitor_location($lat, $lng);
-    $res = listing_search($q, $cat, $page, $perPage, $lat, $lng, [null, null], true);
+    $res = listing_search($q, $cat, $page, $perPage, $lat, $lng, [null, null], true, details_filters_from($cat !== null && category_exists($cat) ? $cat : null, $_GET));
     api_ok([
-        'items' => array_map('api_listing_format', $res['items']),
+        'items' => api_listings_format($res['items']),
         'total' => $res['total'],
         'page' => $page,
         'per_page' => $perPage,
         'far_km' => $farKm,
+        'filters' => details_filters_data($cat !== null && category_exists($cat) ? $cat : null),
     ]);
 }
 
@@ -73,6 +92,16 @@ try {
             $u = api_require_user();
             $id = (int)($body['id'] ?? 0);
             listing_owner_update($id, $u['id'], $body);
+            api_ok(['updated' => true]);
+            break;
+
+        case 'check':
+        case 'later':
+            $u = api_require_user();
+            if (!listing_is_helper($u)) api_error('Forbidden.', 403);
+            $id = (int)($body['id'] ?? 0);
+            if ($action === 'later') listing_check_later($id, $u);
+            else listing_check_save($id, $u, array_map(function ($v) { return is_scalar($v) ? (string)$v : ''; }, $body));
             api_ok(['updated' => true]);
             break;
 

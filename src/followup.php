@@ -105,7 +105,9 @@ function followup_answer(string $q, ?array $user, ?float $lat, ?float $lng, arra
             foreach ($places as $b) if ($b['hours']) $html .= $say($b['name'] . ': ' . $b['hours']);
             return $done($html ?: $say(t('We do not have their opening hours yet. Please call before you go.')), $places);
         case 'price':
-            return $done($say(t('We do not have prices, fees or how long it takes. Please ask them directly.')), $places);
+            $html = '';
+            foreach ($places as $b) if (($line = details_price_line($b)) !== null) $html .= $say($b['name'] . ': ' . $line);
+            return $done($html ?: $say(t('We do not have prices, fees or how long it takes. Please ask them directly.')), $places);
         case 'best':
             return $places ? $done($say(t('We do not have ratings or prices yet, so these are in no special order.')), $places) : null;
         case 'closest':

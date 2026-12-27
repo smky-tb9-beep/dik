@@ -269,6 +269,10 @@ function ai_format_place(array $b): string
         $note = mb_substr(preg_replace('/\s+/u', ' ', trim($b['description'])), 0, 80);
         if ($note !== '') $parts[] = $note;
     }
+    if (isset($b['id'], $b['category']) && $rows = details_rows($b, details_for([$b['id']])[$b['id']] ?? [])) {
+        foreach ($rows as $r) $parts[] = $r['label'] . ': ' . $r['text'];
+        if (($line = details_checked_line($b + ['checked_at' => null, 'checked_how' => null])) !== null) $parts[] = $line;
+    }
     return '- ' . implode(' | ', $parts);
 }
 
@@ -451,7 +455,7 @@ function ai_context(string $q, array $history = []): array
             array_push($args, ...array_fill(0, 5, '%' . addcslashes($v, '\\%_') . '%'));
         }
     }
-    $rows = db()->prepare("SELECT id, name, category, area, address, phone, hours, description, lat, lng FROM businesses WHERE status = 'approved' AND ("
+    $rows = db()->prepare("SELECT id, name, category, area, address, phone, hours, description, lat, lng, checked_at, checked_how FROM businesses WHERE status = 'approved' AND ("
         . implode(' OR ', $or) . ') LIMIT 200');
     $rows->execute($args);
 

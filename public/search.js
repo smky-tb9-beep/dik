@@ -23,12 +23,16 @@
           if (!head || !newHead || !body || !newBody) return;
           // update the status text in place so screen readers announce the new count
           head.querySelector('[role=status]').textContent = newHead.querySelector('[role=status]').textContent;
+          var was = document.activeElement && document.activeElement.form === form ? document.activeElement.name : '';
           body.replaceWith(newBody);
+          var again = was && newBody.querySelector('[name="' + was + '"]'); // keep the place of a keyboard user
+          if (again) again.focus();
           history.replaceState(null, '', url);
         })
         .catch(function () { /* aborted or offline: the Search button still works */ });
     };
     form.querySelector('input[name=q]').addEventListener('input', debounce(run, 250));
+    document.addEventListener('change', function (e) { if (e.target.form === form && e.target.name.indexOf('f_') === 0) run(); });
     var nearBtn = form.querySelector('[data-near-me]');
     if (nearBtn) {
       if (!navigator.geolocation) {

@@ -89,6 +89,12 @@ if ($editId) {
       </details>
     </section>
     <section class="card">
+      <h2><?= e(t('Good to know')) ?></h2>
+      <p class="muted"><?= e(details_checked_line($b) ?? t('Nobody has checked this business yet.')) ?></p>
+      <?= details_form_all((string)($_POST['category'] ?? $b['category']), details_for([$id])[$id] ?? [], $_POST, function (string $boxes): string { return '<div class="fields">' . $boxes . '</div>'; }) ?>
+      <div class="fields"><label><?= e(t('How did you check?')) ?> <select name="how"><?= options(['phone' => t('By phone'), 'visit' => t('I went there')], (string)($_POST['how'] ?? ''), t('Not checked now')) ?></select></label></div>
+    </section>
+    <section class="card">
       <h2><?= e(t('What Lehar can answer')) ?></h2>
       <p class="muted"><?= e(paid_active($b['lehar_until'])
           ? t('On until {date}. Lehar answers customers from the description and the details below.', ['date' => fmt_date($b['lehar_until'])])

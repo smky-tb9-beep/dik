@@ -56,8 +56,9 @@ function listing_word_variants(string $w): array
     return array_values(array_unique($out));
 }
 
-function listing_search(?string $q, ?string $category, int $page = 1, int $perPage = 20, ?float $lat = null, ?float $lng = null, array $kind = [null, null], bool $paidFirst = false): array
+function listing_search(?string $q, ?string $category, int $page = 1, int $perPage = 20, ?float $lat = null, ?float $lng = null, array $kind = [null, null], bool $paidFirst = false, array $filters = []): array
 {
+    // $filters: see details_filters_from(); every one must match
     // $paidFirst: Featured listings lead and carry 'sponsored' = 1. For browsing only, never for Lehar or a text search.
     $paid = $paidFirst && trim((string)$q) === '' ? "COALESCE(featured_until >= '" . date('Y-m-d') . "', 0)" : '0';
     $where = ["status = 'approved'"];
@@ -91,6 +92,10 @@ function listing_search(?string $q, ?string $category, int $page = 1, int $perPa
         $where[] = "name $op ?";
         $args[] = $kind[$i];
     }
+    foreach ($filters as [$field, $value]) {
+        $ids = $field === 'open' ? listing_open_ids($category) : details_filter_ids($field, $value);
+        $where[] = $ids ? 'id IN (' . implode(',', $ids) . ')' : '0';
+    }
     $sqlWhere = implode(' AND ', $where);
     $count = db()->prepare("SELECT COUNT(*) FROM businesses WHERE $sqlWhere");
     $count->execute($args);
@@ -114,6 +119,19 @@ function listing_search(?string $q, ?string $category, int $page = 1, int $perPa
         $items->execute($args);
     }
     return ['items' => $items->fetchAll(), 'total' => (int)$count->fetchColumn()];
+}
+
+/** Published businesses (of a category) whose hours we can read: id => hours. */
+function listing_hours(?string $category): array
+{
+    $q = db()->prepare("SELECT id, hours FROM businesses WHERE status = 'approved' AND COALESCE(hours, '') <> ''" . ($category !== null ? ' AND category = ?' : ''));
+    $q->execute($category !== null ? [$category] : []);
+    return array_filter($q->fetchAll(PDO::FETCH_KEY_PAIR), function ($h) { return assistant_is_open_now($h) !== null; });
+}
+
+function listing_open_ids(?string $category, ?int $ts = null): array
+{
+    return array_keys(array_filter(listing_hours($category), function ($h) use ($ts) { return assistant_is_open_now($h, $ts) === true; }));
 }
 
 function listing_get(int $id): ?array
@@ -172,11 +190,21 @@ function listing_clean(array $d, array $keys): array
 function listing_create(array $data, int $ownerId, string $proofPhoto): int
 {
     $c = listing_clean($data, ['name', 'category', 'area', 'phone', 'address', 'lat', 'lng', 'hours', 'description']);
+    $details = isset($data['details']) ? details_clean($c['category'], $data) : [];
     db()->prepare("INSERT INTO businesses (name, category, area, phone, phone_norm, address, lat, lng, hours, description,
         owner_id, proof_photo, source, status) VALUES (?,?,?,?,?,?,?,?,?,?,?,?, 'owner', 'pending')")
         ->execute([$c['name'], $c['category'], $c['area'], $c['phone'], normalize_phone($c['phone']), $c['address'],
             $c['lat'], $c['lng'], $c['hours'], $c['description'], $ownerId, $proofPhoto]);
-    return (int)db()->lastInsertId();
+    $id = (int)db()->lastInsertId();
+    listing_owner_details($id, $c['category'], $details);
+    return $id;
+}
+
+/** Details the owner entered with a new or corrected business. */
+function listing_owner_details(int $id, string $category, array $clean): void
+{
+    details_save($id, $category, $clean);
+    if ($clean) db()->prepare("UPDATE businesses SET checked_at = ?, checked_how = 'owner', checked_by = NULL WHERE id = ?")->execute([date('Y-m-d H:i:s'), $id]);
 }
 
 function listings_owned_by(int $userId): array
@@ -189,15 +217,28 @@ function listings_owned_by(int $userId): array
 /** Owners may change contact details only; name/category changes go through admin. */
 function listing_owner_update(int $id, int $userId, array $data): void
 {
-    $q = db()->prepare('SELECT owner_id FROM businesses WHERE id = ?');
+    $q = db()->prepare('SELECT owner_id, category FROM businesses WHERE id = ?');
     $q->execute([$id]);
-    if ((int)$q->fetchColumn() !== $userId) throw new InvalidArgumentException(t('You can only edit your own business.'));
+    $b = $q->fetch();
+    if (!$b || (int)$b['owner_id'] !== $userId) throw new InvalidArgumentException(t('You can only edit your own business.'));
     $keys = array_values(array_intersect(['phone', 'hours', 'description', 'address'], array_keys($data)));
-    if (!$keys) return;
+    $details = isset($data['details']); // older apps do not send them
+    if (!$keys && !$details) return;
     $c = listing_clean($data, $keys);
     if (isset($c['phone'])) $c['phone_norm'] = normalize_phone($c['phone']);
+    $category = $b['category'];
+    $clean = $details ? details_clean($category, $data) : [];
+    if ($details) $c += ['checked_at' => date('Y-m-d H:i:s'), 'checked_how' => 'owner', 'checked_by' => null];
     $set = implode(', ', array_map(function ($k) { return "$k = ?"; }, array_keys($c)));
-    db()->prepare("UPDATE businesses SET $set WHERE id = ?")->execute(array_merge(array_values($c), [$id]));
+    db()->beginTransaction();
+    try {
+        db()->prepare("UPDATE businesses SET $set WHERE id = ?")->execute(array_merge(array_values($c), [$id]));
+        if ($details) details_save($id, $category, $clean);
+        db()->commit();
+    } catch (Throwable $e) {
+        db()->rollBack();
+        throw $e;
+    }
 }
 
 function listing_set_status(int $id, string $status, ?string $reason = null): void
@@ -219,11 +260,13 @@ function listing_resend(int $id, int $userId, array $data, array $file = []): vo
     $dup = db()->prepare("SELECT 1 FROM businesses WHERE phone_norm = ? AND id <> ? AND status <> 'rejected'");
     $dup->execute([$c['phone_norm'], $id]);
     if ($dup->fetch()) throw new FieldException('phone', t('This phone number is already listed.'));
+    $details = isset($data['details']) ? details_clean($c['category'], $data) : null;
     $photo = ($file['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE ? null : store_proof_photo($file);
     if ($photo) $c['proof_photo'] = $photo;
     try {
         db()->prepare('UPDATE businesses SET ' . implode(', ', array_map(function ($k) { return "$k = ?"; }, array_keys($c)))
             . ", created_at = IF(status = 'rejected', NOW(), created_at), status = 'pending', reject_reason = NULL WHERE id = ?")->execute(array_merge(array_values($c), [$id]));
+        if ($details !== null) listing_owner_details($id, $c['category'], $details);
     } catch (Throwable $e) {
         if ($photo) @unlink(PROOF_DIR . "/$photo");
         throw $e;
@@ -243,7 +286,8 @@ function duplicate_phone_message(array $dup): string
 /** Validate, store the proof photo, insert; the photo is deleted again if the insert fails. */
 function listing_submit(array $data, array $file, int $ownerId): int
 {
-    listing_clean($data, ['name', 'category', 'area', 'phone']);
+    $c = listing_clean($data, ['name', 'category', 'area', 'phone']);
+    if (isset($data['details'])) details_clean($c['category'], $data); // before the photo is stored
     user_require_phone($ownerId);
     $photo = store_proof_photo($file);
     try {

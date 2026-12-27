@@ -213,12 +213,13 @@ function assistant_card(array $b, ?string $asked = null): string
     $dist = (isset($b['distance_km']) && $b['distance_km'] !== null)
         ? '<span dir="ltr">' . e(number_format((float)$b['distance_km'], 1)) . ' km</span>'
         : '';
+    $tags = details_tags($b, details_for([$b['id']])[$b['id']] ?? [], 3);
     return '<li class="row" data-biz-id="' . (int)$b['id'] . '">'
         . '<span class="ic ' . category_class($b['category']) . '">' . category_icon($b['category']) . '</span>'
         . '<span class="main"><a href="business.php?id=' . (int)$b['id'] . '">' . e($b['name']) . '</a>'
         . '<span class="meta">' . ($b['category'] !== $asked ? '<span>' . e(category_label($b['category'])) . '</span>' : '')
         . (($b['area'] || $b['address']) ? '<span>' . e($b['area'] ?: $b['address']) . '</span>' : '')
-        . $dist . '</span></span>'
+        . $dist . '</span>' . details_tags_html($tags, $tags ? details_checked_line($b + ['checked_at' => null, 'checked_how' => null]) : null) . '</span>'
         . ($end !== '' ? '<span class="end">' . $end . '</span>' : '')
         . '</li>';
 }
@@ -576,6 +577,12 @@ function assistant_answer(string $q, ?array $user, bool $allowMulti = true, ?flo
                 $p['terms'] = trim(preg_replace('/\s+/u', ' ', preg_replace($trip, ' ', $p['terms'])));
                 $html .= $say(t('We do not have bus routes, times or fares. Please ask at one of these:'));
             }
+            // "girls school with van", "home delivery pharmacy": by the checked details, when some business has them
+            $unsure = [];
+            $filters = $spec === null ? assistant_detail_filters($normQ, $cat) : [];
+            $rest = $filters ? assistant_detail_strip($p['terms'], $filters, $cat) : $p['terms'];
+            $useFilterGps = $hasGps && $rest === '';
+            $filterNames = implode(lang() === 'ur' ? '، ' : ', ', array_map(function ($f) use ($cat) { return details_fields($cat)[$f[0]]['options'][$f[1]]; }, $filters));
             if ($spec !== null) {
                 $useGps = $hasGps;
                 $per = $wantsOpen ? 20 : 5;
@@ -594,7 +601,11 @@ function assistant_answer(string $q, ?array $user, bool $allowMulti = true, ?flo
                     $html .= assistant_more('add.php', t('Know a place? Add it to the directory'));
                     break;
                 }
+            } elseif ($filters && ($r = listing_search($rest, $cat, 1, $wantsOpen ? 20 : 5, $useFilterGps ? $lat : null, $useFilterGps ? $lng : null, $kind, false, $filters))['total'] > 0) {
+                $html .= $say(t('We know that these have: {what}.', ['what' => $filterNames]));
             } else {
+                $unsure = $filters;
+                $filters = [];
                 $r = $useGps
                     ? listing_search(null, $cat, 1, $wantsOpen ? 20 : 5, $lat, $lng, $kind)
                     : listing_search($p['terms'], $cat, 1, $wantsOpen ? 20 : 5, null, null, $kind);
@@ -609,7 +620,7 @@ function assistant_answer(string $q, ?array $user, bool $allowMulti = true, ?flo
                     $html .= $say(t('We could not confirm any of these as open now. Please call before you go.'));
                 }
             }
-            $query = array_filter(($spec !== null ? ['q' => specialty_label($spec)] : ['q' => $p['terms'], 'category' => $cat]) + ($useGps ? ['lat' => $lat, 'lng' => $lng] : []));
+            $query = array_filter(($spec !== null ? ['q' => specialty_label($spec)] : ['q' => $filters ? $rest : $p['terms'], 'category' => $cat] + details_filters_query($filters)) + ($useGps ? ['lat' => $lat, 'lng' => $lng] : []));
             // Procedural questions (e.g. "how to apply for domicile at dc office") with no exact listing match should go to the AI
             // rather than dumping unrelated places from a generic category fallback.
             $isProcedural = (bool)preg_match('/(?<![\p{L}\p{N}])(?:how\s+to|apply|renew|renewal|procedure|process|tarika|tareeqa|kaise|banwana|banwane|کیسے|طریقہ)(?![\p{L}\p{N}])/iu', assistant_normalize($q));
@@ -672,6 +683,10 @@ function assistant_answer(string $q, ?array $user, bool $allowMulti = true, ?flo
             if ($html === '') $html .= $say(t($r['total'] === 1 ? 'I found {n} place:' : 'I found {n} places:', ['n' => $r['total']]));
             if (preg_match('/(?<![\p{L}])(?:best|top|rent|kiraya|کرایہ|rated|ratings?|reviews?|prices?|qeemat|keemat|fees?|بہترین|قیمت|فیس|cheap|cheapest|sast[aie]|rupees|rs|ریٹڈ|ریٹنگ|سست[ایے]|روپے)(?![\p{L}])/u', $normQ)) {
                 $html .= $say(t('We do not have ratings or prices yet, so these are in no special order.'));
+            }
+            if ($unsure) { // a name that says it ("Girls High School") is answer enough
+                $say1 = array_filter($unsure, function ($f) use ($r) { return !array_filter($r['items'], function ($b) use ($f) { return assistant_find(assistant_normalize($b['name']), DETAIL_WORDS["{$f[0]}-{$f[1]}"]) !== null; }); });
+                if ($say1) $html .= $say(t('We do not know yet which of these have: {what}. Please call to ask.', ['what' => implode(lang() === 'ur' ? '، ' : ', ', array_map(function ($f) use ($cat) { return details_fields($cat)[$f[0]]['options'][$f[1]]; }, $say1))]));
             }
             if (!$wantsOpen && preg_match('/(?<!\p{L})(?:clos(?:e|es|ing)|what time|timings?|sunday|اتوار|ٹائمنگ|اوقات)(?!\p{L})/u', $normQ) && !array_filter(array_column($r['items'], 'hours'))) {
                 $html .= $say(t('We do not have their opening hours yet. Please call before you go.'));

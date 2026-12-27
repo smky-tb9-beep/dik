@@ -71,6 +71,12 @@
     }
     box.addEventListener('change', update); update();
   });
+  // Business form: the details that belong to the chosen category
+  document.querySelectorAll('[data-cats]').forEach(function (box) {
+    var choice = box.closest('form').elements.category;
+    function update() { box.hidden = box.disabled = box.dataset.cats.split(' ').indexOf(choice.value) < 0; }
+    choice.addEventListener('change', update); update();
+  });
   document.querySelectorAll('[data-locate]').forEach(function (b) {
     b.addEventListener('click', function () {
       var s = b.form.querySelector('[data-locate-status]');

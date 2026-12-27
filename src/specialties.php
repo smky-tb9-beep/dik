@@ -58,8 +58,8 @@ function specialty_strip(string $text, string $slug): string
 }
 
 /**
- * Ids of approved doctors and hospitals whose name or description names the specialty, and which match every word of
- * $terms. A clinic filed under another category counts when its name starts with "Dr".
+ * Ids of approved doctors and hospitals with this specialty ticked, or, when none is ticked, whose name or description
+ * names it; they also match every word of $terms. A clinic filed under another category counts when its name starts with "Dr".
  * shortcut: checks every doctor and hospital in PHP; move to an indexed column if there are ever thousands.
  */
 function specialty_ids(string $slug, string $terms = ''): array
@@ -67,10 +67,11 @@ function specialty_ids(string $slug, string $terms = ''): array
     $rows = db()->query("SELECT id, name, area, address, description FROM businesses
         WHERE status = 'approved' AND (category IN ('doctor', 'hospital') OR name LIKE 'dr %' OR name LIKE 'dr.%')")->fetchAll();
     $words = array_merge(SPECIALTIES[$slug][2], SPECIALTIES[$slug][3]);
+    $ticked = array_map(function ($d) { return $d['specialty'] ?? null; }, details_for(array_column($rows, 'id')));
     $ids = [];
     foreach ($rows as $b) {
         $about = assistant_normalize($b['name'] . ' ' . $b['description']);
-        if (assistant_find($about, $words) === null) continue;
+        if (isset($ticked[$b['id']]) ? !in_array($slug, $ticked[$b['id']], true) : assistant_find($about, $words) === null) continue;
         $all = $about . ' ' . assistant_normalize($b['area'] . ' ' . $b['address']);
         foreach (preg_split('/\s+/u', $terms, -1, PREG_SPLIT_NO_EMPTY) as $w) {
             $hit = false;

@@ -107,7 +107,7 @@ function api_token_user(?string $plainToken): ?array
     if ($plainToken === null || $plainToken === '') return null;
     $hash = hash('sha256', $plainToken);
     $q = db()->prepare('SELECT t.id AS token_id, t.pw_version, t.expires_at,
-        u.id, u.name, u.email, u.area, u.phone, u.uses, u.is_admin, u.rates_helper, u.password_hash
+        u.id, u.name, u.email, u.area, u.phone, u.uses, u.is_admin, u.rates_helper, u.listings_helper, u.password_hash
         FROM api_tokens t JOIN users u ON u.id = t.user_id
         WHERE t.token_hash = ? AND t.expires_at > NOW() LIMIT 1');
     $q->execute([$hash]);
@@ -125,7 +125,8 @@ function api_token_user(?string $plainToken): ?array
 function api_user_format(array $u): array
 {
     return ['id' => (int)$u['id'], 'name' => $u['name'], 'email' => $u['email'], 'area' => $u['area'], 'phone' => $u['phone'],
-        'uses' => array_values(array_filter(explode(',', (string)$u['uses']))), 'is_admin' => (bool)$u['is_admin'], 'rates_helper' => (bool)$u['rates_helper']];
+        'uses' => array_values(array_filter(explode(',', (string)$u['uses']))), 'is_admin' => (bool)$u['is_admin'], 'rates_helper' => (bool)$u['rates_helper'],
+        'listings_helper' => (bool)$u['listings_helper']];
 }
 
 /** One list with its true dates; the app works out "Yesterday" itself, so a saved copy never looks new. */
@@ -281,8 +282,10 @@ function api_device_register(?int $userId, array $data): array
 }
 
 /** Formats a business row cleanly for JSON responses. */
-function api_listing_format(array $b): array
+/** $d: this business's part of details_for(), when the caller has already read it for the whole list. */
+function api_listing_format(array $b, ?array $d = null): array
 {
+    $d = $d ?? details_for([$b['id']])[$b['id']] ?? [];
     return [
         'id' => (int)$b['id'],
         'name' => $b['name'],
@@ -302,7 +305,18 @@ function api_listing_format(array $b): array
         'sponsored' => !empty($b['sponsored']),
         'photos' => paid_active($b['featured_until'] ?? null)
             ? array_map(function ($f) { return APP_URL . '/photo.php?f=' . $f; }, listing_photos((int)$b['id'])) : [],
+        'details' => details_rows($b, $d),
+        'tags' => details_tags($b, $d),
+        'open' => assistant_is_open_now($b['hours'] ?? null),
+        'checked' => details_checked_line($b),
+        'checked_old' => details_old($b),
     ];
+}
+
+function api_listings_format(array $items): array
+{
+    $d = details_for(array_column($items, 'id'));
+    return array_map(function (array $b) use ($d) { return api_listing_format($b, $d[$b['id']] ?? []); }, $items);
 }
 
 /** Bootstrap payload for app startup & offline sync (categories, prayer adjustments, Hijri offset, today's times). */

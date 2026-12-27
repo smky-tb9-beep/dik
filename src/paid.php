@@ -133,7 +133,7 @@ function shop_answer(string $q, ?float $lat, ?float $lng, array $history = [], ?
     }
     $b = $hit[0];
     $own = $b['description'] . "\n" . $b['facts'];
-    $known = ai_format_place(['description' => null] + $b) . "\n" . str_ireplace(['<details>', '</details>'], '', $own);
+    $known = str_ireplace(['<details>', '</details>'], '', ai_format_place(['description' => null] + $b) . "\n" . $own);
     $lang = ai_detect_lang($q);
     $system = "You are Lehar, the assistant of the Dera Ismail Khan directory Apna Dera. A customer asks about one business: {$b['name']}.\n"
         . '- ' . ['ur' => 'Reply ONLY in Urdu script (never Hindi/Devanagari).', 'roman_ur' => 'Reply in Roman Urdu (Latin script).', 'en' => 'Reply in English.'][$lang] . " Max 3 short sentences.\n"
@@ -182,12 +182,25 @@ function shop_intro(string $q, ?float $lat, ?float $lng): ?array
         $address = implode(', ', array_filter([$b['address'], $b['area']]));
         if ($address !== '') $html .= $say(t('Address: {address}', ['address' => $address]));
         if ($b['hours']) $html .= $say(t('Opening hours: {hours}', ['hours' => $b['hours']]));
+        if ($rows = details_rows($b, details_for([$b['id']])[$b['id']] ?? [])) $html .= $say(implode("\n", array_map(function ($r) { return $r['label'] . ': ' . $r['text']; }, $rows)) . "\n" . details_checked_line($b));
     } elseif ($only(FOLLOWUP_WORDS['hours'])) {
         if (!$b['hours']) return null;
         $html = $say($b['name'] . ': ' . $b['hours']);
     } elseif (array_intersect($rest, explode(' ', FOLLOWUP_WORDS['price']))) {
-        // paid details but no AI answer (daily limit used up): show the owner's own words
-        $html = paid_active($b['lehar_until']) && $b['facts'] ? $say($b['facts']) : $say(t('I do not have prices or fees for {name} yet. Please ask them directly.', ['name' => $b['name']]));
+        // the free details first; then, for a paid shop without an AI answer (daily limit used up), the owner's own words
+        $line = details_price_line($b);
+        $html = $line !== null ? $say($b['name'] . ': ' . $line) : '';
+        if ($line === null || (paid_active($b['lehar_until']) && $b['facts'])) $html .= paid_active($b['lehar_until']) && $b['facts'] ? $say($b['facts']) : $say(t('I do not have prices or fees for {name} yet. Please ask them directly.', ['name' => $b['name']]));
+    } elseif ($asked = assistant_detail_filters(implode(' ', $rest), $b['category'])) {
+        // "X home delivery karta hai?"
+        $d = details_for([$b['id']])[$b['id']] ?? [];
+        $html = '';
+        foreach ($asked as [$field, $v]) {
+            $label = details_fields($b['category'])[$field]['options'][$v];
+            $has = array_intersect([$v, in_array($field, ['for', 'come'], true) ? 'both' : $v], $d[$field] ?? []);
+            $html .= $say($has ? t('{name} has: {what}.', ['name' => $b['name'], 'what' => $label]) . ' ' . details_checked_line($b)
+                : t('I do not know whether {name} has: {what}. Please ask them directly.', ['name' => $b['name'], 'what' => $label]));
+        }
     } else {
         return null;
     }

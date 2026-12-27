@@ -34,6 +34,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 ? t('Category deleted. {n} listings were moved to Other.', ['n' => $moved])
                 : t('Category deleted.'));
             redirect('admin_categories.php');
+        } elseif ($action === 'helper_add') {
+            listing_helper_add((string)($_POST['email'] ?? ''));
+            flash(t('Helper added. They see "Businesses to check" in My account.'));
+            redirect('admin_categories.php');
+        } elseif ($action === 'helper_remove') {
+            listing_helper_remove((int)($_POST['id'] ?? 0));
+            flash(t('Removed. What they entered stays.'));
+            redirect('admin_categories.php');
         }
     } catch (InvalidArgumentException $e) {
         $error = $e;
@@ -77,7 +85,7 @@ echo admin_tabs('admin_categories.php');
 </section>
 <?php endif; ?>
 
-<details class="card"<?= $error && !$editing ? ' open' : '' ?>><summary><?= icon('plus') ?><?= e(t('Add category')) ?></summary>
+<details class="card"<?= $error && !$editing && $action === 'add' ? ' open' : '' ?>><summary><?= icon('plus') ?><?= e(t('Add category')) ?></summary>
   <form method="post" class="fields">
     <?= csrf_field() ?>
     <input type="hidden" name="action" value="add">
@@ -126,4 +134,11 @@ echo admin_tabs('admin_categories.php');
     <?php endforeach; ?>
   </table>
 </div>
+<h2 class="lab"><?= e(t('Helpers who check businesses')) ?> <a href="check.php"><?= e(t('Businesses to check')) ?></a></h2>
+<div class="sheet">
+  <?php foreach (listing_helpers() as $h): ?><div class="line"><div><b dir="auto"><?= e($h['name']) ?></b><small><bdi><?= e($h['email']) ?></bdi> · <?= e($h['last_at'] ? t('Checked: {n}, last on {date}', ['n' => (int)$h['checked'], 'date' => fmt_date(substr($h['last_at'], 0, 10))]) : t('nothing entered yet')) ?></small></div>
+    <form method="post" class="inline"><?= csrf_field() ?><input type="hidden" name="action" value="helper_remove"><input type="hidden" name="id" value="<?= (int)$h['id'] ?>"><button class="secondary sm" aria-label="<?= e(t('Remove {name}', ['name' => $h['name']])) ?>"><?= e(t('Remove')) ?></button></form></div><?php endforeach; ?>
+  <div class="line"><form method="post" class="add-helper"><?= csrf_field() ?><input type="hidden" name="action" value="helper_add"><input type="email" name="email" required dir="ltr" placeholder="<?= e(t('Email of their Apna Dera account')) ?>" aria-label="<?= e(t('Email of their Apna Dera account')) ?>" value="<?= e((string)($_POST['email'] ?? '')) ?>"><button><?= e(t('Add helper')) ?></button></form></div>
+</div>
+<p class="muted"><?= e(t('A helper fills in details, hours and address of businesses without an owner. They are public at once. A phone number waits for you in the review queue.')) ?></p>
 <?php layout_footer();

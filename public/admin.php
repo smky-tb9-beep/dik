@@ -82,7 +82,8 @@ $show = function (string $type, array $r): array {
     }
     if ($r['closed']) $facts[] = [t('Status'), e(t('Closed permanently'))];
     if ($r['note']) $facts[] = [t('Their note'), $txt($r['note']), true];
-    return ['green', icon('wrench'), $r['business_name'], t('A visitor suggested a correction'), $facts, 'admin_manage.php?edit=' . (int)$r['business_id']];
+    if ($r['helper_name'] !== null) $facts[] = [t('Sent by'), $txt($r['helper_name'])];
+    return ['green', icon('wrench'), $r['business_name'], $r['helper_name'] !== null ? t('A helper checked this business and sent a correction') : t('A visitor suggested a correction'), $facts, 'admin_manage.php?edit=' . (int)$r['business_id']];
 };
 layout_header(t('Review queue'));
 echo admin_tabs('admin.php');

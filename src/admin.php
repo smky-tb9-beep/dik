@@ -118,6 +118,11 @@ function listing_admin_save(int $id, array $d): void
     db()->beginTransaction();
     try {
         listing_admin_update($id, $changed);
+        if (isset($d['details'])) {
+            $category = $changed['category'] ?? $old['category'];
+            details_save($id, $category, details_clean($category, $d));
+            if (in_array($d['how'] ?? '', ['phone', 'visit'], true)) db()->prepare('UPDATE businesses SET checked_at = ?, checked_how = ?, checked_by = ? WHERE id = ?')->execute([date('Y-m-d H:i:s'), $d['how'], $_SESSION['uid'] ?? null, $id]);
+        }
         listing_plan_update($id, $d);
         db()->commit();
     } catch (Throwable $e) {
