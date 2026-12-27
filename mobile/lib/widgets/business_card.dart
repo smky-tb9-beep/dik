@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../config.dart';
+import '../screens/business_screen.dart';
 import '../services/api_client.dart';
 import '../theme/dis_theme.dart';
-import 'hours_field.dart';
 
 /// Launches phone dialer, WhatsApp, or Google Maps directions cleanly.
 class DisLauncher {
@@ -36,6 +36,27 @@ class DisLauncher {
     );
     await launchUrl(uri, mode: LaunchMode.externalApplication);
   }
+}
+
+/// Whether a place is open now, as the server said a moment ago; nothing when it is not known.
+class OpenTag extends StatelessWidget {
+  final Object? open;
+  final bool isUr;
+  const OpenTag(this.open, {super.key, required this.isUr});
+
+  @override
+  Widget build(BuildContext context) => open is! bool
+      ? const SizedBox.shrink()
+      : Text(
+          open == true ? (isUr ? 'ابھی کھلا ہے' : 'Open now') : (isUr ? 'ابھی بند ہے' : 'Closed now'),
+          style: TextStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.w700,
+            color: open == true
+                ? (Theme.of(context).brightness == Brightness.dark ? DisColors.orb2 : DisColors.brand)
+                : Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
+        );
 }
 
 /// Marks every paid place, job or notice.
@@ -96,13 +117,14 @@ class BusinessCard extends StatelessWidget {
     final lng = item['lng'] as num?;
     final hasPhone = phone != null && phone.isNotEmpty;
     final hasCoords = lat != null && lng != null;
+    final tags = item['tags'] as List? ?? const [];
 
     return Material(
       color: isDark ? DisColors.darkSurface : DisColors.surface,
       borderRadius: BorderRadius.circular(18),
       child: InkWell(
         borderRadius: BorderRadius.circular(18),
-        onTap: onTap ?? () => _showDetailSheet(context),
+        onTap: onTap ?? () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => BusinessScreen(item: item, api: api, isUr: isUr))),
         child: Container(
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
@@ -173,6 +195,7 @@ class BusinessCard extends StatelessWidget {
                           crossAxisAlignment: WrapCrossAlignment.center,
                           children: [
                             if (item['sponsored'] == true) SponsoredTag(isUr: isUr),
+                            if (item['open'] is bool) OpenTag(item['open'], isUr: isUr),
                             Text(
                               catLabel,
                               style: theme.textTheme.bodySmall?.copyWith(
@@ -242,6 +265,32 @@ class BusinessCard extends StatelessWidget {
                     ),
                   ],
                 ),
+              ],
+              if (tags.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: [
+                    for (final tag in tags)
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(7),
+                          border: Border.all(color: theme.colorScheme.outlineVariant),
+                        ),
+                        child: Text('$tag', style: theme.textTheme.bodySmall?.copyWith(fontSize: 12)),
+                      ),
+                  ],
+                ),
+                if (item['checked'] != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 5),
+                    child: Text(
+                      '${item['checked']}',
+                      style: theme.textTheme.bodySmall?.copyWith(fontSize: 11.5, color: theme.colorScheme.onSurfaceVariant),
+                    ),
+                  ),
               ],
               if (hasPhone || hasCoords) ...[
                 const SizedBox(height: 12),
@@ -398,290 +447,6 @@ class BusinessCard extends StatelessWidget {
             child: Icon(icon, size: 18, color: color),
           ),
         ),
-      ),
-    );
-  }
-
-  void _showDetailSheet(BuildContext context) {
-    final theme = Theme.of(context);
-    final id = (item['id'] as num?)?.toInt() ?? 0;
-    final name = item['name']?.toString() ?? '';
-    final cat = item['category']?.toString() ?? '';
-    final catLabel = item['category_label']?.toString() ?? '';
-    final style = disCategoryStyle(cat);
-    final area = item['area']?.toString();
-    final address = item['address']?.toString();
-    final phone = item['phone']?.toString();
-    final hours = item['hours']?.toString();
-    final desc = item['description']?.toString();
-    final lat = item['lat'] as num?;
-    final lng = item['lng'] as num?;
-    final photos = (item['photos'] as List? ?? []).cast<String>();
-
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (ctx) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Container(
-                    width: 48,
-                    height: 48,
-                    decoration: BoxDecoration(
-                      color: style.bg,
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                    child: Icon(style.icon, color: style.fg, size: 24),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          name,
-                          style: theme.textTheme.titleLarge?.copyWith(
-                            fontWeight: FontWeight.w800,
-                            fontSize: 18,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          [catLabel, if (area != null && area.isNotEmpty) area]
-                              .join(' • '),
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: style.fg,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 18),
-              if (photos.isNotEmpty) ...[
-                SizedBox(
-                  height: 130,
-                  child: ListView.separated(
-                    scrollDirection: Axis.horizontal,
-                    itemCount: photos.length,
-                    separatorBuilder: (_, _) => const SizedBox(width: 8),
-                    itemBuilder: (_, i) => ClipRRect(
-                      borderRadius: BorderRadius.circular(14),
-                      child: Image.network(
-                        photos[i],
-                        width: 173,
-                        height: 130,
-                        fit: BoxFit.cover,
-                        semanticLabel: name,
-                        errorBuilder: (_, _, _) => const SizedBox.shrink(),
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 14),
-              ],
-              if (address != null && address.isNotEmpty)
-                _detailRow(Icons.location_on_outlined, address),
-              if (phone != null && phone.isNotEmpty)
-                _detailRow(Icons.phone_outlined, phone),
-              if (hours != null && hours.isNotEmpty)
-                _detailRow(Icons.schedule_outlined, hours),
-              if (desc != null && desc.isNotEmpty) ...[
-                const SizedBox(height: 8),
-                Text(desc, style: theme.textTheme.bodyMedium),
-              ],
-              const SizedBox(height: 20),
-              Row(
-                children: [
-                  if (phone != null && phone.isNotEmpty)
-                    Expanded(
-                      child: FilledButton.icon(
-                        onPressed: () {
-                          if (id > 0) api.recordListingClick(id);
-                          DisLauncher.call(phone);
-                        },
-                        icon: const Icon(Icons.call_rounded, size: 18),
-                        label: Text(isUr ? 'کال کریں' : 'Call'),
-                      ),
-                    ),
-                  if (phone != null &&
-                      phone.isNotEmpty &&
-                      lat != null &&
-                      lng != null)
-                    const SizedBox(width: 10),
-                  if (lat != null && lng != null)
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        onPressed: () {
-                          if (id > 0) api.recordListingClick(id);
-                          DisLauncher.directions(
-                            lat.toDouble(),
-                            lng.toDouble(),
-                            name,
-                          );
-                        },
-                        icon: const Icon(Icons.directions_rounded, size: 18),
-                        label: Text(isUr ? 'نقشہ' : 'Directions'),
-                      ),
-                    ),
-                ],
-              ),
-              if (id > 0) ...[
-                const SizedBox(height: 10),
-                Row(
-                  children: [
-                    TextButton.icon(
-                      onPressed: () {
-                        Navigator.pop(ctx);
-                        _showSuggestDialog(context, id);
-                      },
-                      icon: const Icon(Icons.edit_outlined, size: 16),
-                      label: Text(isUr ? 'تصحیح تجویز کریں' : 'Suggest Edit'),
-                    ),
-                    if (item['has_owner'] != true)
-                      TextButton.icon(
-                        onPressed: () {
-                          Navigator.pop(ctx);
-                          _showClaimDialog(context, id);
-                        },
-                        icon: const Icon(Icons.verified_user_outlined, size: 16),
-                        label: Text(isUr ? 'ملکیت کا دعویٰ' : 'Claim Business'),
-                      ),
-                  ],
-                ),
-              ],
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  void _showSuggestDialog(BuildContext context, int id) {
-    final phoneCtrl = TextEditingController();
-    final hoursCtrl = TextEditingController();
-    final noteCtrl = TextEditingController();
-    bool closed = false;
-    showDialog<void>(
-      context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setD) => AlertDialog(
-          title: Text(isUr ? 'تصحیح تجویز کریں' : 'Suggest an Edit'),
-          scrollable: true,
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(controller: phoneCtrl, keyboardType: TextInputType.phone, decoration: InputDecoration(labelText: isUr ? 'نیا فون نمبر' : 'New Phone', hintText: '0300-1234567')),
-              const SizedBox(height: 8),
-              HoursField(controller: hoursCtrl, isUr: isUr),
-              const SizedBox(height: 8),
-              TextField(controller: noteCtrl, decoration: InputDecoration(labelText: isUr ? 'نوٹ' : 'Note')),
-              CheckboxListTile(
-                contentPadding: EdgeInsets.zero,
-                value: closed,
-                onChanged: (v) => setD(() => closed = v ?? false),
-                title: Text(isUr ? 'یہ جگہ بند ہو چکی ہے' : 'Permanently closed'),
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx), child: Text(isUr ? 'منسوخ' : 'Cancel')),
-            FilledButton(
-              onPressed: () async {
-                try {
-                  await api.suggestEdit(
-                    businessId: id,
-                    phone: phoneCtrl.text.trim(),
-                    hours: hoursCtrl.text.trim(),
-                    note: noteCtrl.text.trim(),
-                    closed: closed,
-                  );
-                  if (ctx.mounted) Navigator.pop(ctx);
-                  if (context.mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text(isUr ? 'تجویز موصول ہو گئی، شکریہ!' : 'Suggestion submitted. Thank you!')),
-                    );
-                  }
-                } catch (e) {
-                  if (context.mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
-                  }
-                }
-              },
-              child: Text(isUr ? 'بھیجیں' : 'Send'),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  void _showClaimDialog(BuildContext context, int id) {
-    if (!api.isLoggedIn) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(isUr ? 'ملکیت کے دعوے کے لیے پہلے لاگ ان کریں' : 'Please sign in from My Account to claim a business.')),
-      );
-      return;
-    }
-    final noteCtrl = TextEditingController();
-    showDialog<void>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(isUr ? 'کاروبار کی ملکیت کا دعویٰ' : 'Claim this Business'),
-        content: TextField(
-          controller: noteCtrl,
-          maxLines: 3,
-          decoration: InputDecoration(
-            labelText: isUr ? 'تصدیق کے لیے تفصیل (کم از کم 20 حروف)' : 'Verification details (min 20 chars)',
-          ),
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(isUr ? 'منسوخ' : 'Cancel')),
-          FilledButton(
-            onPressed: () async {
-              try {
-                await api.claimBusiness(id, noteCtrl.text.trim());
-                if (ctx.mounted) Navigator.pop(ctx);
-                if (context.mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text(isUr ? 'دعویٰ جمع ہو گیا' : 'Claim submitted for review!')),
-                  );
-                }
-              } catch (e) {
-                if (context.mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
-                }
-              }
-            },
-            child: Text(isUr ? 'جمع کروائیں' : 'Submit'),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _detailRow(IconData icon, String text) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(icon, size: 18, color: DisColors.ink3),
-          const SizedBox(width: 10),
-          Expanded(child: Text(text)),
-        ],
       ),
     );
   }

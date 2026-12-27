@@ -111,8 +111,9 @@ class DisApiClient {
     double? lng,
     int page = 1,
     int perPage = 25,
+    Set<String> filters = const {},
   }) async {
-    final query = <String, String>{'page': '$page', 'per_page': '$perPage'};
+    final query = <String, String>{'page': '$page', 'per_page': '$perPage', for (final f in filters) f: '1'};
     if (q != null && q.trim().isNotEmpty) query['q'] = q.trim();
     if (category != null && category.isNotEmpty) query['category'] = category;
     if (lat != null && lng != null) {
@@ -122,6 +123,26 @@ class DisApiClient {
     final data = await get('/listings.php', query: query);
     return Map<String, dynamic>.from(data as Map);
   }
+
+  /// One live business, fresh from the server.
+  Future<Map<String, dynamic>> listing(int id) async => Map<String, dynamic>.from(await get('/listings.php', query: {'id': '$id'}) as Map);
+
+  /// The detail boxes of a category.
+  Future<List> detailFields(String category) async => (await get('/listings.php', query: {'fields': category}) as Map)['fields'] as List;
+
+  /// What an owner or helper edits: item, version and the detail boxes with their values.
+  Future<Map<String, dynamic>> businessForm(int id) async => Map<String, dynamic>.from(await get('/listings.php', query: {'form': '$id'}) as Map);
+
+  /// The helper's list. [filter]: tab ('' is never checked), category, area, page.
+  Future<Map<String, dynamic>> toCheck(Map<String, String> filter) async {
+    final tab = filter['tab'] ?? '';
+    final query = {...filter, 'to_check': tab.isEmpty ? 'never' : tab}..removeWhere((k, v) => v.isEmpty || k == 'tab');
+    return Map<String, dynamic>.from(await get('/listings.php', query: query) as Map);
+  }
+
+  Future<void> checkBusiness(int id, Map<String, String> fields) => post('/listings.php', {...fields, 'action': 'check', 'id': id});
+
+  Future<void> checkLater(int id) => post('/listings.php', {'action': 'later', 'id': id});
 
   Future<void> recordListingClick(int businessId) async {
     try {
@@ -303,7 +324,7 @@ class DisApiClient {
 
   /// Contact details of a live business, saved at once.
   Future<void> updateBusiness(int id, Map<String, String> fields) =>
-      post('/listings.php', {'action': 'update', 'id': id, ...fields});
+      post('/listings.php', {...fields, 'action': 'update', 'id': id});
 
   Future<void> suggestEdit({
     required int businessId,

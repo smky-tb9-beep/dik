@@ -38,6 +38,11 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
   String? _error;
   List<Map<String, dynamic>> _items = [];
   int _total = 0;
+  int _request = 0;
+
+  /// The filters the server offers for this category, and those switched on, such as 'f_for-girls'.
+  List<Map<String, dynamic>> _filters = [];
+  final Set<String> _on = {};
 
   @override
   void initState() {
@@ -52,9 +57,10 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
     super.didUpdateWidget(oldWidget);
     if (widget.initialCategory != oldWidget.initialCategory ||
         widget.initialQuery != oldWidget.initialQuery) {
-      _selectedCategory = widget.initialCategory;
       if (widget.initialQuery != null) _searchCtrl.text = widget.initialQuery!;
-      _fetch();
+      _choose(widget.initialCategory);
+    } else if (widget.isUr != oldWidget.isUr) {
+      _fetch(); // details and filters come in the reader's language
     }
   }
 
@@ -65,9 +71,23 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
   }
 
   String get _cacheKey =>
-      'listings_${_selectedCategory ?? "all"}_${_searchCtrl.text.trim().toLowerCase()}';
+      'listings_${widget.isUr ? 'ur' : 'en'}_${_selectedCategory ?? "all"}_${_searchCtrl.text.trim().toLowerCase()}${(_on.toList()..sort()).map((f) => '_$f').join()}';
+
+  /// Another category has other filters.
+  void _choose(String? category) {
+    if (category != _selectedCategory) {
+      _on.clear();
+      _filters = [];
+    }
+    _selectedCategory = category;
+    _fetch();
+  }
+
+  List<Map<String, dynamic>> _maps(Object? list) => [for (final e in list as List? ?? const []) Map<String, dynamic>.from(e as Map)];
 
   Future<void> _fetch() async {
+    final mine = ++_request; // a slow older answer must not replace a newer one
+    final key = _cacheKey;
     setState(() {
       _loading = true;
       _error = null;
@@ -80,24 +100,23 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
         lat: _nearMe ? _lat : null,
         lng: _nearMe ? _lng : null,
         perPage: 40,
+        filters: _on,
       );
-      await OfflineCache.save(_cacheKey, res);
-      if (!mounted) return;
+      await OfflineCache.save(key, res);
+      if (!mounted || mine != _request) return;
       setState(() {
-        _items = (res['items'] as List? ?? [])
-            .map((e) => Map<String, dynamic>.from(e as Map))
-            .toList();
+        _items = _maps(res['items']);
+        _filters = _maps(res['filters']);
         _total = (res['total'] as num?)?.toInt() ?? _items.length;
         _loading = false;
       });
     } catch (e) {
-      final cached = await OfflineCache.load(_cacheKey);
-      if (!mounted) return;
+      final cached = await OfflineCache.load(key);
+      if (!mounted || mine != _request) return;
       if (cached != null) {
         setState(() {
-          _items = (cached.data['items'] as List? ?? [])
-              .map((e) => Map<String, dynamic>.from(e as Map))
-              .toList();
+          _items = [for (final b in _maps(cached.data['items'])) {...b, 'open': null}]; // "open now" was true back then
+          _filters = _maps(cached.data['filters']);
           _total = (cached.data['total'] as num?)?.toInt() ?? _items.length;
           _offline = true;
           _loading = false;
@@ -360,10 +379,7 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
                   label: ur ? 'سب' : 'All',
                   selected: _selectedCategory == null,
                   tint: null,
-                  onTap: () {
-                    setState(() => _selectedCategory = null);
-                    _fetch();
-                  },
+                  onTap: () => _choose(null),
                 ),
                 ...widget.categories.map((c) {
                   final slug = c['slug']?.toString() ?? '';
@@ -376,15 +392,14 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
                     label: label,
                     selected: _selectedCategory == slug,
                     tint: style.fg,
-                    onTap: () {
-                      setState(() => _selectedCategory = slug);
-                      _fetch();
-                    },
+                    onTap: () => _choose(slug),
                   );
                 }),
               ],
             ),
           ),
+
+          if (_filters.isNotEmpty || _on.isNotEmpty) _filterRow(ur),
 
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
@@ -423,6 +438,18 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
               ],
             ),
           ),
+
+          if (_on.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+              child: Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: Text(
+                  ur ? 'جن کاروباروں کی تفصیلات ہمیں معلوم نہیں وہ اس فہرست میں نہیں۔' : 'Businesses whose details we do not know are not in this list.',
+                  style: TextStyle(color: fgMuted, fontSize: 12.5),
+                ),
+              ),
+            ),
 
           Expanded(
             child: _loading
@@ -467,11 +494,91 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
     );
   }
 
+  void _toggle(String filter, {String? insteadOf}) {
+    final on = _on.contains(filter);
+    if (insteadOf != null) _on.removeWhere((k) => k.startsWith('$insteadOf-'));
+    on ? _on.remove(filter) : _on.add(filter);
+    _fetch();
+  }
+
+  /// One pill per tick; a detail with a single answer opens its choices.
+  Widget _filterRow(bool ur) {
+    final pills = <Widget>[];
+    for (final f in _filters) {
+      final name = '${f['name']}';
+      final label = '${f['label']}';
+      final options = {for (final o in _maps(f['options'])) '$name-${o['value']}': '${o['label']}'};
+      if (options.isEmpty) {
+        pills.add(_catPill(context, label: label, selected: _on.contains(name), tint: null, onTap: () => _toggle(name)));
+      } else if (f['single'] == true) {
+        final chosen = options.keys.where(_on.contains).firstOrNull;
+        pills.add(_catPill(
+          context,
+          label: chosen == null ? label : '$label: ${options[chosen]}',
+          selected: chosen != null,
+          tint: null,
+          icon: Icons.expand_more_rounded,
+          onTap: () => _pickOne(name, label, options, chosen),
+        ));
+      } else {
+        for (final e in options.entries) {
+          pills.add(_catPill(context, label: e.value, selected: _on.contains(e.key), tint: null, onTap: () => _toggle(e.key)));
+        }
+      }
+    }
+    if (_on.isNotEmpty) {
+      pills.add(TextButton(
+        onPressed: () {
+          _on.clear();
+          _fetch();
+        },
+        child: Text(ur ? 'فلٹر ہٹائیں' : 'Clear filters'),
+      ));
+    }
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: SizedBox(
+        height: 36,
+        child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 16), children: pills),
+      ),
+    );
+  }
+
+  /// Tapping the chosen one again takes the filter away.
+  void _pickOne(String name, String label, Map<String, String> options, String? chosen) {
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (ctx) => SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Text(label, style: Theme.of(ctx).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+            ),
+            for (final e in options.entries)
+              ListTile(
+                title: Text(e.value),
+                selected: e.key == chosen,
+                trailing: e.key == chosen ? const Icon(Icons.check_rounded) : null,
+                onTap: () {
+                  Navigator.pop(ctx);
+                  _toggle(e.key, insteadOf: name);
+                },
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _catPill(
     BuildContext context, {
     required String label,
     required bool selected,
     required Color? tint,
+    IconData? icon,
     required VoidCallback onTap,
   }) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
@@ -506,13 +613,18 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
               borderRadius: BorderRadius.circular(20),
               border: Border.all(color: borderColor),
             ),
-            child: Text(
-              label,
-              style: TextStyle(
-                color: textColor,
-                fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
-                fontSize: 12.5,
-              ),
+            child: Row(
+              children: [
+                Text(
+                  label,
+                  style: TextStyle(
+                    color: textColor,
+                    fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+                    fontSize: 12.5,
+                  ),
+                ),
+                if (icon != null) Icon(icon, size: 16, color: textColor),
+              ],
             ),
           ),
         ),

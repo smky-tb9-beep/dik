@@ -177,6 +177,48 @@ CategoryStyle disCategoryStyle(String? slug) {
         Color(0xFF0891B2),
         Color(0xFFCFFAFE),
       );
+    case 'party-popper':
+    case 'hall':
+      return const CategoryStyle(
+        Icons.celebration_rounded,
+        Color(0xFFBE185D),
+        Color(0xFFFCE7F3),
+      );
+    case 'car':
+    case 'vehicle':
+      return const CategoryStyle(
+        Icons.directions_car_rounded,
+        Color(0xFFB91C1C),
+        Color(0xFFFEE2E2),
+      );
+    case 'house':
+    case 'property':
+      return const CategoryStyle(
+        Icons.house_rounded,
+        Color(0xFFA16207),
+        Color(0xFFFEF9C3),
+      );
+    case 'printer':
+    case 'printing':
+      return const CategoryStyle(
+        Icons.print_rounded,
+        Color(0xFF4338CA),
+        Color(0xFFE0E7FF),
+      );
+    case 'solar-panel':
+    case 'solar':
+      return const CategoryStyle(
+        Icons.solar_power_rounded,
+        Color(0xFFCA8A04),
+        Color(0xFFFEF9C3),
+      );
+    case 'dumbbell':
+    case 'fitness':
+      return const CategoryStyle(
+        Icons.fitness_center_rounded,
+        Color(0xFF15803D),
+        Color(0xFFDCFCE7),
+      );
     default:
       return const CategoryStyle(
         Icons.storefront_rounded,

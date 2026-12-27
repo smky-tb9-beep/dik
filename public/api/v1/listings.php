@@ -109,5 +109,5 @@ try {
             api_error('Unknown listings action.', 400);
     }
 } catch (InvalidArgumentException $e) {
-    api_error($e->getMessage(), 422);
+    api_error($e->getMessage(), 422, $e instanceof FieldException ? ['field' => $e->field] : []);
 }

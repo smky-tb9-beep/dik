@@ -831,7 +831,7 @@ class _HomeScreenState extends State<HomeScreen> {
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: BusinessCard(
-                  item: Map<String, dynamic>.from(widget.bootstrap!['sponsor'] as Map),
+                  item: {...Map<String, dynamic>.from(widget.bootstrap!['sponsor'] as Map), 'open': null}, // may be saved from earlier
                   isUr: ur,
                   api: widget.api,
                 ),

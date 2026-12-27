@@ -3,8 +3,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../services/api_client.dart';
 import '../theme/dis_theme.dart';
 import '../widgets/business_card.dart';
+import '../widgets/details_fields.dart';
 import '../widgets/entry_form.dart';
 import '../widgets/status_dot.dart';
+import 'check_screen.dart';
 import 'donors_screen.dart';
 import 'rates_screen.dart';
 import 'jobs_screen.dart';
@@ -118,6 +120,7 @@ class _AccountScreenState extends State<AccountScreen> {
       } else {
         await widget.api.login(_emailCtrl.text.trim(), _passCtrl.text);
       }
+      _passCtrl.clear(); // it would still be in the box after logging out
       await _persistToken(widget.api.bearerToken);
       await _loadProfile();
     } catch (e) {
@@ -637,6 +640,21 @@ class _AccountScreenState extends State<AccountScreen> {
                   ),
                 ],
               ),
+            if (user['is_admin'] == true || user['listings_helper'] == true)
+              entry(
+                icon: Icons.fact_check_outlined,
+                color: disAccent(context),
+                title: ur ? 'چیک کرنے والے کاروبار' : 'Businesses to check',
+                sub: ur ? 'کال کریں یا جائیں، اور جو وہ بتائیں لکھیں' : 'Call or visit, and write what they tell you',
+                actions: [
+                  link(
+                    ur ? 'فہرست کھولیں' : 'Open the list',
+                    () => Navigator.of(context).push(MaterialPageRoute(
+                      builder: (_) => CheckScreen(api: widget.api, categories: widget.categories, isUr: ur, isAdmin: user['is_admin'] == true),
+                    )),
+                  ),
+                ],
+              ),
             entry(
               icon: Icons.work_outline_rounded,
               color: DisColors.blue,
@@ -820,13 +838,23 @@ class _AccountScreenState extends State<AccountScreen> {
       await _openForm('details'); // sending anything needs a phone number our team can call
       if (!mounted || _profile == null || '${_user['phone'] ?? ''}'.isEmpty) return;
     }
+    var saved = <String, dynamic>{};
+    if (kind == 'business' && old != null) {
+      try {
+        saved = await widget.api.businessForm(old['id'] as int);
+      } catch (e) {
+        return _snack('$e'); // without what is saved now, saving could wipe it
+      }
+      if (!mounted) return;
+      old = {...old, ...?saved['item'] as Map?};
+    }
     var bloodGroup = '';
     final form = switch (kind) {
       'details' => _detailsForm(ur),
       'donor' => _donorForm(ur),
       'blood' => bloodForm(api: widget.api, ur: ur, old: old, reason: _reason(old), onSent: (g) => bloodGroup = g),
       'claim' => _claimForm(ur, old!),
-      'business' => old?['status'] == 'approved' ? _liveBusinessForm(ur, old!) : _businessForm(ur, old),
+      'business' => old?['status'] == 'approved' ? _liveBusinessForm(ur, old!, saved) : _businessForm(ur, old, saved),
       'jobs' => jobForm(
           api: widget.api,
           ur: ur,
@@ -909,19 +937,21 @@ class _AccountScreenState extends State<AccountScreen> {
         children: [f.hours()],
       );
 
-  /// Hours are sent only when changed: some old ones are text our rows cannot rewrite.
-  Map<String, String> _withoutSameHours(Map<String, String> v, Map<String, dynamic>? old) =>
-      old != null && v['hours'] == '${old['hours'] ?? ''}' ? (Map.of(v)..remove('hours')) : v;
-
   String _descriptionHint(bool ur) =>
       ur ? 'ڈاکٹر کے لیے شعبہ لکھیں: دل، جلد، بچے…' : 'For a doctor, write the specialty: heart, skin, child…';
 
-  EntryForm _businessForm(bool ur, Map<String, dynamic>? old) => EntryForm(
+  DetailsFields _details(bool ur, EntryFormState f, String category, [Map<String, dynamic>? saved]) =>
+      DetailsFields(form: f, api: widget.api, category: category, isUr: ur, fields: saved?['fields'] as List?);
+
+  EntryForm _businessForm(bool ur, Map<String, dynamic>? old, Map<String, dynamic> saved) => EntryForm(
         title: old == null ? (ur ? 'اپنا کاروبار شامل کریں' : 'Add your business') : '${old['name']}',
         sendLabel: ur ? 'جائزے کے لیے بھیجیں' : 'Send for review',
         isUr: ur,
         reason: _reason(old),
-        initial: _initial(old, ['name', 'category', 'area', 'phone', 'address', 'hours', 'description', 'lat', 'lng']),
+        initial: {
+          ..._initial(old, ['name', 'category', 'area', 'phone', 'address', 'hours', 'description', 'lat', 'lng']),
+          if (old != null) ...detailsInitial(saved, '${old['category']}'),
+        },
         parts: (f) => [
           FormPart(
             ur ? 'کاروبار' : 'The business',
@@ -937,6 +967,7 @@ class _AccountScreenState extends State<AccountScreen> {
                   min: 0, max: 2000, lines: 3, hint: _descriptionHint(ur)),
             ],
           ),
+          if (f.value('category').isNotEmpty) _details(ur, f, f.value('category'), old == null ? null : saved),
           FormPart(
             ur ? 'رابطہ اور جگہ' : 'Contact and place',
             help: ur
@@ -964,16 +995,17 @@ class _AccountScreenState extends State<AccountScreen> {
           if (old == null && (photo ?? '').isEmpty) {
             throw ApiException(ur ? 'دکان کی تصویر شامل کریں۔' : 'Please add a photo of your shop.', 422);
           }
-          return widget.api.sendBusiness(_withoutSameHours(v, old), id: old?['id'] as int?, photoPath: photo);
+          return widget.api.sendBusiness(withDetails(withoutSameHours(v, old)), id: old?['id'] as int?, photoPath: photo);
         },
       );
 
-  EntryForm _liveBusinessForm(bool ur, Map<String, dynamic> old) => EntryForm(
+  EntryForm _liveBusinessForm(bool ur, Map<String, dynamic> old, Map<String, dynamic> saved) => EntryForm(
         title: '${old['name']}',
         sendLabel: ur ? 'تبدیلیاں محفوظ کریں' : 'Save changes',
         isUr: ur,
-        initial: _initial(old, ['phone', 'address', 'hours', 'description']),
+        initial: {..._initial(old, ['phone', 'address', 'hours', 'description']), ...detailsInitial(saved, '${old['category']}')},
         parts: (f) => [
+          _details(ur, f, '${old['category']}', saved),
           FormPart(
             ur ? 'رابطہ اور جگہ' : 'Contact and place',
             help: ur
@@ -991,7 +1023,7 @@ class _AccountScreenState extends State<AccountScreen> {
             ],
           ),
         ],
-        send: (v) => widget.api.updateBusiness(old['id'] as int, _withoutSameHours(v, old)),
+        send: (v) => widget.api.updateBusiness(old['id'] as int, withDetails(withoutSameHours(v, old), '${old['category']}')),
       );
 
   EntryForm _claimForm(bool ur, Map<String, dynamic> old) => EntryForm(

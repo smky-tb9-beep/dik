@@ -2,6 +2,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:image_picker/image_picker.dart';
+import '../services/api_client.dart';
 import '../theme/dis_theme.dart';
 import 'hours_field.dart';
 import 'status_dot.dart';
@@ -176,6 +177,10 @@ class EntryFormState extends State<EntryForm> {
   bool _locating = false;
   String? _error;
 
+  /// The field the server named as wrong, and why.
+  String? _badKey, _badText;
+  String? _bad(String key) => _badKey == key ? _badText : null;
+
   bool get _ur => widget.isUr;
 
   TextEditingController _controller(String key) =>
@@ -214,10 +219,10 @@ class EntryFormState extends State<EntryForm> {
         maxLines: lines == 1 ? 1 : lines + 4,
         keyboardType: keyboard ?? (lines > 1 ? TextInputType.multiline : null),
         textDirection: keyboard == TextInputType.phone || keyboard == TextInputType.url ? TextDirection.ltr : null,
-        decoration: InputDecoration(labelText: label, hintText: hint, counterText: '', alignLabelWithHint: true),
+        decoration: InputDecoration(labelText: label, hintText: hint, errorMaxLines: 3, counterText: '', alignLabelWithHint: true),
         validator: (v) {
           final n = (v ?? '').trim().length;
-          if (n >= min) return null;
+          if (n >= min) return _bad(key);
           if (n == 0) return _ur ? 'یہ خانہ پُر کریں' : 'Please fill this in';
           return _ur ? 'کم از کم $min حروف لکھیں' : 'Write at least $min letters';
         },
@@ -238,12 +243,38 @@ class EntryFormState extends State<EntryForm> {
         isExpanded: true,
         decoration: InputDecoration(labelText: label),
         items: [for (final e in options.entries) DropdownMenuItem(value: e.key, child: Text(e.value))],
-        validator: (v) => v == null ? (_ur ? 'ایک منتخب کریں' : 'Please choose one') : null,
+        validator: (v) => v == null ? (_ur ? 'ایک منتخب کریں' : 'Please choose one') : _bad(key),
         onChanged: (v) {
           final was = _picked[key] ?? '';
           setState(() => _picked[key] = v ?? '');
           onPicked?.call(was, v ?? '');
         },
+      );
+
+  /// Options to tap; a second tap undoes. [many]: every option is its own key, "name-option" = 1.
+  Widget chips(String name, String? label, Map<String, String> options, {bool many = false, bool required = false}) => FormField<String>(
+        key: ValueKey('chips-$name'),
+        validator: (_) => required && value(name).isEmpty ? (_ur ? 'ایک منتخب کریں' : 'Please choose one') : _bad(name),
+        builder: (field) => Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (label != null) Text(label, style: const TextStyle(fontWeight: FontWeight.w600)),
+            Wrap(
+              spacing: 8,
+              children: [
+                for (final MapEntry(key: k, value: text) in options.entries)
+                  FilterChip(
+                    label: Text(text),
+                    selected: many ? value('$name-$k') == '1' : value(name) == k,
+                    selectedColor: disAccent(context).withValues(alpha: 0.16),
+                    checkmarkColor: disAccent(context),
+                    onSelected: (on) => many ? set('$name-$k', on ? '1' : '') : set(name, on ? k : ''),
+                  ),
+              ],
+            ),
+            if (field.errorText != null) Text(field.errorText!, style: TextStyle(color: Theme.of(context).colorScheme.error, fontSize: 12.5)),
+          ],
+        ),
       );
 
   Widget date(String key, String label, {required DateTime first, required DateTime last, bool optional = false}) {
@@ -264,6 +295,7 @@ class EntryFormState extends State<EntryForm> {
         isEmpty: value.isEmpty,
         decoration: InputDecoration(
           labelText: label,
+          errorText: _bad(key),
           suffixIcon: optional && value.isNotEmpty
               ? IconButton(
                   tooltip: _ur ? 'تاریخ ہٹائیں' : 'Clear date',
@@ -460,9 +492,17 @@ class EntryFormState extends State<EntryForm> {
     if (mounted) setState(() => _locating = false);
   }
 
+  /// Marks the wrong fields and brings the first into view; false when there are any.
+  bool _check() {
+    final wrong = _form.currentState!.validateGranularly();
+    if (wrong.isNotEmpty) Scrollable.ensureVisible(wrong.first.context, alignment: 0.2, duration: const Duration(milliseconds: 250));
+    return wrong.isEmpty;
+  }
+
   Future<void> _send() async {
     FocusScope.of(context).unfocus();
-    if (!_form.currentState!.validate()) {
+    _badKey = null;
+    if (!_check()) {
       setState(() => _error = _ur ? 'سرخ نشان والے خانے درست کریں۔' : 'Please correct the fields marked in red.');
       return;
     }
@@ -478,7 +518,10 @@ class EntryFormState extends State<EntryForm> {
         setState(() {
           _busy = false;
           _error = e.toString();
+          _badKey = e is ApiException ? e.data['field']?.toString() : null;
+          _badText = _error;
         });
+        _check();
       }
     }
   }

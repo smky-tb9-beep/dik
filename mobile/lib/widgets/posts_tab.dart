@@ -6,7 +6,7 @@ import 'entry_form.dart';
 /// A public list with search, filters and pages. Jobs and notices both use it.
 class PostsTab extends StatefulWidget {
   final bool isUr;
-  final VoidCallback onPost;
+  final VoidCallback? onPost;
 
   /// Asks the server; gets q, the filters, tab and page.
   final Future<Map<String, dynamic>> Function(Map<String, String> filter) load;
@@ -21,12 +21,16 @@ class PostsTab extends StatefulWidget {
   final Map<String, String> tabs;
   final String firstTab;
   final IconData icon;
-  final String postLabel, searchHint, none, noMatch, seeAll, savedNote;
+  final String none, noMatch, seeAll, savedNote;
+  final String? postLabel, searchHint;
+
+  /// Loads the list again whenever it changes.
+  final Listenable? refresh;
 
   const PostsTab({
     super.key,
     required this.isUr,
-    required this.onPost,
+    this.onPost,
     required this.load,
     required this.cacheKey,
     required this.stillLive,
@@ -35,12 +39,13 @@ class PostsTab extends StatefulWidget {
     required this.tabs,
     this.firstTab = '',
     required this.icon,
-    required this.postLabel,
-    required this.searchHint,
+    this.postLabel,
+    this.searchHint,
     required this.none,
     required this.noMatch,
     required this.seeAll,
     required this.savedNote,
+    this.refresh,
   });
 
   @override
@@ -64,11 +69,13 @@ class _PostsTabState extends State<PostsTab> {
   @override
   void initState() {
     super.initState();
+    widget.refresh?.addListener(_load);
     _load();
   }
 
   @override
   void dispose() {
+    widget.refresh?.removeListener(_load);
     _typing?.cancel();
     _q.dispose();
     super.dispose();
@@ -149,7 +156,7 @@ class _PostsTabState extends State<PostsTab> {
       style: disPrimaryButton(context),
       onPressed: widget.onPost,
       icon: const Icon(Icons.add_rounded, size: 18),
-      label: Text(widget.postLabel),
+      label: Text(widget.postLabel ?? ''),
     );
     Widget row(List<Widget> children) => SingleChildScrollView(
           scrollDirection: Axis.horizontal,
@@ -165,9 +172,11 @@ class _PostsTabState extends State<PostsTab> {
       child: ListView(
         padding: const EdgeInsets.fromLTRB(16, 2, 16, 24),
         children: [
-          Align(alignment: AlignmentDirectional.centerEnd, child: post),
-          const SizedBox(height: 10),
-          TextField(
+          if (widget.onPost != null) ...[
+            Align(alignment: AlignmentDirectional.centerEnd, child: post),
+            const SizedBox(height: 10),
+          ],
+          if (widget.searchHint != null) ...[TextField(
             controller: _q,
             maxLength: 100,
             textInputAction: TextInputAction.search,
@@ -181,7 +190,7 @@ class _PostsTabState extends State<PostsTab> {
               _typing = Timer(const Duration(milliseconds: 450), _load);
             },
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 10)],
           row([for (final (key, all, options) in widget.drops) _drop(key, all, options ?? {for (final a in _areas) a: a})]),
           const SizedBox(height: 8),
           row([
