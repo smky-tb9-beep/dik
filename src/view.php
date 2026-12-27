@@ -240,6 +240,7 @@ function category_icon(string $category, string $class = ''): string
         'college' => 'graduation-cap', 'bank' => 'landmark', 'restaurant' => 'utensils', 'grocery' => 'shopping-basket',
         'clothing' => 'shirt', 'mobile' => 'smartphone', 'electronics' => 'tv', 'hardware' => 'wrench',
         'beauty' => 'scissors', 'mosque' => 'moon-star', 'government' => 'building-2', 'transport' => 'fuel',
-        'hotel' => 'bed-double', 'other' => 'store'];
+        'hotel' => 'bed-double', 'hall' => 'party-popper', 'vehicle' => 'car', 'property' => 'house', 'printing' => 'printer',
+        'solar' => 'solar-panel', 'fitness' => 'dumbbell', 'other' => 'store'];
     return icon($map[$category] ?? 'store', $class);
 }

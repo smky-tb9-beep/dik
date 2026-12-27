@@ -598,11 +598,6 @@ function assistant_answer(string $q, ?array $user, bool $allowMulti = true, ?flo
                 $r = $useGps
                     ? listing_search(null, $cat, 1, $wantsOpen ? 20 : 5, $lat, $lng, $kind)
                     : listing_search($p['terms'], $cat, 1, $wantsOpen ? 20 : 5, null, null, $kind);
-                if ($r['total'] === 0 && $cat === null && strpos($p['terms'], 'marriage ') === 0) { // "marriage hall in Saddar": none there, show the rest
-                    $r = listing_search('marriage', null, 1, 5);
-                    $area = assistant_detect_area($q, lang());
-                    if ($r['total'] > 0 && $area !== null) $html .= $say(t('None found in {area}. These are elsewhere in D.I. Khan:', ['area' => $area]));
-                }
             }
             if ($wantsOpen && $r['items']) {
                 $openItems = array_values(array_filter($r['items'], function ($x) { return assistant_is_open_now($x['hours'] ?? null) === true; }));

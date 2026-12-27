@@ -20,7 +20,7 @@ class ValidAnswerTest extends TestCase
     public function test_honest_notes(): void
     {
         $this->makeBusiness(['name' => 'City Bank', 'category' => 'bank']);
-        $this->makeBusiness(['name' => 'Royal Marquee', 'category' => 'other']);
+        $this->makeBusiness(['name' => 'Royal Marquee', 'category' => 'hall']);
         $this->makeBusiness(['name' => 'EWA Eat With Adnan', 'category' => 'restaurant']);
         $this->assertStringContainsString('could not confirm', assistant_answer('which bank is open now', null)['html']);
         $this->makeBusiness(['name' => 'Daewoo Bus Station', 'category' => 'transport']);
@@ -53,7 +53,7 @@ class ValidAnswerTest extends TestCase
             $this->assertSame('faq', $a['intent'], $q);
             $this->assertStringContainsString($want, $a['html'], $q);
         }
-        $this->makeBusiness(['name' => 'Rehan Solar System', 'category' => 'other']);
+        $this->makeBusiness(['name' => 'Rehan Solar System', 'category' => 'solar']);
         $this->makeBusiness(['name' => 'Justice Law Chamber', 'category' => 'other']);
         $this->makeBusiness(['name' => 'Biocare Lab', 'category' => 'doctor']);
         foreach (['solar panel shop' => 'Rehan', 'وکیل چاہیے' => 'Justice', 'مجھے خون کا ٹیسٹ کروانا ہے' => 'Biocare', 'mera pait dard kar raha hai' => 'Stomach doctor'] as $q => $want) {

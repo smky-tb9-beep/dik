@@ -5,8 +5,6 @@ function assistant_alias(string $text): string
     static $map = [
         'ڈی ایچ کیو' => 'dhq', 'سی ایم ایچ' => 'combined military', 'cmh' => 'combined military', 'مفتی محمود' => 'mufti mehmood', 'mufti mahmood' => 'mufti mehmood',
         'گومل' => 'gomal', 'روز ہوٹل' => 'rose hotel', 'بریانی' => 'restaurant biryani', 'پیزا' => 'pizza', 'سوہن حلوہ' => 'sohan halwa',
-        'شادی ہالز' => 'marriage', 'شادی ہال' => 'marriage', 'میرج ہال' => 'marriage', 'marriage halls' => 'marriage', 'marriage hall' => 'marriage',
-        'wedding venues' => 'marriage', 'wedding venue' => 'marriage', 'wedding halls' => 'marriage', 'wedding hall' => 'marriage', 'shadi hall' => 'marriage', 'shaadi hall' => 'marriage',
         'blood test' => 'lab', 'lab test' => 'lab', 'khoon ka test' => 'lab', 'خون کا ٹیسٹ' => 'lab', 'خون ٹیسٹ' => 'lab', 'بلڈ ٹیسٹ' => 'lab', 'medical laboratory' => 'lab', 'medical lab' => 'lab', 'laboratory' => 'lab', 'لیبارٹری' => 'lab', 'solar panels' => 'solar', 'solar panel' => 'solar', 'سولر' => 'solar', 'advocate lawyer' => 'lawyer', 'lawyers' => 'lawyer', 'wakeel' => 'lawyer', 'وکیل' => 'lawyer',
         'fm radio station' => 'fm', 'radio station' => 'fm', 'fm radio' => 'fm', 'کرائے پر' => 'rent', 'کرایہ پر' => 'rent', 'kiraye par' => 'rent',
         'مکینک' => 'mechanic', 'مکینیک' => 'mechanic', 'مستری' => 'mechanic', 'لڑکیوں' => 'girls', 'larkiyon' => 'girls',
@@ -26,6 +24,7 @@ function assistant_kind(string $q, ?string $cat): array
     if ($cat === 'transport') {
         if (preg_match('/petrol|fuel|diesel|پٹرول|پیٹرول|ڈیزل/u', $norm)) return ['petrol|pso|state oil|shell|filling', null];
         if (preg_match('/\\b(?:bus|buses|adda)\\b|بس|اڈہ|اڈے/u', $norm)) return ['bus|adda|daewoo|deawoo', null];
+        if (preg_match('/travel ag|travels|ticket|ٹریول/u', $norm)) return ['travel|tour', null];
         return [null, null];
     }
     if ($cat === 'college' && preg_match('/universit|یونیورسٹی/u', $norm)) return ['university', null];
@@ -68,9 +67,15 @@ function assistant_lexicon(): array
             'hardware' => ['hardware', 'ہارڈویئر'],
             'beauty' => ['salon', 'parlour', 'parlor', 'barber', 'hajjam', 'حجام', 'پارلر', 'سیلون'],
             'mosque' => ['mosque', 'masjid', 'مسجد'],
-            'government' => ['government', 'office', 'sarkari', 'daftar', 'police', 'thana', 'سرکاری', 'دفتر', 'پولیس', 'تھانہ'],
-            'transport' => ['petrol', 'petrol pump', 'pump', 'fuel', 'bus', 'adda', 'bus adda', 'bus stand', 'bus station', 'پٹرول', 'پیٹرول', 'پٹرول پمپ', 'پیٹرول پمپ', 'اڈہ', 'بس', 'بسیں', 'بس اڈہ', 'بس اڈا'],
+            'government' => ['government', 'office', 'sarkari', 'daftar', 'police', 'thana', 'property tax', 'سرکاری', 'دفتر', 'پولیس', 'تھانہ'],
+            'transport' => ['petrol', 'petrol pump', 'pump', 'fuel', 'bus', 'adda', 'bus adda', 'bus stand', 'bus station', 'پٹرول', 'پیٹرول', 'پٹرول پمپ', 'پیٹرول پمپ', 'travel agent', 'travel agency', 'travel agents', 'travels', 'air ticket', 'ٹریول ایجنسی', 'ٹریول ایجنٹ', 'اڈہ', 'بس', 'بسیں', 'بس اڈہ', 'بس اڈا'],
             'hotel' => ['hotel', 'guest house', 'ہوٹل', 'گیسٹ ہاؤس'],
+            'hall' => ['marriage hall', 'wedding hall', 'wedding venue', 'shadi hall', 'shaadi hall', 'banquet hall', 'marquee', 'شادی ہال', 'شادی ہالز', 'میرج ہال', 'مارکی'],
+            'vehicle' => ['mechanic', 'car mechanic', 'car repair', 'motorcycle', 'motorcycle repair', 'motorbike', 'bike repair', 'spare parts', 'auto parts', 'tyre', 'tyre shop', 'tire', 'car showroom', 'car dealer', 'موٹر سائیکل', 'اسپیئر پارٹس', 'ٹائر'],
+            'property' => ['property', 'property dealer', 'real estate', 'estate agent', 'builder', 'architect', 'construction', 'construction company', 'پراپرٹی', 'پراپرٹی ڈیلر', 'جائیداد', 'تعمیرات'],
+            'printing' => ['photo studio', 'photographer', 'photography', 'photostat', 'photo state', 'photocopy', 'photo copy', 'printing', 'printing press', 'composing', 'فوٹو اسٹوڈیو', 'فوٹو گرافر', 'فوٹو کاپی', 'فوٹو اسٹیٹ', 'پرنٹنگ'],
+            'solar' => ['solar'],
+            'fitness' => ['gym', 'fitness', 'fitness club', 'stadium', 'sports club', 'cricket academy', 'جم', 'اسٹیڈیم'],
         ],
         'donors' => ['blood', 'khoon', 'khun', 'donor', 'donors', 'خون', 'ڈونر', 'عطیہ', 'بلڈ گروپ', 'بلڈ', 'ڈونیٹ'], // بلڈ: spoken English as Whisper writes it
         'whole' => ['wholesale', 'whole sale', 'mandi', 'sabzi mandi', 'thok', 'thoke', 'crate', 'boli', 'منڈی', 'سبزی منڈی', 'تھوک', 'ہول سیل', 'کریٹ', 'بولی'], // prices at the Sabzi Mandi, not in shops

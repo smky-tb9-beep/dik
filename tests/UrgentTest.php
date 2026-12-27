@@ -52,7 +52,7 @@ class UrgentTest extends TestCase
     public function test_urdu_finds_places_listed_in_english(): void
     {
         $this->makeBusiness(['name' => 'DHQ Hospital', 'category' => 'hospital', 'phone' => '0300-1234567']);
-        $this->makeBusiness(['name' => 'Royal Marquee', 'category' => 'other']);
+        $this->makeBusiness(['name' => 'Royal Marquee', 'category' => 'hall']);
         $this->makeBusiness(['name' => 'Lodge One', 'category' => 'hotel']);
         $this->makeBusiness(['name' => 'City Clinic', 'category' => 'doctor']);
         foreach (['ڈی ایچ کیو ہسپتال کا فون نمبر کیا ہے' => 'DHQ Hospital', 'what is the phone number of DHQ hospital' => 'DHQ Hospital', 'شادی ہال کہاں ہیں ڈی آئی خان میں' => 'Royal Marquee', 'hotels in DI Khan under 5000 rupees' => 'Lodge One', 'میری بیوی کو بہت تیز بخار ہے' => 'City Clinic', 'mujhe bohat tez bukhar hai kis doctor ke paas jaun' => 'I found 1 place', 'wedding venue for 500 guests' => 'Royal Marquee'] as $q => $name) {

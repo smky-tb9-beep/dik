@@ -488,7 +488,8 @@ function ai_context(string $q, array $history = []): array
     }
     // names are mostly in English, so an Urdu question matches no text: use the category it names
     $cat = assistant_parse($q)['category'];
-    if ($cat !== null && !in_array($cat, array_column(array_column($scored, 2), 'category'), true)) return listing_search(null, $cat, 1, 3, null, null, assistant_kind($q, $cat))['items'];
+    if ($cat !== null && !in_array($cat, array_column(array_column($scored, 2), 'category'), true)
+        && $items = listing_search(null, $cat, 1, 3, null, null, assistant_kind($q, $cat))['items']) return $items; // none there: a tyre shop filed under Other is still the answer
     usort($scored, function ($a, $b) { return ($b[0] <=> $a[0]) ?: ($b[1] <=> $a[1]); });
     return array_column(array_slice($scored, 0, 3), 2);
 }

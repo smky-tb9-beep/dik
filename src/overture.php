@@ -9,7 +9,8 @@ const OVERTURE_SKIP = ['river', 'military_site'];   // not businesses; military 
 function overture_category(?string $basic, ?string $primary): string
 {
     $byPrimary = ['mobile_phone_store' => 'mobile', 'medical_school' => 'college', 'grocery_store' => 'grocery',
-        'post_office' => 'government', 'car_rental_service' => 'transport'];
+        'post_office' => 'government', 'car_rental_service' => 'transport', 'graphic_designer' => 'printing', 'event_photography_service' => 'printing',
+        'architectural_designer' => 'property', 'solar_installation' => 'solar', 'wedding_planning' => 'hall'];
     if ($primary !== null && isset($byPrimary[$primary])) return $byPrimary[$primary];
     $map = [
         'doctor' => ['diagnostics_imaging_or_lab_service', 'health_care', 'medical_service', 'outpatient_care_facility',
@@ -27,7 +28,12 @@ function overture_category(?string $basic, ?string $primary): string
         'beauty' => ['personal_or_beauty_service', 'wellness_service'],
         'mosque' => ['muslim_place_of_worship'],
         'government' => ['government_office', 'police_station', 'community_and_government'],
-        'transport' => ['gas_station', 'airport'],
+        'transport' => ['gas_station', 'airport', 'travel_service'],
+        'vehicle' => ['auto_dealer', 'automotive_service', 'vehicle_dealer', 'vehicle_parts_store', 'vehicle_service'],
+        'property' => ['building_or_construction_service', 'real_estate_service'],
+        'printing' => ['printing_service'],
+        'hall' => ['event_or_party_service'],
+        'fitness' => ['amusement_park', 'gym', 'park', 'sports_and_recreation', 'stadium_arena'],
         'hotel' => ['hotel', 'lodging', 'resort'],
     ];
     foreach ($map as $cat => $basics) if (in_array($basic, $basics, true)) return $cat;

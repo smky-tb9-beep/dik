@@ -498,3 +498,81 @@ CREATE TABLE IF NOT EXISTS mandi_photos (
   saved_by INT UNSIGNED NULL,
   FOREIGN KEY (saved_by) REFERENCES users(id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Six new categories; 59 listings leave "Other" (2026-12-27), once each like the moves above.
+INSERT IGNORE INTO categories (slug, name_en, name_ur, icon, sort)
+SELECT n.* FROM (SELECT 'hall' AS slug, 'Marriage Halls' AS en, 'شادی ہال' AS ur, 'party-popper' AS icon, 180 AS sort
+  UNION ALL SELECT 'vehicle', 'Vehicles & Spare Parts', 'گاڑیاں اور اسپیئر پارٹس', 'car', 190
+  UNION ALL SELECT 'property', 'Property & Construction', 'پراپرٹی اور تعمیرات', 'house', 200
+  UNION ALL SELECT 'printing', 'Printing & Photos', 'پرنٹنگ اور فوٹو', 'printer', 210
+  UNION ALL SELECT 'solar', 'Solar', 'سولر', 'solar-panel', 220
+  UNION ALL SELECT 'fitness', 'Gyms, Sports & Parks', 'جم، کھیل اور پارک', 'dumbbell', 230) n
+-- an empty table gets the whole default list from the site; one the admin deleted after its moves does not come back
+WHERE EXISTS (SELECT 1 FROM categories) AND NOT EXISTS (SELECT 1 FROM listing_moves m WHERE m.new_category = n.slug COLLATE utf8mb4_unicode_ci);
+UPDATE categories SET name_en = 'Transport, Travel & Fuel', name_ur = 'ٹرانسپورٹ، سفر اور پٹرول' WHERE slug = 'transport' AND name_en = 'Transport & Fuel';
+INSERT INTO listing_moves (business_id, old_category, new_category)
+SELECT b.id, b.category, m.to_cat FROM businesses b JOIN (
+  SELECT 241 AS id, 'Al-Rahmat Marriage Hall' AS name, 'hall' AS to_cat
+  UNION ALL SELECT 345, 'Bandhan Marriage Hall', 'hall'
+  UNION ALL SELECT 287, 'Dastoor Marriage', 'hall'
+  UNION ALL SELECT 375, 'Deewan-e-Khas Marquee D.I.Khan', 'hall'
+  UNION ALL SELECT 347, 'Galaxy Marriage Hall D', 'hall'
+  UNION ALL SELECT 344, 'Margalla Marquee - Event Lawn Dera Ismail Khan', 'hall'
+  UNION ALL SELECT 290, 'Riwaj Marque', 'hall'
+  UNION ALL SELECT 286, 'Royal Marquee', 'hall'
+  UNION ALL SELECT 133, 'Global Tyre Spot', 'vehicle'
+  UNION ALL SELECT 369, 'Khalil Tip Top Auto Decoration', 'vehicle'
+  UNION ALL SELECT 341, 'Kharoti Motors', 'vehicle'
+  UNION ALL SELECT 288, 'Mahmood Honda Center', 'vehicle'
+  UNION ALL SELECT 339, 'Super Baloch Motors', 'vehicle'
+  UNION ALL SELECT 282, 'Suzuki Frontier Motors', 'vehicle'
+  UNION ALL SELECT 239, 'Usmanautodiagnostic', 'vehicle'
+  UNION ALL SELECT 210, 'Zahoor Yamaha Dealer', 'vehicle'
+  UNION ALL SELECT 240, 'Zam Zam Auto Spare Parts', 'vehicle'
+  UNION ALL SELECT 294, 'Afham Civil and Architecture', 'property'
+  UNION ALL SELECT 229, 'C.A property Center', 'property'
+  UNION ALL SELECT 247, 'GS Property Advisor', 'property'
+  UNION ALL SELECT 381, 'Haji Raees Khan and Sons Construction Company Head Office', 'property'
+  UNION ALL SELECT 108, 'IdeaL Designing And Construction Services', 'property'
+  UNION ALL SELECT 333, 'Jaiedad', 'property'
+  UNION ALL SELECT 236, 'Kundi Development Corporation - Pvt Ltd.', 'property'
+  UNION ALL SELECT 291, 'Malik Builders and Tuff Tiles Factory', 'property'
+  UNION ALL SELECT 384, 'Pak Khyber Property Advisers', 'property'
+  UNION ALL SELECT 267, 'Saama Architects & Constructors', 'property'
+  UNION ALL SELECT 211, 'Star Property Advisor\'s', 'property'
+  UNION ALL SELECT 332, 'Zakori Property Advisor', 'property'
+  UNION ALL SELECT 230, 'Al Quresh Flex & 3D Wallpaper', 'printing'
+  UNION ALL SELECT 390, 'Baloch Photo Studio', 'printing'
+  UNION ALL SELECT 73, 'Capture Club', 'printing'
+  UNION ALL SELECT 360, 'Decent card center', 'printing'
+  UNION ALL SELECT 318, 'Gul Composing Center', 'printing'
+  UNION ALL SELECT 250, 'Kaif Graphics', 'printing'
+  UNION ALL SELECT 114, 'Karlu Photo Studio and Lab', 'printing'
+  UNION ALL SELECT 285, 'Lashkarzai Photo state', 'printing'
+  UNION ALL SELECT 120, 'New Al Madina Printers', 'printing'
+  UNION ALL SELECT 206, 'Shadab Composing & Graphics', 'printing'
+  UNION ALL SELECT 209, 'ریحان سولر سسٹم ٹانک اڈہ ڈیرہ اسماعیل خان Rehan Solar System', 'solar'
+  UNION ALL SELECT 176, 'Solar Run Pakistan', 'solar'
+  UNION ALL SELECT 234, 'Solar System Pakistan D.I.Khan', 'solar'
+  UNION ALL SELECT 141, 'Techwem Solar Energy', 'solar'
+  UNION ALL SELECT 149, 'Waheed Brother Solar Company', 'solar'
+  UNION ALL SELECT 216, 'Apna Fun City Park', 'fitness'
+  UNION ALL SELECT 244, 'Apna FunCity', 'fitness'
+  UNION ALL SELECT 91, 'Dera Cricket Coaching Academy', 'fitness'
+  UNION ALL SELECT 386, 'Dera Cricket Stadium', 'fitness'
+  UNION ALL SELECT 342, 'Gym Vibes', 'fitness'
+  UNION ALL SELECT 98, 'Haq Nawaz Park', 'fitness'
+  UNION ALL SELECT 228, 'Hk fitness freak', 'fitness'
+  UNION ALL SELECT 238, 'K Fitness Gym', 'fitness'
+  UNION ALL SELECT 147, 'Khurram Fitness Gym', 'fitness'
+  UNION ALL SELECT 174, 'Qaumi Sports', 'fitness'
+  UNION ALL SELECT 97, 'Rata Kulachi Stadium', 'fitness'
+  UNION ALL SELECT 259, 'Super Gold Gym', 'fitness'
+  UNION ALL SELECT 370, 'Danish Air Services Travels and Tours', 'transport'
+  UNION ALL SELECT 129, 'Shah Travel Services', 'transport'
+  UNION ALL SELECT 270, 'Travel & Tour Services Dera Ismail Khan', 'transport'
+) m ON m.id = b.id AND b.name = m.name COLLATE utf8mb4_unicode_ci AND b.category = 'other'
+-- a listing moved to "Other" before moves on from there; one the admin put back in "Other" stays
+ON DUPLICATE KEY UPDATE applied = IF(listing_moves.new_category = 'other', 0, applied), new_category = IF(listing_moves.new_category = 'other', VALUES(new_category), listing_moves.new_category);
+UPDATE businesses b JOIN listing_moves m ON m.business_id = b.id AND m.applied = 0
+SET b.category = m.new_category, b.updated_at = b.updated_at, m.applied = 1;

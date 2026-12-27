@@ -48,7 +48,9 @@ define('CATEGORIES', [
     'restaurant' => 'Restaurants & Cafes', 'grocery' => 'Grocery & General Stores',
     'clothing' => 'Clothing & Tailors', 'mobile' => 'Mobile Shops', 'electronics' => 'Electronics',
     'hardware' => 'Hardware', 'beauty' => 'Beauty & Salons', 'mosque' => 'Mosques',
-    'government' => 'Government Offices', 'transport' => 'Transport & Fuel', 'hotel' => 'Hotels',
+    'government' => 'Government Offices', 'transport' => 'Transport, Travel & Fuel', 'hotel' => 'Hotels',
+    'hall' => 'Marriage Halls', 'vehicle' => 'Vehicles & Spare Parts', 'property' => 'Property & Construction',
+    'printing' => 'Printing & Photos', 'solar' => 'Solar', 'fitness' => 'Gyms, Sports & Parks',
     'other' => 'Other',
 ]);
 

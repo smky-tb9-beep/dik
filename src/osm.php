@@ -53,6 +53,11 @@ function osm_category(array $t): string
     if ($a === 'place_of_worship') return 'mosque';
     if (($t['office'] ?? '') === 'government' || $is($a, ['townhall', 'police'])) return 'government';
     if ($is($a, ['bus_station', 'fuel'])) return 'transport';
+    if (isset($t['shop']) && $is($s, ['car', 'car_repair', 'car_parts', 'motorcycle', 'motorcycle_repair', 'tyres'])) return 'vehicle';
+    if ($s === 'travel_agency' || ($t['office'] ?? '') === 'travel_agent') return 'transport';
+    if ($is($t['office'] ?? '', ['estate_agent', 'architect', 'construction_company'])) return 'property';
+    if ($is($s, ['copyshop', 'photo', 'photo_studio']) || $is($t['craft'] ?? '', ['photographer', 'printer'])) return 'printing';
+    if ($a === 'events_venue') return 'hall';
     if ($is($t['tourism'] ?? '', ['hotel', 'guest_house'])) return 'hotel';
     return 'other';
 }

@@ -359,6 +359,12 @@ html[lang=ur] .today .label,html[lang=ur] .hero .eyebrow{font-size:.875rem}
 .cat-government{--cbg:#ebeef2;--cfg:#334155}
 .cat-transport{--cbg:#e0f5f7;--cfg:#0e7490}
 .cat-hotel{--cbg:#f6eafb;--cfg:#86198f}
+.cat-hall{--cbg:#fdeaf0;--cfg:#9f1239}
+.cat-vehicle{--cbg:#e7edf8;--cfg:#1e3a8a}
+.cat-property{--cbg:#f6efe2;--cfg:#854d0e}
+.cat-printing{--cbg:#eaf0f3;--cfg:#155e75}
+.cat-solar{--cbg:#fff3d6;--cfg:#b45309}
+.cat-fitness{--cbg:#e4f5ee;--cfg:#0f766e}
 .cat-other{--cbg:#f1f2f4;--cfg:#4b5563}
 .ic.ic[class*="cat-"]{background:var(--cbg);color:var(--cfg)}
 .catbar a[class*="cat-"] .icon{color:var(--cfg)}

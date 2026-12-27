@@ -19,8 +19,14 @@ function categories_defaults(): array
         ['beauty', 'Beauty & Salons', 'بیوٹی اور سیلون', 'scissors', 130],
         ['mosque', 'Mosques', 'مساجد', 'moon-star', 140],
         ['government', 'Government Offices', 'سرکاری دفاتر', 'building-2', 150],
-        ['transport', 'Transport & Fuel', 'ٹرانسپورٹ اور پٹرول', 'fuel', 160],
+        ['transport', 'Transport, Travel & Fuel', 'ٹرانسپورٹ، سفر اور پٹرول', 'fuel', 160],
         ['hotel', 'Hotels', 'ہوٹل', 'bed-double', 170],
+        ['hall', 'Marriage Halls', 'شادی ہال', 'party-popper', 180],
+        ['vehicle', 'Vehicles & Spare Parts', 'گاڑیاں اور اسپیئر پارٹس', 'car', 190],
+        ['property', 'Property & Construction', 'پراپرٹی اور تعمیرات', 'house', 200],
+        ['printing', 'Printing & Photos', 'پرنٹنگ اور فوٹو', 'printer', 210],
+        ['solar', 'Solar', 'سولر', 'solar-panel', 220],
+        ['fitness', 'Gyms, Sports & Parks', 'جم، کھیل اور پارک', 'dumbbell', 230],
         ['other', 'Other', 'دیگر', 'store', 999],
     ];
 }
@@ -31,6 +37,7 @@ function category_icons_available(): array
         'store', 'stethoscope', 'hospital', 'pill', 'school', 'graduation-cap',
         'landmark', 'utensils', 'shopping-basket', 'shirt', 'smartphone', 'tv',
         'wrench', 'scissors', 'moon-star', 'building-2', 'fuel', 'bed-double',
+        'party-popper', 'car', 'house', 'printer', 'solar-panel', 'dumbbell',
         'briefcase', 'droplet', 'wheat', 'map-pin', 'sparkles', 'phone',
     ];
 }
