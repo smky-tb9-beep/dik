@@ -109,19 +109,20 @@ function listing_admin_update(int $id, array $data): void
 /** The admin edit page: saves the business fields that changed plus the paid dates and Lehar details, all or nothing. */
 function listing_admin_save(int $id, array $d): void
 {
-    $q = db()->prepare('SELECT * FROM businesses WHERE id = ?');
-    $q->execute([$id]);
-    $old = $q->fetch() ?: [];
-    // only what changed: an imported listing with no area stays saveable, and a new paid date does not mark it as edited by hand
-    $norm = function ($v): string { return trim(str_replace("\r\n", "\n", (string)$v)); };
-    $changed = array_filter($d, function ($v, $k) use ($old, $norm) { return !array_key_exists($k, $old) || $norm($v) !== $norm($old[$k]); }, ARRAY_FILTER_USE_BOTH);
     db()->beginTransaction();
     try {
+        $q = db()->prepare('SELECT * FROM businesses WHERE id = ? FOR UPDATE');
+        $q->execute([$id]);
+        $old = $q->fetch() ?: [];
+        details_version_check($id, $d);
+        // only what changed: an imported listing with no area stays saveable, and a new paid date does not mark it as edited by hand
+        $norm = function ($v): string { return trim(str_replace("\r\n", "\n", (string)$v)); };
+        $changed = array_filter($d, function ($v, $k) use ($old, $norm) { return !array_key_exists($k, $old) || $norm($v) !== $norm($old[$k]); }, ARRAY_FILTER_USE_BOTH);
         listing_admin_update($id, $changed);
         if (isset($d['details'])) {
             $category = $changed['category'] ?? $old['category'];
             details_save($id, $category, details_clean($category, $d));
-            if (in_array($d['how'] ?? '', ['phone', 'visit'], true)) db()->prepare('UPDATE businesses SET checked_at = ?, checked_how = ?, checked_by = ? WHERE id = ?')->execute([date('Y-m-d H:i:s'), $d['how'], $_SESSION['uid'] ?? null, $id]);
+            if (in_array($d['how'] ?? '', ['phone', 'visit'], true)) db()->prepare("UPDATE businesses SET checked_at = ?, checked_how = ?, checked_by = ?, source = IF(source IN ('osm','overture'), 'admin', source) WHERE id = ?")->execute([date('Y-m-d H:i:s'), $d['how'], $_SESSION['uid'] ?? null, $id]);
         }
         listing_plan_update($id, $d);
         db()->commit();

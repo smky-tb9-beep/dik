@@ -356,7 +356,7 @@ function ai_answer(string $q, ?callable $request = null, array $history = []): ?
 
     $ctxBody = '';
     $cleanCtx = function (string $s): string {
-        return str_ireplace(['<context>', '</context>'], '', $s);
+        return strtr($s, '<>', '()'); // no tag can be built, however it is written
     };
     if ($places) {
         $ctxBody .= "\nDirectory matches (use only relevant ones):";

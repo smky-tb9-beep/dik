@@ -22,8 +22,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $draft = true;
         } else {
             if ($live) {
-                if (isset($_POST['facts'])) listing_facts_update($id, (int)$user['id'], $_POST['facts']);
                 listing_owner_update($id, (int)$user['id'], $post);
+                if (isset($_POST['facts'])) listing_facts_update($id, (int)$user['id'], $_POST['facts']);
                 flash(t('Saved.'));
             } else {
                 listing_resend($id, (int)$user['id'], $post, $_FILES['proof'] ?? []);
@@ -45,7 +45,7 @@ layout_header($b['name'], 'mid');
 <?php if ($draft): ?><p class="flash" role="status"><?= e(t('Lehar wrote this. Check that every word is true, change what you like, then save.')) ?></p><?php endif; ?>
 <form class="fm" method="post" enctype="multipart/form-data">
   <?= form_error($error) ?>
-  <?= csrf_field() ?>
+  <?= csrf_field() ?><?= details_version_field($id) ?>
   <?php if (!$live): ?>
   <?= business_form_parts($v, $b['hours'], $_POST, $b['proof_photo'] !== null, $details) ?>
   <?php else: ?>

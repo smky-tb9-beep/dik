@@ -23,7 +23,7 @@
   }, true);
   document.addEventListener('input', function (e) { clear(e.target); var g = e.target.closest('[data-error-for]'); if (g) clear(g); });
   document.querySelectorAll('.error[data-field]').forEach(function (p) {
-    var name = CSS.escape(p.dataset.field), el = document.querySelector('form[method=post] :is(input,select,textarea)[name="' + name + '"]:not([type=hidden]),[data-error-for="' + name + '"]');
+    var name = CSS.escape(p.dataset.field), el = document.querySelector('form[method=post] :is(input,select,textarea)[name="' + name + '"]:not([type=hidden]):not(:disabled),[data-error-for="' + name + '"]');
     if (!el) return;
     var box = el.closest('details'); if (box) box.open = true;
     show(el, p.textContent); p.remove(); focus(el);

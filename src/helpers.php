@@ -55,13 +55,13 @@ function listing_check_save(int $id, array $user, array $post): void
         $q->execute([$id]);
         $b = $q->fetch();
         if (!$b || !listing_can_check($user, $b)) throw new InvalidArgumentException(t('You can no longer change this business.'));
-        if (!hash_equals(details_version($id), (string)($post['version'] ?? ''))) throw new InvalidArgumentException(t('Someone changed this business meanwhile. Open it again and check what is new.'));
+        details_version_check($id, $post + ['version' => '']);
         $c = listing_clean($post, array_values(array_intersect(['hours', 'address'], array_keys($post))));
         $phone = trim((string)($post['phone'] ?? ''));
         $phone = $phone === '' || $phone === (string)$b['phone'] ? null : phone_clean($phone);
         if ($phone !== null && normalize_phone($phone) === $b['phone_norm']) $phone = null;
         if ($phone !== null && !empty($user['is_admin'])) $c += ['phone' => $phone, 'phone_norm' => normalize_phone($phone)];
-        details_save($id, $b['category'], details_clean($b['category'], $post));
+        if (isset($post['details']) || preg_grep('/^d_/', array_keys($post))) details_save($id, $b['category'], details_clean($b['category'], $post));
         $c += ['checked_at' => date('Y-m-d H:i:s'), 'checked_how' => $how, 'checked_by' => (int)$user['id'], 'later_until' => null];
         if ($b['source'] === 'osm' || $b['source'] === 'overture') $c['source'] = 'admin'; // imports skip it from now on
         $db->prepare('UPDATE businesses SET ' . implode(', ', array_map(function ($k) { return "$k = ?"; }, array_keys($c))) . ' WHERE id = ?')

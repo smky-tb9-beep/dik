@@ -133,7 +133,7 @@ function shop_answer(string $q, ?float $lat, ?float $lng, array $history = [], ?
     }
     $b = $hit[0];
     $own = $b['description'] . "\n" . $b['facts'];
-    $known = str_ireplace(['<details>', '</details>'], '', ai_format_place(['description' => null] + $b) . "\n" . $own);
+    $known = strtr(ai_format_place(['description' => null] + $b) . "\n" . $own, '<>', '()'); // no tag can be built, however it is written
     $lang = ai_detect_lang($q);
     $system = "You are Lehar, the assistant of the Dera Ismail Khan directory Apna Dera. A customer asks about one business: {$b['name']}.\n"
         . '- ' . ['ur' => 'Reply ONLY in Urdu script (never Hindi/Devanagari).', 'roman_ur' => 'Reply in Roman Urdu (Latin script).', 'en' => 'Reply in English.'][$lang] . " Max 3 short sentences.\n"
@@ -192,12 +192,24 @@ function shop_intro(string $q, ?float $lat, ?float $lng): ?array
         $html = $line !== null ? $say($b['name'] . ': ' . $line) : '';
         if ($line === null || (paid_active($b['lehar_until']) && $b['facts'])) $html .= paid_active($b['lehar_until']) && $b['facts'] ? $say($b['facts']) : $say(t('I do not have prices or fees for {name} yet. Please ask them directly.', ['name' => $b['name']]));
     } elseif ($asked = assistant_detail_filters(implode(' ', $rest), $b['category'])) {
-        // "X home delivery karta hai?"
+        // "X home delivery karta hai?" Anything more in the question goes to the normal search.
+        $more = assistant_detail_strip(implode(' ', $rest), $asked, $b['category']);
+        if (array_diff(explode(' ', $more), explode(' ', FOLLOWUP_FILLER . ' be open khula khuli khule karta karti karte rehta rehti service facility available ker kar کرتا کرتی کرتے کھلا کھلی کھلے رہتا رہتی سہولت'), [''])) return null;
+        $about = assistant_normalize((string)$b['description']);
         $d = details_for([$b['id']])[$b['id']] ?? [];
         $html = '';
         foreach ($asked as [$field, $v]) {
             $label = details_fields($b['category'])[$field]['options'][$v];
             $has = array_intersect([$v, in_array($field, ['for', 'come'], true) ? 'both' : $v], $d[$field] ?? []);
+            $words = DETAIL_WORDS["$field-$v"];
+            if (!$has && "$field-$v" === 'services-open24' && $b['hours']) {
+                $html .= $say(details_open24($b['hours']) ? t('{name} has: {what}.', ['name' => $b['name'], 'what' => $label]) : $b['name'] . ': ' . $b['hours']);
+                continue;
+            }
+            if (!$has && assistant_find($about, $words) !== null) { // the listing's own words, which may also say "no"
+                $html .= $say($b['description']);
+                continue;
+            }
             $html .= $say($has ? t('{name} has: {what}.', ['name' => $b['name'], 'what' => $label]) . ' ' . details_checked_line($b)
                 : t('I do not know whether {name} has: {what}. Please ask them directly.', ['name' => $b['name'], 'what' => $label]));
         }

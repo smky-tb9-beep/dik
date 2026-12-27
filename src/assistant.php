@@ -151,6 +151,7 @@ function assistant_parse(string $q, bool $calendar = true): array
             }
         }
     }
+    if ($best && assistant_find($text, CATEGORY_NOT[$best[0]] ?? []) !== null && !($best[0] === 'vehicle' && assistant_find($text, CAR_WORDS) !== null)) $best = null;
     if ($best) {
         $out['category'] = $best[0];
         if ($best[1] !== '') $text = assistant_remove($text, $best[1]);
@@ -601,8 +602,10 @@ function assistant_answer(string $q, ?array $user, bool $allowMulti = true, ?flo
                     $html .= assistant_more('add.php', t('Know a place? Add it to the directory'));
                     break;
                 }
-            } elseif ($filters && ($r = listing_search($rest, $cat, 1, $wantsOpen ? 20 : 5, $useFilterGps ? $lat : null, $useFilterGps ? $lng : null, $kind, false, $filters))['total'] > 0) {
-                $html .= $say(t('We know that these have: {what}.', ['what' => $filterNames]));
+            } elseif ($filters && ($r = listing_search($rest, $cat, 1, $wantsOpen ? 20 : 5, $useFilterGps ? $lat : null, $useFilterGps ? $lng : null, $kind, false, array_map(function ($f) use ($cat) { return [$f[0], $f[1], $cat]; }, $filters)))['total'] > 0) {
+                $sure = listing_search($rest, $cat, 1, 1, null, null, $kind, false, $filters)['total'];
+                if ($sure === $r['total']) $html .= $say(t('We know that these have: {what}.', ['what' => $filterNames]));
+                else $filters = []; // some only by their name: the directory's filter would leave those out, so link to the search
             } else {
                 $unsure = $filters;
                 $filters = [];

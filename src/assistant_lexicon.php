@@ -24,7 +24,7 @@ function assistant_kind(string $q, ?string $cat): array
     if ($cat === 'transport') {
         if (preg_match('/petrol|fuel|diesel|پٹرول|پیٹرول|ڈیزل/u', $norm)) return ['petrol|pso|state oil|shell|filling', null];
         if (preg_match('/\\b(?:bus|buses|adda)\\b|بس|اڈہ|اڈے/u', $norm)) return ['bus|adda|daewoo|deawoo', null];
-        if (preg_match('/travel ag|travels|ticket|ٹریول/u', $norm)) return ['travel|tour', null];
+        if (preg_match('/\btravel|ticket|ٹریول/u', $norm)) return ['travel|tour', null];
         return [null, null];
     }
     if ($cat === 'college' && preg_match('/universit|یونیورسٹی/u', $norm)) return ['university', null];
@@ -75,7 +75,7 @@ function assistant_lexicon(): array
             'property' => ['property', 'property dealer', 'real estate', 'estate agent', 'builder', 'architect', 'construction', 'construction company', 'پراپرٹی', 'پراپرٹی ڈیلر', 'جائیداد', 'تعمیرات'],
             'printing' => ['photo studio', 'photographer', 'photography', 'photostat', 'photo state', 'photocopy', 'photo copy', 'printing', 'printing press', 'composing', 'فوٹو اسٹوڈیو', 'فوٹو گرافر', 'فوٹو کاپی', 'فوٹو اسٹیٹ', 'پرنٹنگ'],
             'solar' => ['solar'],
-            'fitness' => ['gym', 'fitness', 'fitness club', 'stadium', 'sports club', 'cricket academy', 'جم', 'اسٹیڈیم'],
+            'fitness' => ['gym', 'body builder', 'body building', 'bodybuilding', 'fitness', 'fitness club', 'stadium', 'sports club', 'cricket academy', 'جم', 'اسٹیڈیم'],
         ],
         'donors' => ['blood', 'khoon', 'khun', 'donor', 'donors', 'خون', 'ڈونر', 'عطیہ', 'بلڈ گروپ', 'بلڈ', 'ڈونیٹ'], // بلڈ: spoken English as Whisper writes it
         'whole' => ['wholesale', 'whole sale', 'mandi', 'sabzi mandi', 'thok', 'thoke', 'crate', 'boli', 'منڈی', 'سبزی منڈی', 'تھوک', 'ہول سیل', 'کریٹ', 'بولی'], // prices at the Sabzi Mandi, not in shops
@@ -181,6 +181,13 @@ function assistant_lexicon(): array
     return $GLOBALS['__lexicon_cache'] = $lex;
 }
 
+/** Words that show a category word means something else: "fridge mechanic" is no car mechanic, "property lawyer" no dealer. */
+const CATEGORY_NOT = [
+    'vehicle' => ['fridge', 'refrigerator', 'freezer', 'ac', 'air conditioner', 'washing machine', 'generator', 'geyser', 'computer', 'mobile', 'laptop', 'fan', 'فریج', 'اے سی', 'واشنگ مشین', 'جنریٹر'],
+    'property' => ['lawyer', 'lawyers', 'advocate', 'wakeel', 'vakeel', 'court', 'وکیل', 'عدالت'],
+];
+const CAR_WORDS = ['car', 'cars', 'gari', 'gaari', 'auto', 'bike', 'motorcycle', 'motorbike', 'tractor', 'truck', 'tyre', 'گاڑی', 'موٹر سائیکل', 'ٹریکٹر'];
+
 /** What people write for a checked detail ("field-option" of DETAILS). Only those of the category asked about are used. */
 const DETAIL_WORDS = [
     'services-delivery' => ['home delivery', 'delivery', 'deliver', 'delivers', 'ghar tak', 'ہوم ڈیلیوری', 'ڈیلیوری', 'گھر تک'],
@@ -192,7 +199,7 @@ const DETAIL_WORDS = [
     'for-girls' => ['girls', 'girl', 'larkiyon', 'larkiyan', 'لڑکیوں', 'لڑکیاں'],
     'for-boys' => ['boys', 'boy', 'larkon', 'larkay', 'لڑکوں', 'لڑکے'],
     'for-women' => ['women', 'ladies', 'female', 'khawateen', 'خواتین', 'عورتوں'],
-    'for-men' => ['men', 'gents', 'male', 'mard', 'mardon', 'مرد', 'مردوں'],
+    'for-men' => ['for men', 'mens', 'men s', 'gents', 'male', 'mard', 'mardon', 'مرد', 'مردوں'],
     'also-van' => ['van', 'school van', 'وین'],
     'also-bus' => ['bus', 'college bus', 'بس'],
     'also-hostel' => ['hostel', 'ہاسٹل'],
@@ -225,7 +232,7 @@ const DETAIL_WORDS = [
     'services-bridal' => ['bridal', 'bride', 'dulhan', 'دلہن', 'برائیڈل'],
     'services-home' => ['home service', 'گھر پر'],
     'pay-easypaisa' => ['easypaisa', 'easy paisa', 'jazzcash', 'jazz cash', 'ایزی پیسہ', 'جاز کیش'],
-    'pay-card' => ['bank card', 'debit card', 'credit card', 'کارڈ'],
+    'pay-card' => ['bank card', 'debit card', 'credit card', 'atm card', 'بینک کارڈ', 'اے ٹی ایم کارڈ', 'ڈیبٹ کارڈ', 'کریڈٹ کارڈ'],
     'also-trainer' => ['trainer', 'ٹرینر'],
 ];
 

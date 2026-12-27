@@ -90,11 +90,12 @@ function details_fields(?string $category): array
     return $out;
 }
 
-/** "Rs 1,000", "1,000" and Urdu digits are fine; "80-100" is not. */
+/** "Rs 1,000/-", "1,00,000" and Urdu or Arabic digits are fine; "80-100" is not. */
 function details_number(string $v): ?int
 {
-    $v = strtr(trim($v), array_combine(['۰', '۱', '۲', '۳', '۴', '۵', '۶', '۷', '۸', '۹', '،'], [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, ',']));
-    $v = preg_replace(['/^rs\.?\s*/i', '/,(?=\d{3}(?!\d))/'], '', $v);
+    $v = strtr(trim($v), array_combine(preg_split('//u', '۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩،٬', -1, PREG_SPLIT_NO_EMPTY), array_merge(range(0, 9), range(0, 9), [',', ','])));
+    $v = preg_replace(['/^rs\.?\s*/i', '~\s*(?:/-|rs\.?|rupees|روپے)$~iu'], '', $v);
+    if (preg_match('/^\d{1,3}(?:,\d{2,3})*,\d{3}$/', $v)) $v = str_replace(',', '', $v);
     return preg_match('/^\d{1,9}$/', $v) ? (int)$v : null;
 }
 
@@ -234,9 +235,24 @@ function details_checked_line(array $b): ?string
 /** Changes when someone else saves the business, so an old open form cannot overwrite it. */
 function details_version(int $id): string
 {
-    $q = db()->prepare('SELECT category, phone, hours, address, owner_id FROM businesses WHERE id = ?');
+    $q = db()->prepare('SELECT name, category, area, phone, hours, address, lat, lng, description, facts, other_names, owner_id FROM businesses WHERE id = ?');
     $q->execute([$id]);
     return substr(hash('sha256', json_encode([$q->fetch(PDO::FETCH_NUM), details_for([$id])])), 0, 16);
+}
+
+/** Refuses an old open form. Call it inside the transaction, with the row locked. Older apps send no version. */
+function details_version_check(int $id, array $post): void
+{
+    if (isset($post['version']) && !hash_equals(details_version($id), (string)$post['version'])) throw new InvalidArgumentException(t('Someone changed this business meanwhile. Open it again and check what is new.'));
+}
+
+/** The hidden version of a form. After "someone changed it" also a link to the newer version, so what was typed here is not lost. */
+function details_version_field(int $id): string
+{
+    $now = details_version($id);
+    $sent = is_string($_POST['version'] ?? null) ? $_POST['version'] : $now;
+    return '<input type="hidden" name="version" value="' . e($sent) . '">'
+        . ($sent === $now ? '' : '<p class="error"><a href="' . e(basename($_SERVER['SCRIPT_NAME']) . '?' . ($_SERVER['QUERY_STRING'] ?? '')) . '" target="_blank">' . e(t('Open it again in a new tab')) . '</a></p>');
 }
 
 /** The money details in one line ("Fee for one visit: Rs 1,000. Checked by phone on ..."), or null. */
@@ -299,13 +315,29 @@ function details_filters_query(array $filters): array
     return $out;
 }
 
-/** Business ids with this detail. Specialty: ticked, or read from the name and description when nothing is ticked. */
-function details_filter_ids(string $field, string $value): array
+function details_open24(?string $hours): bool
+{
+    return array_map(function ($p) { return array_slice($p, 0, 4); }, hours_parse($hours) ?? []) === [[0, 6, 0, 1440]];
+}
+
+/**
+ * Business ids with this detail. Specialty: ticked, or read from the name and description when nothing is ticked.
+ * $named: a category; also those of it with nothing entered for this field whose name or description says it. For Lehar only.
+ */
+function details_filter_ids(string $field, string $value, ?string $named = null): array
 {
     if ($field === 'specialty' && $value !== 'general') return specialty_ids($value);
     $q = db()->prepare("SELECT business_id FROM business_details WHERE field = ? AND value IN (?, ?)");
     $q->execute([$field, $value, in_array($field, ['for', 'come'], true) ? 'both' : $value]);
-    return array_map('intval', $q->fetchAll(PDO::FETCH_COLUMN));
+    $ids = array_map('intval', $q->fetchAll(PDO::FETCH_COLUMN));
+    if ("$field-$value" === 'services-open24') {
+        foreach (listing_hours('pharmacy') as $id => $hours) if (details_open24($hours)) $ids[] = (int)$id;
+    }
+    if ($named === null) return $ids;
+    $q = db()->prepare("SELECT id, name, description FROM businesses b WHERE status = 'approved' AND category = ? AND NOT EXISTS (SELECT 1 FROM business_details d WHERE d.business_id = b.id AND d.field = ?)");
+    $q->execute([$named, $field]);
+    foreach ($q as $b) if (assistant_find(assistant_normalize($b['name'] . ' ' . $b['description']), DETAIL_WORDS["$field-$value"] ?? []) !== null) $ids[] = (int)$b['id'];
+    return $ids;
 }
 
 /** field => option => how many published businesses; only what enough of them have. 'open' counts readable hours. */
@@ -382,7 +414,7 @@ function details_form_all(string $chosen, array $values, array $post, callable $
     $html = '<input type="hidden" name="details" value="1">';
     foreach ($same as $categories) {
         $on = in_array($chosen, $categories, true);
-        $html .= '<fieldset class="cats" data-cats="' . e(implode(' ', $categories)) . '"' . ($on ? '' : ' hidden disabled') . '>' . $wrap(details_form($categories[0], $on ? $values : [], $on ? $post : [])) . '</fieldset>';
+        $html .= '<fieldset class="cats" data-cats="' . e(implode(' ', $categories)) . '"' . ($on ? '' : ' hidden disabled') . '>' . $wrap(details_form($categories[0], $values, $on ? $post : [])) . '</fieldset>';
     }
     return $html;
 }

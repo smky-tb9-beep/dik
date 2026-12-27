@@ -41,8 +41,6 @@ if ($id) {
         }
     }
     $tel = $b['phone'] ? preg_replace('/[^\d+]/', '', $b['phone']) : null;
-    $version = details_version($id);
-    $stale = $error && isset($_POST['version']) && $_POST['version'] !== $version;
     layout_header($b['name'], 'mid');
     ?>
 <p class="crumb"><a href="<?= e($url($list)) ?>"><?= e(t('Businesses to check')) ?></a></p>
@@ -51,8 +49,7 @@ if ($id) {
 <p class="muted"><?= e(t('Write only what they tell you. Leave a box empty when you do not know. Never guess.')) ?></p>
 <form class="fm" method="post" action="<?= e($url(['id' => $id] + $list)) ?>">
   <?= form_error($error) ?>
-  <?php if ($stale): ?><p class="error"><a href="<?= e($url(['id' => $id] + $list)) ?>" target="_blank"><?= e(t('Open it again in a new tab')) ?></a></p><?php endif; ?>
-  <?= csrf_field() ?><input type="hidden" name="details" value="1"><input type="hidden" name="version" value="<?= e(is_string($_POST['version'] ?? null) ? $_POST['version'] : $version) ?>">
+  <?= csrf_field() ?><input type="hidden" name="details" value="1"><?= details_version_field($id) ?>
   <?php if ($boxes = details_form($b['category'], details_for([$id])[$id] ?? [], $_POST)): ?><?= form_part(t('Good to know'), t('Visitors see these first. Lehar answers from them too.'), $boxes) ?><?php endif; ?>
   <?= form_part(t('Opening hours'), t('Days you leave out are shown as closed.'), hours_fields($b['hours'], $_POST)) ?>
   <?= form_part(t('Phone and address'), $user['is_admin'] ? t('Customers call this number and follow these directions.') : t('A new or changed phone number waits for our admin.'),

@@ -73,7 +73,7 @@ if ($editId) {
 <?php if ($draft !== null): ?><p class="flash" role="status"><?= e(t('Lehar wrote this. Check that every word is true, change what you like, then save.')) ?></p><?php endif; ?>
 <div class="edit-cols">
   <form id="edit" method="post"<?= $draft !== null || $error ? ' data-dirty' : '' ?>>
-    <?= csrf_field() ?>
+    <?= csrf_field() ?><?= details_version_field($id) ?>
     <input type="hidden" name="action" value="save"><input type="hidden" name="id" value="<?= $id ?>">
     <section class="card">
       <h2><?= e(t('Business details')) ?></h2>

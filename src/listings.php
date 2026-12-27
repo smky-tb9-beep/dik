@@ -92,8 +92,8 @@ function listing_search(?string $q, ?string $category, int $page = 1, int $perPa
         $where[] = "name $op ?";
         $args[] = $kind[$i];
     }
-    foreach ($filters as [$field, $value]) {
-        $ids = $field === 'open' ? listing_open_ids($category) : details_filter_ids($field, $value);
+    foreach ($filters as $f) {
+        $ids = $f[0] === 'open' ? listing_open_ids($category) : details_filter_ids($f[0], $f[1], $f[2] ?? null);
         $where[] = $ids ? 'id IN (' . implode(',', $ids) . ')' : '0';
     }
     $sqlWhere = implode(' AND ', $where);
@@ -232,6 +232,8 @@ function listing_owner_update(int $id, int $userId, array $data): void
     $set = implode(', ', array_map(function ($k) { return "$k = ?"; }, array_keys($c)));
     db()->beginTransaction();
     try {
+        db()->prepare('SELECT id FROM businesses WHERE id = ? FOR UPDATE')->execute([$id]);
+        details_version_check($id, $data);
         db()->prepare("UPDATE businesses SET $set WHERE id = ?")->execute(array_merge(array_values($c), [$id]));
         if ($details) details_save($id, $category, $clean);
         db()->commit();
@@ -253,6 +255,7 @@ function listing_resend(int $id, int $userId, array $data, array $file = []): vo
     $q->execute([$id, $userId]);
     $old = $q->fetch();
     if (!$old) throw new InvalidArgumentException(t('Only your own business that is waiting or not accepted can be sent again.'));
+    details_version_check($id, $data);
     user_require_phone($userId);
     $c = listing_clean($data, array_values(array_unique(array_merge(['name', 'category', 'area', 'phone'],
         array_intersect(['address', 'lat', 'lng', 'hours', 'description'], array_keys($data))))));
