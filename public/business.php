@@ -43,14 +43,14 @@ layout_header($b['name'], 'narrow');
 <?php endif; ?>
 <?php if ($rows): ?>
 <section class="panel"><h2><?= e(t('Good to know')) ?></h2>
-  <dl class="details"><?php foreach ($rows as $r): ?><dt><?= icon($r['icon']) ?><?= e($r['label']) ?></dt><dd dir="auto"><?= details_fields($b['category'])[$r['field']]['type'] === 'phone' ? '<a dir="ltr" href="tel:' . e(preg_replace('/[^\d+]/', '', $known[$r['field']][0])) . '">' . e($known[$r['field']][0]) . '</a>' : e($r['text']) ?></dd><?php endforeach; ?></dl>
+  <dl class="details"><?php foreach ($rows as $r): ?><dt><?= icon($r['icon']) ?><?= e($r['label']) ?></dt><dd><?= details_fields($b['category'])[$r['field']]['type'] === 'phone' ? '<a dir="ltr" href="tel:' . e(preg_replace('/[^\d+]/', '', $known[$r['field']][0])) . '">' . e($known[$r['field']][0]) . '</a>' : '<bdi>' . e($r['text']) . '</bdi>' ?></dd><?php endforeach; ?></dl>
   <?php if ($checked !== null): ?><p class="seen"><?= icon(details_old($b) ? 'clock' : 'check') ?><?= e($checked) ?></p><?php endif; ?></section>
 <?php endif; ?>
 <?php if ($b['hours'] || $address !== ''): ?>
 <section class="panel"><h2><?= e(t('Contact and hours')) ?></h2>
   <dl class="details">
     <?php if ($b['hours']): ?><dt><?= icon('clock') ?><?= e(t('Hours')) ?></dt><dd><?= implode('<br>', array_map('e', hours_lines($b['hours']))) ?></dd><?php endif; ?>
-    <?php if ($address !== ''): ?><dt><?= icon('map-pin') ?><?= e(t('Address')) ?></dt><dd dir="auto"><?= e($address) ?></dd><?php endif; ?>
+    <?php if ($address !== ''): ?><dt><?= icon('map-pin') ?><?= e(t('Address')) ?></dt><dd><bdi><?= e($address) ?></bdi></dd><?php endif; ?>
   </dl>
   <?php if (!$rows && $checked !== null): ?><p class="seen"><?= icon(details_old($b) ? 'clock' : 'check') ?><?= e($checked) ?></p><?php endif; ?></section>
 <?php endif; ?>
