@@ -121,9 +121,9 @@
 
 ### Task 10: App
 **Files:** create `mobile/lib/screens/business_screen.dart`, `mobile/lib/screens/check_screen.dart`; modify `directory_screen.dart`, `business_card.dart`, `entry_form.dart`, `account_screen.dart`, `ask_screen.dart`, `api_client.dart`. Test: create `mobile/test/business_screen_test.dart`.
-- [ ] Failing tests: tags and filters shown from the API; unknown icon falls back to the shop icon; business page without details; a form error stays beside its box; Urdu layout.
-- [ ] Implement; the form is drawn from `?fields=`, so a new detail later needs no new app.
-- [ ] App tests, a run against a test server, one test APK. Commit. **The user tries the app.**
+- [x] Failing tests: tags and filters shown from the API; unknown icon falls back to the shop icon; business page without details; a form error stays beside its box; Urdu layout.
+- [x] Implement; the form is drawn from `?fields=`, so a new detail later needs no new app.
+- [x] App tests, a run against a test server, one test APK. Commit. **The user tries the app.**
 
 ## Risks
 - **Moving listings:** backup, tried on a copy, matched by name, reversible.
