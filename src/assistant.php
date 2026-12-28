@@ -568,6 +568,7 @@ function assistant_answer(string $q, ?array $user, bool $allowMulti = true, ?flo
     $say = function (string $text): string { return '<p>' . e($text) . '</p>'; };
     $html = '';
     $understood = true;
+    $see = null; // the app's list with the same places: see see_all()
 
     switch ($p['intent']) {
         case 'listings':
@@ -628,7 +629,9 @@ function assistant_answer(string $q, ?array $user, bool $allowMulti = true, ?flo
                     $html .= $say(t('We could not confirm any of these as open now. Please call before you go.'));
                 }
             }
+            $see = module_see($cat, $spec, $p['terms'], $rest, $unsure ? [] : assistant_detail_filters($normQ, $cat), $wantsOpen);
             $query = array_filter(($spec !== null ? ['q' => specialty_label($spec)] : ['q' => $filters ? $rest : $p['terms'], 'category' => $cat] + details_filters_query($filters)) + ($useGps ? ['lat' => $lat, 'lng' => $lng] : []));
+            $firstQuery = $query;
             // Procedural questions (e.g. "how to apply for domicile at dc office") with no exact listing match should go to the AI
             // rather than dumping unrelated places from a generic category fallback.
             $isProcedural = (bool)preg_match('/(?<![\p{L}\p{N}])(?:how\s+to|apply|renew|renewal|procedure|process|tarika|tareeqa|kaise|banwana|banwane|کیسے|طریقہ)(?![\p{L}\p{N}])/iu', assistant_normalize($q));
@@ -688,6 +691,8 @@ function assistant_answer(string $q, ?array $user, bool $allowMulti = true, ?flo
                     . ($cat ? assistant_more('directory.php', t('Browse all categories')) : '');
                 break;
             }
+            if ($query !== $firstQuery) $see = module_see($cat, null, $query['q'] ?? '', '', [], $wantsOpen); // another list than the one asked for
+            if ($kind[0] !== null) $see = null; // only some of this type, which the list cannot show
             if ($html === '') $html .= $say(t($r['total'] === 1 ? 'I found {n} place:' : 'I found {n} places:', ['n' => $r['total']]));
             if (preg_match('/(?<![\p{L}])(?:best|top|rent|kiraya|کرایہ|rated|ratings?|reviews?|prices?|qeemat|keemat|fees?|بہترین|قیمت|فیس|cheap|cheapest|sast[aie]|rupees|rs|ریٹڈ|ریٹنگ|سست[ایے]|روپے)(?![\p{L}])/u', $normQ)) {
                 $html .= $say(t('We do not have ratings or prices yet, so these are in no special order.'));
@@ -823,6 +828,7 @@ function assistant_answer(string $q, ?array $user, bool $allowMulti = true, ?flo
         case 'notices':
             $isJobs = $p['intent'] === 'jobs';
             [$list, $match] = $isJobs ? jobs_for_question($q, $p['terms']) : notices_for_question($q);
+            if (!$match) $see = ['module' => $p['intent'], 'q' => '', 'sub' => '', 'filters' => []];
             if (!$list) {
                 $html .= $say($isJobs ? t('No jobs posted right now.') : t('No notices right now.')) . assistant_more($isJobs ? 'post_job.php' : 'post_notice.php', $isJobs ? t('Post a job') : t('Post a notice'));
                 break;
@@ -842,7 +848,7 @@ function assistant_answer(string $q, ?array $user, bool $allowMulti = true, ?flo
                 . '<div class="a-examples">' . implode('', array_map(function ($x) { return '<button type="button" class="chip">' . e($x) . '</button>'; },
                     ['pharmacy in Saddar', 'O+ blood', 'ٹماٹر کی قیمت', 'namaz ka waqt'])) . '</div>';
     }
-    return ['intent' => $p['intent'], 'category' => $p['category'], 'understood' => $understood, 'html' => $html];
+    return ['intent' => $p['intent'], 'category' => $p['category'], 'understood' => $understood, 'html' => $html, 'see' => $see];
 }
 
 /** null if OK, else a user-facing message. */

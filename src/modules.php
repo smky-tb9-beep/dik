@@ -58,3 +58,61 @@ function submenu_filter(?string $category, string $sub): array
     if ($field === null || $sub === '' || $sub === 'both' || !isset(details_fields($category)[$field]['options'][$sub])) return [];
     return [['submenu', $sub, $category]];
 }
+
+/* ---- Lehar inside a module ---- */
+
+/** The question with the module's own word in front ("bannu road" -> "restaurant bannu road"), or unchanged when it stands alone. */
+function module_question(string $q, string $module): string
+{
+    $words = ['jobs' => 'jobs', 'notices' => 'notices', 'blood' => 'blood donor', 'mandi' => 'mandi rate'];
+    $word = $words[$module] ?? (category_exists($module) ? assistant_lexicon()['categories'][$module][0] ?? null : null);
+    $norm = assistant_normalize($q);
+    if ($word === null || $norm === '' || count(explode(' ', $norm)) > 6) return $q;
+    $p = assistant_parse($q);
+    if (!in_array($p['intent'], ['unknown', 'listings'], true) || $p['category'] !== null || $p['specialty'] !== null) return $q;
+    if (town_questions($q) || urgent_kind($q) !== null || ai_small_talk($q) !== null || ai_scope_refusal($q) !== null || faq_answer($q) !== null || shop_named($norm, false) !== null) return $q;
+
+    $new = "$word $q";
+    $p = assistant_parse($new);
+    if (isset($words[$module]) ? $p['intent'] !== ($module === 'blood' ? 'donors' : $module) : $p['category'] !== $module) return $q;
+    // only when the module can really answer it; "what is python" is still a general question
+    if ($p['terms'] === '' || $p['item'] !== null || followup_aspect($q) !== null || assistant_detect_area($q) !== null) return $new;
+    if ($module === 'jobs') return jobs_for_question($new, $p['terms'])[1] ? $new : $q;
+    if ($module === 'notices') return notices_search(['q' => $p['terms']], 1, 1)['total'] ? $new : $q;
+    if (isset($words[$module])) return $q;
+    return assistant_detail_filters($norm, $module) || listing_search($p['terms'], $module, 1, 1)['total'] ? $new : $q;
+}
+
+/** Earlier questions as the module understood them, so "phone number" is about the same places. */
+function module_history(array $history, string $module): array
+{
+    if ($module === '') return $history;
+    return array_map(function ($h) use ($module) {
+        if (is_array($h) && ($h['role'] ?? '') === 'user' && is_string($h['content'] ?? null)) $h['content'] = module_question($h['content'], $module);
+        return $h;
+    }, $history);
+}
+
+/** The app's list for a listings answer. $rest: the words left when the details in $filters are taken out of $terms. */
+function module_see(?string $category, ?string $specialty, string $terms, string $rest, array $filters, bool $open): ?array
+{
+    if ($specialty !== null) return ['module' => 'doctor', 'q' => $terms, 'sub' => $specialty, 'filters' => []];
+    if ($category === null) return null;
+    $see = ['module' => $category, 'q' => $filters ? $rest : $terms, 'sub' => '', 'filters' => $open ? ['f_open' => '1'] : []];
+    foreach ($filters as [$field, $v]) {
+        if ($see['sub'] === '' && $field === (SUBMENU_FIELD[$category] ?? null)) $see['sub'] = $v;
+        else $see['filters']["f_$field-$v"] = '1';
+    }
+    return $see;
+}
+
+/** The same list with its real total, or null when the answer already shows everything. */
+function see_all(?array $see, int $shown): ?array
+{
+    if ($see === null || $shown === 0) return null;
+    if ($see['module'] === 'jobs') $total = jobs_search($see['filters'] + ['q' => $see['q'], 'tab' => $see['sub']], 1, 1)['total'];
+    elseif ($see['module'] === 'notices') $total = notices_search($see['filters'] + ['q' => $see['q'], 'type' => $see['sub']], 1, 1)['total'];
+    else $total = listing_search($see['q'], $see['module'], 1, 1, null, null, [null, null], true,
+        array_merge(details_filters_from($see['module'], $see['filters']), submenu_filter($see['module'], $see['sub'])))['total'];
+    return $total > $shown ? $see + ['total' => $total] : null;
+}

@@ -397,10 +397,12 @@ function api_bootstrap_data(bool $includeRemote = true): array
 }
 
 /** Structured Ask DIS reply for mobile clients (plain text + native cards + follow-up chips). */
-function api_ask_structured(string $q, ?array $user, ?float $lat = null, ?float $lng = null, array $history = []): array
+function api_ask_structured(string $q, ?array $user, ?float $lat = null, ?float $lng = null, array $history = [], string $module = ''): array
 {
+    // $module: the app's screen this was asked from; it only helps a question that names no subject itself
     [$lat, $lng, $farKm] = visitor_location($lat, $lng);
-    $a = shop_answer($q, $lat, $lng, $history) ?? followup_answer($q, $user, $lat, $lng, $history) ?? assistant_answer($q, $user, true, $lat, $lng);
+    $a = shop_answer($q, $lat, $lng, $history) ?? followup_answer($q, $user, $lat, $lng, module_history($history, $module))
+        ?? assistant_answer(module_question($q, $module), $user, true, $lat, $lng);
     $unanswered = $a['unanswered'] ?? [];
     $aiText = null;
     $cards = [];
@@ -471,6 +473,7 @@ function api_ask_structured(string $q, ?array $user, ?float $lat = null, ?float 
         'notices' => array_map('api_notice_format', $notices),
         'blood' => array_map('api_blood_format', $blood),
         'followups' => array_values($followups),
+        'see_all' => $aiText === null ? see_all($a['see'] ?? null, max(count($cards), count($jobs), count($notices))) : null,
     ];
 }
 
