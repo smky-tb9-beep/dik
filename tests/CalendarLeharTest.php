@@ -105,6 +105,58 @@ class CalendarLeharTest extends TestCase
         $this->assertCount(1, api_ask_structured('events this week', null)['notices']);
     }
 
+    public function test_two_part_questions_get_both_answers(): void
+    {
+        holiday_save(null, ['name_en' => 'Local Day', 'name_ur' => 'مقامی دن', 'starts_on' => $this->day('+1 day'), 'ends_on' => '']);
+        foreach (['kal chutti hai aur aaj iftar kab hai', 'iftar time today and next holiday'] as $q) {
+            $a = $this->ask($q);
+            foreach (['Local Day', 'Today:', '6:07pm'] as $s) $this->assertStringContainsString($s, $a, $q);
+        }
+        $a = $this->ask('aaj iftar kab hai aur kal koi event hai');
+        foreach (['Today:', 'No events listed'] as $s) $this->assertStringContainsString($s, $a);
+        foreach (['aaj ki iftar aur kal ki sehri', 'aaj aur kal iftar ka waqt'] as $q) {
+            $a = $this->ask($q);
+            foreach (['Today:', 'Tomorrow:'] as $s) $this->assertStringContainsString($s, $a, $q);
+        }
+        $this->assertStringContainsString('is a Sunday', $this->ask('is hafte sunday ko chutti hai'));
+        $this->assertNotNull(town_questions('کل چھٹی ہے یا نہیں'));
+        $this->assertSame([], town_questions('aaj iftar kab hai aur pharmacy'));
+    }
+
+    public function test_fast_times_of_the_occasion_asked_about(): void
+    {
+        $w = ramadan_window(date('Y-m-d'));
+        foreach (['9' => ['ramzan mein sehri ka waqt', 'رمضان کی سحری', 'pehli sehri kab hai'], '10' => ['eid ke din iftar']] as $hm => $qs) {
+            $date = hijri_month_start($w['hy'], $hm)['date'];
+            $first = strtotime(substr($date, 0, 7) . '-01');
+            foreach (['hanafi', 'jafaria'] as $f) prayer_month(date('Y-m', $first), $f, function () use ($first) {
+                return json_encode(['data' => array_fill(0, (int)date('t', $first), ['timings' => ['Fajr' => '04:44 (PKT)', 'Maghrib' => '18:33 (PKT)']])]);
+            });
+            foreach ($qs as $q) foreach ([fmt_date($date), 'expected', '4:44am'] as $s) $this->assertStringContainsString($s, $this->ask($q), $q);
+        }
+        $n = date('Y-m-d', strtotime('-5 days'));
+        db()->prepare('INSERT INTO hijri_months VALUES (?, 9, ?)')->execute([$w['hy'], $n]);
+        hijri_rows(true);
+        $this->assertStringContainsString('5:32am', $this->ask('ramzan mein sehri ka waqt')); // it is Ramadan: these days, not next year
+    }
+
+    public function test_eid_holiday_is_the_nearest_eid_and_a_running_one(): void
+    {
+        $hy = ramadan_window(date('Y-m-d'))['hy'];
+        $add = db()->prepare('INSERT INTO hijri_months VALUES (?, ?, ?)');
+        $add->execute([$hy, 10, $this->day('-1 day')]);
+        hijri_rows(true);
+        holiday_save(null, ['name_en' => 'Eid holidays', 'name_ur' => 'عید', 'starts_on' => $this->day('-1 day'), 'ends_on' => $this->day('+1 day')]);
+        $this->assertStringContainsString('Eid holidays', $this->ask('eid ki chutti kab tak hai'));
+        db()->exec('DELETE FROM public_holidays');
+        $adha = hijri_next('12-10', date('Y-m-d'))['date'];
+        holiday_save(null, ['name_en' => 'Big Eid', 'name_ur' => 'بڑی عید', 'starts_on' => $adha, 'ends_on' => '']);
+        $a = $this->ask('eid ki chutti kab hai');
+        $this->assertStringContainsString('Big Eid', $a);
+        $this->assertStringNotContainsString('no holiday listed', $a);
+        $this->assertLessThan(strpos($a, 'Eid ul-Fitr'), strpos($a, 'Eid ul-Adha'));
+    }
+
     public function test_business_searches_stay(): void
     {
         $this->makeBusiness(['name' => 'Sample Kabab House', 'category' => 'restaurant']);
@@ -112,7 +164,7 @@ class CalendarLeharTest extends TestCase
         $this->makeBusiness(['name' => 'Chand Medical Store', 'category' => 'pharmacy']);
         $this->makeBusiness(['name' => 'Sample Event Hall', 'category' => 'hall']);
         foreach (['iftar ke liye restaurant' => 'Sample Kabab House', 'eid pe pharmacy' => 'Sample Pharmacy', 'chand medical store' => 'Chand Medical Store', 'event hall' => 'Sample Event Hall'] as $q => $name) $this->assertStringContainsString($name, $this->ask($q), $q);
-        foreach (['kal mausam kaisa hoga', 'next prayer', 'tomatar ka rate', 'latest jobs'] as $q) $this->assertNull(town_question($q), $q);
+        foreach (['kal mausam kaisa hoga', 'next prayer', 'tomatar ka rate', 'latest jobs'] as $q) $this->assertSame([], town_questions($q), $q);
     }
 
     public function test_follow_up_questions_do_not_take_it(): void

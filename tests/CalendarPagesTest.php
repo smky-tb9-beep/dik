@@ -28,13 +28,13 @@ class CalendarPagesTest extends TestCase
     }
 
     /** Cached months for the real dates around today, so no page test goes to the internet. */
-    private function times(string $from, int $months): void
+    private function times(string $from, int $months, string $iftar = '18:07'): void
     {
         if (!is_dir(CACHE_DIR)) mkdir(CACHE_DIR, 0775, true);
         for ($i = 0; $i < $months; $i++) {
             $first = strtotime("$from +$i month");
-            foreach ([0, 1] as $method) prayer_month(date('Y-m', $first), $method ? 'hanafi' : 'jafaria', function () use ($first) {
-                return json_encode(['data' => array_fill(0, (int)date('t', $first), ['timings' => ['Fajr' => '05:32 (PKT)', 'Maghrib' => '18:07 (PKT)']])]);
+            foreach ([0, 1] as $method) prayer_month(date('Y-m', $first), $method ? 'hanafi' : 'jafaria', function () use ($first, $iftar) {
+                return json_encode(['data' => array_fill(0, (int)date('t', $first), ['timings' => ['Fajr' => '05:32 (PKT)', 'Maghrib' => "$iftar (PKT)"]])]);
             });
         }
     }
@@ -117,6 +117,45 @@ class CalendarPagesTest extends TestCase
         $this->assertStringContainsString('5:41', $this->page('ramadan.php', ['f' => 'jafaria']));
         $this->assertStringContainsString('5:41', $this->page('ramadan.php', [], ['fiqh' => 'jafaria']));
         $this->assertStringContainsString('5:32', $this->page('ramadan.php', ['f' => 'nonsense'], ['fiqh' => 'x']));
+    }
+
+    /** The part of the page about one fast, or '' when it is hidden. */
+    private function fastDay(string $html, string $ymd): string
+    {
+        return preg_match('~<div class="fast-day" data-date="' . $ymd . '">(.*?)</div></div>~s', $html, $m) ? $m[1] : '';
+    }
+
+    public function test_after_iftar_the_card_shows_tomorrow(): void
+    {
+        [$today, $tomorrow] = [date('Y-m-d'), date('Y-m-d', strtotime('+1 day'))];
+        $this->ramadanBegan(3);
+        $this->times(date('Y-m-01', strtotime('-3 days')), 3, '23:59');
+        $html = $this->page('ramadan.php');
+        $this->assertStringContainsString('Today, 4 Ramadan', $this->fastDay($html, $today));
+        $this->assertSame('', $this->fastDay($html, $tomorrow));
+        foreach (glob(CACHE_DIR . '/*.json') as $f) unlink($f);
+        $this->times(date('Y-m-01', strtotime('-3 days')), 3, '00:00');
+        $html = $this->page('ramadan.php');
+        $this->assertStringContainsString('Tomorrow, 5 Ramadan', $this->fastDay($html, $tomorrow));
+        $this->assertSame('', $this->fastDay($html, $today));
+        $this->assertStringContainsString('data-day="' . $today . '"', $html); // ramadan.js hides an old saved page by it
+    }
+
+    public function test_no_eid_mubarak_before_the_moon_is_confirmed(): void
+    {
+        $hy = ramadan_window(date('Y-m-d'))['hy'];
+        $rajab = db()->prepare('INSERT INTO hijri_months VALUES (?, 7, ?)');
+        $rajab->execute([$hy, date('Y-m-d', strtotime('-89 days'))]); // Ramadan was expected 30 days ago
+        hijri_rows(true);
+        $this->times(date('Y-m-01', strtotime('-31 days')), 3, '23:59');
+        $html = $this->page('ramadan.php');
+        $this->assertStringNotContainsString('Eid Mubarak', $html);
+        $this->assertStringContainsString('Expected', $this->fastDay($html, date('Y-m-d')));
+        $this->assertStringContainsString('5:32am', $this->fastDay($html, date('Y-m-d')));
+        $this->assertStringContainsString('The last day depends on the moon.', $html);
+        db()->exec('DELETE FROM hijri_months');
+        $this->ramadanBegan(30);
+        $this->assertStringContainsString('Eid Mubarak', $this->page('ramadan.php'));
     }
 
     public function test_no_times_no_guess(): void

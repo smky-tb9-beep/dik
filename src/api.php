@@ -181,7 +181,7 @@ function api_ramadan(): array
     $w = ramadan_window(date('Y-m-d'));
     $tables = [];
     foreach (array_keys(PRAYER_FIQH) as $f) $tables[$f] = $w['open'] ? ramadan_table($w['hy'], $f) : null;
-    return ['open' => $w['open'], 'year' => $w['hy'], 'starts' => $w['starts'], 'starts_label' => fmt_date($w['starts']), 'ends' => $w['ends'], 'confirmed' => $w['confirmed'], 'tables' => $tables];
+    return ['open' => $w['open'], 'year' => $w['hy'], 'starts' => $w['starts'], 'starts_label' => fmt_date($w['starts']), 'ends' => $w['ends'], 'confirmed' => $w['confirmed'], 'eid' => $w['eid'], 'eid_confirmed' => $w['eid_confirmed'], 'tables' => $tables];
 }
 
 /** The person's own notice: also its status and the reason. */

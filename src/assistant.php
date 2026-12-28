@@ -497,7 +497,7 @@ function assistant_names_listing(string $q): bool
 
 function assistant_answer(string $q, ?array $user, bool $allowMulti = true, ?float $lat = null, ?float $lng = null): array
 {
-    $town = town_question($q);
+    $town = town_questions($q);
     if ($allowMulti && ($urgent = urgent_kind($q)) !== null) {
         $html = urgent_html($urgent, ai_detect_lang($q));
         if ($urgent === 'medical' && $lat !== null && $lng !== null) { // only with a real location: a far hospital wastes time
@@ -516,7 +516,10 @@ function assistant_answer(string $q, ?array $user, bool $allowMulti = true, ?flo
             return ['intent' => 'faq', 'category' => null, 'understood' => true, 'html' => '<p dir="auto">' . nl2br(e($pinAns)) . '</p>'];
         }
     }
-    if ($town) return town_answer($town);
+    if ($town) {
+        $answers = array_map('town_answer', $town);
+        return ['html' => implode('', array_column($answers, 'html'))] + $answers[0];
+    }
     if ($allowMulti && ($intro = shop_intro($q, $lat, $lng)) !== null) return $intro;
     // before the listing search, which would answer "hi" with 50 places
     if ($allowMulti && ($small = ai_small_talk($q)) !== null) {

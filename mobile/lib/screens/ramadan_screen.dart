@@ -62,6 +62,9 @@ List<Map<String, dynamic>> fastRows(Map<String, dynamic>? data, String fiqh) => 
   return i + 1 < rows.length ? ('sehri', min(rows[i + 1]['sehri']) + 1440 - at) : null;
 }
 
+/// '18:07'.
+String isoTime(DateTime d) => '${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
+
 /// '18:07' as "6:07pm".
 String fastClock(Object? hm) => clockTime('2000-01-01 $hm');
 
@@ -150,9 +153,13 @@ class _RamadanScreenState extends State<RamadanScreen> {
   Widget? _now(List<Map<String, dynamic>> rows, Map<String, dynamic> d) {
     final ur = widget.isUr;
     final now = pakistanNow();
-    final today = rows.where((r) => r['date'] == isoDate(now)).firstOrNull;
-    if (today != null) {
+    final i = rows.indexWhere((r) => r['date'] == isoDate(now));
+    if (i >= 0) {
       final next = fastNext(rows, now);
+      // after iftar, tomorrow's fast is the one to plan
+      final late = i + 1 < rows.length && '${rows[i]['iftar']}'.compareTo(isoTime(now)) <= 0;
+      final fast = rows[late ? i + 1 : i];
+      final word = late ? (ur ? 'کل' : 'Tomorrow') : (ur ? 'آج' : 'Today');
       String left((String, int) n) {
         final h = n.$2 ~/ 60, m = n.$2 % 60;
         final what = n.$1 == 'sehri' ? (ur ? 'ختم سحری' : 'Sehri ends') : (ur ? 'افطار' : 'Iftar');
@@ -160,9 +167,10 @@ class _RamadanScreenState extends State<RamadanScreen> {
       }
 
       return FormPart(
-        ur ? 'آج، ${today['day']} رمضان' : 'Today, ${today['day']} Ramadan',
+        fast['day'] == null ? word : (ur ? '$word، ${fast['day']} رمضان' : '$word, ${fast['day']} Ramadan'),
         children: [
-          Row(children: [_big(ur ? 'ختم سحری' : 'Sehri ends', today['sehri']), const SizedBox(width: 12), _big(ur ? 'افطار' : 'Iftar', today['iftar'])]),
+          if (d['confirmed'] != true) MoonTag(confirmed: false, isUr: ur),
+          Row(children: [_big(ur ? 'ختم سحری' : 'Sehri ends', fast['sehri']), const SizedBox(width: 12), _big(ur ? 'افطار' : 'Iftar', fast['iftar'])]),
           if (next != null) Text(left(next), style: const TextStyle(fontWeight: FontWeight.w700)),
         ],
       );
@@ -181,7 +189,7 @@ class _RamadanScreenState extends State<RamadanScreen> {
         ],
       );
     }
-    return daysUntil('${d['ends']}') == 0 ? FormPart(ur ? 'عید مبارک' : 'Eid Mubarak', children: const []) : null;
+    return daysUntil('${d['ends']}') == 0 && d['eid'] == true ? FormPart(ur ? 'عید مبارک' : 'Eid Mubarak', children: const []) : null;
   }
 
   Widget _table(List<Map<String, dynamic>> rows) {
@@ -206,7 +214,7 @@ class _RamadanScreenState extends State<RamadanScreen> {
                 border: Border(top: BorderSide(color: theme.dividerColor.withValues(alpha: 0.4))),
               ),
               children: [
-                for (final s in ['${r['day']}', '${weekdayName(_day('${r['date']}').weekday, ur, short: true)} ${_day('${r['date']}').day} ${monthName('${r['date']}', ur).split(' ').first}', fastClock(r['sehri']), fastClock(r['iftar'])])
+                for (final s in ['${r['day'] ?? '–'}', '${weekdayName(_day('${r['date']}').weekday, ur, short: true)} ${_day('${r['date']}').day} ${monthName('${r['date']}', ur).split(' ').first}', fastClock(r['sehri']), fastClock(r['iftar'])])
                   cell(s, bold: r['date'] == today),
               ],
             ),
@@ -287,6 +295,7 @@ class _RamadanScreenState extends State<RamadanScreen> {
                             else
                               _table(rows),
                             const SizedBox(height: 12),
+                            if (rows.isNotEmpty && d['eid_confirmed'] != true) Text(ur ? 'آخری دن چاند پر منحصر ہے۔' : 'The last day depends on the moon.', style: muted),
                             Text(
                               ur
                                   ? 'یہ حسابی اوقات ہیں۔ فرق ہو تو اپنی مقامی مسجد یا امام بارگاہ کے وقت پر عمل کریں۔'

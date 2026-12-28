@@ -42,8 +42,8 @@ void main() {
     };
   }
 
-  List<Map<String, dynamic>> rows(String sehri, {int before = 12}) =>
-      [for (var i = 0; i < 30; i++) {'day': i + 1, 'date': inDays(i - before), 'sehri': sehri, 'iftar': '18:07'}];
+  List<Map<String, dynamic>> rows(String sehri, {int before = 12, String iftar = '23:59'}) =>
+      [for (var i = 0; i < 30; i++) {'day': i + 1, 'date': inDays(i - before), 'sehri': sehri, 'iftar': iftar}];
 
   DisApiClient api([String lang = 'en']) => DisApiClient(
         baseUrl: 'http://test/api/v1',
@@ -187,6 +187,26 @@ void main() {
     await t.pumpWidget(const SizedBox());
   });
 
+  testWidgets('after iftar the card shows tomorrow; no Eid before the moon is confirmed', (t) async {
+    size(t);
+    final late = rows('05:32', iftar: '00:00');
+    late[13]['sehri'] = '05:31';
+    ramadan = {...ramadan, 'tables': {'hanafi': late}};
+    await t.pumpWidget(app(ram()));
+    await t.pumpAndSettle();
+    expect([says('Tomorrow, 14 Ramadan').evaluate().length, says('5:31am').evaluate().length], [1, 2]);
+    final long = [...rows('05:32', before: 30), {'day': null, 'date': inDays(0), 'sehri': '05:14', 'iftar': '23:59'}];
+    ramadan = {'open': true, 'year': 1448, 'starts': inDays(-30), 'ends': inDays(0), 'confirmed': false, 'eid': false, 'eid_confirmed': false, 'tables': {'hanafi': long}};
+    await t.pumpWidget(app(ram()));
+    await t.pumpAndSettle();
+    expect([says('Eid Mubarak').evaluate().length, says('5:14am').evaluate().length, says('depends on the moon').evaluate().length], [0, 2, 1]);
+    ramadan = {...ramadan, 'confirmed': true, 'eid': true, 'tables': {'hanafi': rows('05:32', before: 30)}};
+    await t.pumpWidget(app(ram()));
+    await t.pumpAndSettle();
+    expect(says('Eid Mubarak'), findsOneWidget);
+    await t.pumpWidget(const SizedBox());
+  });
+
   testWidgets('missing times are never guessed; the saved copy is used only for the same Ramadan', (t) async {
     size(t);
     final whole = ramadan;
@@ -224,7 +244,7 @@ void main() {
     size(t);
     await t.pumpWidget(app(cal(open: true)));
     await t.pumpAndSettle();
-    expect([says('Sehri ends 5:32am').evaluate().length, says('Iftar 6:07pm').evaluate().length, says('Ramadan times').evaluate().length], [1, 1, 1]);
+    expect([says('Sehri ends 5:32am').evaluate().length, says('Iftar 11:59pm').evaluate().length, says('Ramadan times').evaluate().length], [1, 1, 1]);
   });
 
   for (final ur in [false, true]) {

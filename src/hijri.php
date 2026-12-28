@@ -199,7 +199,7 @@ function hijri_upcoming(string $fromYmd): array
  */
 function calendar_month(?string $ym, string $today): array
 {
-    if ($ym === null || !preg_match('/^(19|20)\d\d-(0[1-9]|1[0-2])$/', $ym)) $ym = substr($today, 0, 7); // 1900-2099 only
+    if ($ym === null || !preg_match('/^(19|20)\d\d-(0[1-9]|1[0-2])$/D', $ym)) $ym = substr($today, 0, 7); // 1900-2099 only
     $first = strtotime("$ym-01");
     $days = (int)date('t', $first);
     $cells = array_fill(0, (int)date('N', $first) - 1, null);

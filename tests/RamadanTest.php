@@ -65,6 +65,7 @@ class RamadanTest extends TestCase
         $this->assertNull(ramadan_table(1448, 'hanafi', $this->fake()));
         $this->down = ['2027/2', '2027/3'];
         $this->urls = [];
+        unlink(CACHE_DIR . '/times_down.json');
         $this->assertNull(ramadan_table(1448, 'jafaria', $this->fake()));
         $this->assertCount(1, $this->urls); // one wait, not two
     }
@@ -80,7 +81,29 @@ class RamadanTest extends TestCase
     public function test_a_broken_answer_is_not_kept(): void
     {
         $this->assertNull(prayer_month('2027-02', 'hanafi', function () { return '{"data":[]}'; }));
+        unlink(CACHE_DIR . '/times_down.json');
         $this->assertCount(28, prayer_month('2027-02', 'hanafi', $this->fake()));
+    }
+
+    public function test_a_dead_source_is_asked_once_in_five_minutes(): void
+    {
+        $this->down = ['2027/2', '2027/3'];
+        foreach (['hanafi', 'jafaria', 'ahle_hadith'] as $f) $this->assertNull(ramadan_table(1448, $f, $this->fake()));
+        $this->assertCount(1, $this->urls);
+        $this->down = [];
+        touch(CACHE_DIR . '/times_down.json', time() - 301);
+        $this->assertNotNull(ramadan_table(1448, 'hanafi', $this->fake()));
+    }
+
+    public function test_unconfirmed_ramadan_may_last_a_day_longer(): void
+    {
+        $t = ramadan_table(1448, 'hanafi', $this->fake());
+        $this->assertSame([31, '2027-03-10', null, '05:10'], [count($t), $t[30]['date'], $t[30]['day'], $t[30]['sehri']]);
+        $w = ramadan_window('2027-03-10');
+        $this->assertSame([1448, true, '2027-03-10', false], [$w['hy'], $w['open'], $w['ends'], $w['eid']]);
+        $this->assertFalse(ramadan_window('2027-03-11')['open']);
+        hijri_confirm(1448, 9, '2027-02-08');
+        $this->assertTrue(ramadan_window('2027-03-10')['eid']);
     }
 
     public function test_window(): void

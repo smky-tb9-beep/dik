@@ -43,7 +43,7 @@ function followup_aspect(string $q): ?array
 /** Same shape as assistant_answer(), or null when $q is not a follow-up we can answer from our own data. */
 function followup_answer(string $q, ?array $user, ?float $lat, ?float $lng, array $history): ?array
 {
-    if (town_question($q)) return null; // a calendar question is never about the last shop
+    if (town_questions($q)) return null; // a calendar question is never about the last shop
     if (($ask = followup_aspect($q)) === null) return null;
     [$aspect, $pos] = $ask;
     $subject = null;
