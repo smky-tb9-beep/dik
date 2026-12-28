@@ -352,7 +352,7 @@ function notice_closed(array $n): bool
     return in_array($n['status'], ['solved', 'removed'], true) || ($n['status'] === 'approved' && notice_ended($n));
 }
 
-/** Live notices for a question to Lehar: [notices, whether they match what was asked; null when nothing special was asked]. */
+/** Live notices for a question to Lehar: [notices, whether they match what was asked; null when nothing special was asked, the same list in the app or null]. */
 function notices_for_question(string $q, int $limit = 5): array
 {
     static $words = [
@@ -366,8 +366,9 @@ function notices_for_question(string $q, int $limit = 5): array
     $f = [];
     foreach ($words as $type => $syn) if (assistant_find($norm, $syn) !== null) { $f['type'] = $type; break; }
     $area = assistant_detect_area($q);
-    if (!$f && $area === null) return [notices_active($limit), null];
+    if (!$f && $area === null) return [notices_active($limit), null, []];
     $hits = notices_search($f, 1, 50)['items'];
+    $found = count($hits);
     if (($f['type'] ?? '') === 'cut') foreach ($supply as $syn) { // a water cut does not answer a question about gas; one that names no supply may
         if (assistant_find($norm, $syn) === null) continue;
         $hits = array_filter($hits, function ($n) use ($syn, $supply) {
@@ -383,7 +384,8 @@ function notices_for_question(string $q, int $limit = 5): array
             return mb_strpos($a, $names[0]) !== false || mb_strpos($a, $names[1]) !== false || preg_match('/^(all )?d\.?\s?i\.?\s?khan$/iu', (string)$n['area']);
         });
     }
-    return $hits ? [array_slice($hits, 0, $limit), true] : [notices_active($limit), false];
+    // the app's list knows the type, but not the kind of supply or a loosely written area
+    return $hits ? [array_slice($hits, 0, $limit), true, $area === null && count($hits) === $found ? ['sub' => $f['type'] ?? ''] : null] : [notices_active($limit), false, []];
 }
 
 /** Every job or notice for the admin, newest first. $table must be 'jobs' or 'notices'; anything else gives []. */

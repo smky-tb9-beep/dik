@@ -27,11 +27,11 @@ class ModulesLeharTest extends TestCase
         $this->shop('Dr Sample', 'doctor', ['address' => 'Bannu Road']);
     }
 
-    private function job(string $title, string $area = 'Bannu Road'): void
+    private function job(string $title, string $area = 'Bannu Road', string $type = 'other'): void
     {
         $u = $this->makeUser(uniqid() . '@x.com');
         $id = job_create($u, ['kind' => 'private', 'employer' => 'Sample Office', 'area' => $area, 'expires_at' => date('Y-m-d', strtotime('+7 days')),
-            'contact' => '03001234567', 'phone' => '03001234567', 'apply_phone' => '1', 'description' => 'Office work every day of the week.', 'posts' => [['name' => $title, 'type' => 'other']]]);
+            'contact' => '03001234567', 'phone' => '03001234567', 'apply_phone' => '1', 'description' => 'Office work every day of the week.', 'posts' => [['name' => $title, 'type' => $type]]]);
         job_set_status($id, 'approved');
     }
 
@@ -104,5 +104,34 @@ class ModulesLeharTest extends TestCase
         $before = array_column($this->ask('bannu road', 'restaurant')['cards'], 'name');
         db()->exec("UPDATE businesses SET featured_until = CURDATE() + INTERVAL 9 DAY WHERE name = 'Place 6'");
         $this->assertSame($before, array_column($this->ask('bannu road', 'restaurant')['cards'], 'name'));
+    }
+
+    public function test_ordinary_sentences_are_never_changed(): void
+    {
+        $this->sample();
+        $says = ['bacha beemar hai', 'bacha gum gaya', 'mera phone chori ho gaya', 'joke sunao', 'latifa sunao', 'cricket score', '1 dollar kitne ka', 'what about multan',
+            'good night', 'shab bakhair', 'time kya hai', 'what time is it', 'haan', 'no', 'bohat acha', 'بچہ بیمار ہے', 'شب بخیر', 'وقت کیا ہے', 'بہت اچھا'];
+        foreach ($says as $q) foreach (['mandi', 'restaurant', 'jobs', 'notices', 'blood'] as $m) $this->assertSame($q, module_question($q, $m), "$q in $m");
+        foreach (['pottatoes', 'tamater', 'chiken'] as $q) $this->assertSame("mandi rate $q", module_question($q, 'mandi'));
+        $this->assertSame('restaurant khula hai', module_question('khula hai', 'restaurant'));
+    }
+
+    public function test_see_all_without_a_type_and_for_matches(): void
+    {
+        for ($i = 1; $i <= 8; $i++) $this->shop("Place $i", $i % 2 ? 'restaurant' : 'bank', ['address' => 'Bannu Road']);
+        $s = $this->ask('bannu road')['see_all'];
+        $this->assertSame(['all', 'bannu road', 8], [$s['module'], $s['q'], $s['total']]);
+        for ($i = 1; $i <= 6; $i++) $this->job("Driver $i", 'Cantt', 'driver');
+        $this->job('Clerk', 'Cantt', 'office');
+        $s = $this->ask('driver job')['see_all'];
+        $this->assertSame(['jobs', 6, ['type' => 'driver']], [$s['module'], $s['total'], $s['filters']]);
+        $u = $this->makeUser('n@x.com');
+        for ($i = 1; $i <= 7; $i++) {
+            $id = notice_create($u, ['type' => 'cut', 'title' => "Bijli band $i", 'body' => 'Line repair work in this area.', 'area' => 'Cantt', 'place' => 'Town Hall', 'starts_at' => date('Y-m-d\TH:i', strtotime('+1 day')),
+                'ends_at' => date('Y-m-d\TH:i', strtotime('+1 day +2 hours')), 'expires_at' => date('Y-m-d', strtotime('+7 days')), 'source' => 'Power office letter', 'phone' => '03001234567']);
+            notice_set_status($id, 'approved');
+        }
+        $s = $this->ask('bijli')['see_all'];
+        $this->assertSame(['notices', 'cut', 7], [$s['module'], $s['sub'], $s['total']]);
     }
 }

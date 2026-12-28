@@ -180,6 +180,9 @@ class _DisShellState extends State<DisShell> with WidgetsBindingObserver {
   /// The tab a module was opened from, when that is Lehar: Back returns to the answer.
   bool _backToLehar = false;
 
+  /// The tab to go back to from Lehar, when it was opened from a module.
+  int? _askTab;
+
   /// The module Lehar is asked from.
   String? _askModule;
 
@@ -276,6 +279,7 @@ class _DisShellState extends State<DisShell> with WidgetsBindingObserver {
     FocusManager.instance.primaryFocus?.unfocus();
     setState(() {
       if (i == 2) _askModule = null;
+      _askTab = null;
       _backToLehar = false;
       _visitedTabs.add(i);
       _tab = i;
@@ -283,12 +287,12 @@ class _DisShellState extends State<DisShell> with WidgetsBindingObserver {
   }
 
   /// The one way into any module. With something to show first it starts afresh; otherwise it is as it was left.
-  void _openModule(String module, {String sub = '', String q = '', Map<String, String> filters = const {}}) {
+  void _openModule(String module, {String sub = '', String q = '', Map<String, String> filters = const {}, bool fresh = false}) {
     HapticFeedback.selectionClick();
     FocusManager.instance.primaryFocus?.unfocus();
     final tab = cityModules.containsKey(module) ? 3 : 1;
     setState(() {
-      if (_modules[tab]![module] == null || sub.isNotEmpty || q.isNotEmpty || filters.isNotEmpty) {
+      if (fresh || _modules[tab]![module] == null || sub.isNotEmpty || q.isNotEmpty || filters.isNotEmpty) {
         _modules[tab]![module] = (key: ValueKey('$module-${++_serial}'), sub: sub, q: q, filters: filters);
       }
       _backToLehar = _tab == 2;
@@ -299,7 +303,12 @@ class _DisShellState extends State<DisShell> with WidgetsBindingObserver {
   }
 
   /// An old City tab: 0 mandi, 1 blood, 2 jobs, 3 notices.
-  void _openCommunity(int sub) => _openModule(const ['mandi', 'blood', 'jobs', 'notices'][sub]);
+  void _openCommunity(int sub) => _openModule(const ['mandi', 'blood', 'jobs', 'notices'][sub], sub: sub == 1 ? 'donors' : '');
+
+  void _openExplore() {
+    _open[1] = null;
+    _selectTab(1);
+  }
 
   /// Module -> its menu (or Lehar's answer) -> Home -> out of the app.
   void _back() {
@@ -313,7 +322,8 @@ class _DisShellState extends State<DisShell> with WidgetsBindingObserver {
         _open[_tab] = null;
         if (_backToLehar) _tab = 2;
       } else {
-        _tab = 0;
+        _tab = _tab == 2 ? _askTab ?? 0 : 0;
+        _askTab = null;
       }
       _backToLehar = false;
     });
@@ -322,7 +332,8 @@ class _DisShellState extends State<DisShell> with WidgetsBindingObserver {
   void _askFrom(String module) {
     FocusManager.instance.primaryFocus?.unfocus();
     setState(() {
-      _askModule = module == 'all' ? null : module;
+      _askModule = module == 'all' || module == 'calendar' ? null : module; // Lehar knows a calendar question by itself
+      _askTab = _tab;
       _visitedTabs.add(2);
       _tab = 2;
     });
@@ -399,6 +410,9 @@ class _DisShellState extends State<DisShell> with WidgetsBindingObserver {
       onPopInvokedWithResult: (done, _) {
         if (!done) _back();
       },
+      // the screens without a bar of their own take these icons; a module's coloured top sets its own
+      child: AnnotatedRegion<SystemUiOverlayStyle>(
+      value: widget.isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
       child: Scaffold(
       key: _scaffoldKey,
       extendBody: true,
@@ -463,7 +477,7 @@ class _DisShellState extends State<DisShell> with WidgetsBindingObserver {
               onOpenDrawer: () => _scaffoldKey.currentState?.openDrawer(),
               onOpenAccount: _openAccount,
               onToggleLang: widget.onToggleLang,
-              onOpenDirectory: (cat, q) => cat != null ? _openModule(cat, q: q ?? '') : q != null ? _openModule('all', q: q) : _selectTab(1),
+              onOpenDirectory: (cat, q) => cat != null ? _openModule(cat, q: q ?? '') : q != null ? _openModule('all', q: q) : _openExplore(),
               onOpenAsk: () => _selectTab(2),
               onOpenCommunity: _openCommunity,
               onOpenPrayer: () => _selectTab(4),
@@ -473,7 +487,7 @@ class _DisShellState extends State<DisShell> with WidgetsBindingObserver {
           if (_visitedTabs.contains(1))
             _tabPane(
               1,
-              _menuPane(1, ExploreScreen(categories: _categories, isUr: ur, onOpen: (m, {q = ''}) => _openModule(m, q: q))),
+              _menuPane(1, ExploreScreen(categories: _categories, isUr: ur, onRetry: _loading ? null : _loadBootstrap, onOpen: (m, {q = ''}) => _openModule(m, q: q))),
             ),
           if (_visitedTabs.contains(2))
             _tabPane(
@@ -489,6 +503,7 @@ class _DisShellState extends State<DisShell> with WidgetsBindingObserver {
                 onClearModule: () => setState(() => _askModule = null),
                 onSeeAll: (s) => _openModule(
                   '${s['module']}',
+                  fresh: true,
                   sub: '${s['sub'] ?? ''}',
                   q: '${s['q'] ?? ''}',
                   filters: s['filters'] is Map ? {for (final e in (s['filters'] as Map).entries) '${e.key}': '${e.value}'} : const {},
@@ -531,7 +546,7 @@ class _DisShellState extends State<DisShell> with WidgetsBindingObserver {
         isUr: ur,
         onTap: _selectTab,
       ),
-      ),
+      )),
     );
   }
 

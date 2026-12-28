@@ -85,7 +85,7 @@ class _CityScreenState extends State<CityScreen> {
         onRefresh: _load,
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 110),
+          padding: EdgeInsets.fromLTRB(16, 8, 16, MediaQuery.paddingOf(context).bottom + 12),
           children: [
             ModuleTiles(
               isUr: widget.isUr,
@@ -123,7 +123,7 @@ class _CalendarModuleState extends State<CalendarModule> {
       submenu: [if (widget.ramadanOpen || _sub == 'ramadan') ...[('', ur ? 'مہینہ' : 'Month', null), ('ramadan', ur ? 'رمضان' : 'Ramadan', null)]],
       selected: _sub,
       onSelect: (v) => setState(() => _sub = v),
-      child: _sub == 'ramadan' ? RamadanScreen(api: widget.api, isUr: ur) : CalendarScreen(api: widget.api, isUr: ur, ramadanOpen: widget.ramadanOpen),
+      child: _sub == 'ramadan' ? RamadanScreen(key: ValueKey('r$ur'), api: widget.api, isUr: ur) : CalendarScreen(key: ValueKey('c$ur'), api: widget.api, isUr: ur, ramadanOpen: widget.ramadanOpen),
     );
   }
 }

@@ -90,9 +90,13 @@ class _BusinessModuleScreenState extends State<BusinessModuleScreen> {
 
   void _show(Map<String, dynamic> res, {required bool offline}) {
     _items = [for (final b in _maps(res['items'])) offline ? {...b, 'open': null} : b]; // "open now" was true back then
-    _filters = _maps(res['filters']);
+    final menu = {for (final s in _maps(res['submenu'])) '${s['value']}'};
+    _filters = [ // not the detail that the submenu already offers
+      for (final f in _maps(res['filters']))
+        if (_maps(f['options']).isEmpty || !_maps(f['options']).every((o) => menu.contains('${o['value']}'))) f,
+    ];
     _submenu = [for (final s in _maps(res['submenu'])) ('${s['value']}', '${s['label']}', s['count'] as int?)];
-    _total = (res['total'] as num?)?.toInt() ?? _items.length;
+    _total = offline ? _items.length : (res['total'] as num?)?.toInt() ?? _items.length; // only the first page is saved
     _offline = offline;
     _loading = false;
     _page = 1;
@@ -390,7 +394,10 @@ class ExploreScreen extends StatefulWidget {
   final List<Map<String, dynamic>> categories;
   final bool isUr;
   final void Function(String module, {String q}) onOpen;
-  const ExploreScreen({super.key, required this.categories, required this.isUr, required this.onOpen});
+
+  /// Loads the start-up data again; null while it is loading.
+  final VoidCallback? onRetry;
+  const ExploreScreen({super.key, required this.categories, required this.isUr, required this.onOpen, this.onRetry});
 
   @override
   State<ExploreScreen> createState() => _ExploreScreenState();
@@ -416,7 +423,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
   Widget build(BuildContext context) {
     final ur = widget.isUr;
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 6, 16, 110),
+      padding: EdgeInsets.fromLTRB(16, 6, 16, MediaQuery.paddingOf(context).bottom + 12),
       children: [
         TextField(
           controller: _search,
@@ -431,6 +438,11 @@ class _ExploreScreenState extends State<ExploreScreen> {
           ),
         ),
         const SizedBox(height: 12),
+        if (widget.categories.isEmpty && widget.onRetry != null) ...[
+          const SizedBox(height: 30),
+          Text(ur ? 'انٹرنیٹ نہیں ہے۔ دوبارہ کوشش کریں۔' : 'No internet connection. Please try again.', textAlign: TextAlign.center),
+          Center(child: TextButton(onPressed: widget.onRetry, child: Text(ur ? 'دوبارہ کوشش کریں' : 'Try again'))),
+        ],
         ModuleTiles(
           isUr: ur,
           onOpen: (id) => widget.onOpen(id),

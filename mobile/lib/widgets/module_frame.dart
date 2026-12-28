@@ -1,3 +1,4 @@
+import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../theme/dis_theme.dart';
@@ -40,7 +41,7 @@ class ModuleFrame extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scope = ModuleScope.of(context)!;
-    final soft = Colors.white.withValues(alpha: 0.88);
+    final soft = Colors.white.withValues(alpha: 0.95);
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light,
       child: Column(
@@ -82,6 +83,19 @@ class ModuleFrame extends StatelessWidget {
                           hintText: searchHint,
                           hintStyle: TextStyle(color: soft, fontSize: 14.5),
                           prefixIcon: Icon(Icons.search_rounded, color: soft),
+                          suffixIcon: ValueListenableBuilder(
+                            valueListenable: search!,
+                            builder: (_, v, _) => v.text.isEmpty
+                                ? const SizedBox()
+                                : IconButton(
+                                    tooltip: isUr ? 'مٹائیں' : 'Clear',
+                                    icon: const Icon(Icons.close_rounded, color: Colors.white, size: 20),
+                                    onPressed: () {
+                                      search!.clear();
+                                      onSearch?.call('');
+                                    },
+                                  ),
+                          ),
                           counterText: '',
                           filled: true,
                           fillColor: Colors.black.withValues(alpha: 0.16),
@@ -127,7 +141,8 @@ class ModuleFrame extends StatelessWidget {
           ),
           Expanded(
             child: Padding(
-              padding: const EdgeInsets.only(bottom: 78), // the bottom bar
+              // the bottom bar without the part above it where only the orb is; the phone's own buttons are in the padding
+              padding: EdgeInsets.only(bottom: max(78, MediaQuery.paddingOf(context).bottom - 20)),
               child: Stack(
                 children: [
                   Positioned.fill(child: child),

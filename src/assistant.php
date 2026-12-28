@@ -827,8 +827,8 @@ function assistant_answer(string $q, ?array $user, bool $allowMulti = true, ?flo
         case 'jobs':
         case 'notices':
             $isJobs = $p['intent'] === 'jobs';
-            [$list, $match] = $isJobs ? jobs_for_question($q, $p['terms']) : notices_for_question($q);
-            if (!$match) $see = ['module' => $p['intent'], 'q' => '', 'sub' => '', 'filters' => []];
+            [$list, $match, $same] = $isJobs ? jobs_for_question($q, $p['terms']) : notices_for_question($q);
+            if ($same !== null) $see = $same + ['module' => $p['intent'], 'q' => '', 'sub' => '', 'filters' => []];
             if (!$list) {
                 $html .= $say($isJobs ? t('No jobs posted right now.') : t('No notices right now.')) . assistant_more($isJobs ? 'post_job.php' : 'post_notice.php', $isJobs ? t('Post a job') : t('Post a notice'));
                 break;

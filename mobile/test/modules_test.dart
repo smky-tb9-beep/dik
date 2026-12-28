@@ -251,7 +251,7 @@ void main() {
     await tap(t, see('Restaurants').last);
     expect(see('Place 2'), findsOneWidget);
     expect(see('Open now'), findsNothing);
-    expect(seePart('Saved copy'), findsOneWidget);
+    expect(see('20 places · Saved copy'), findsOneWidget);
   });
 
   testWidgets('the search on Explore looks in all businesses', (t) async {
@@ -293,6 +293,78 @@ void main() {
     await tap(t, nav('Home'));
     await tap(t, find.bySemanticsLabel(RegExp('Lehar')).last);
     expect(seePart('Asking about'), findsNothing);
+  });
+
+  testWidgets('See all starts afresh, and Home never lands inside an old module', (t) async {
+    seeAll = {'module': 'restaurant', 'q': '', 'sub': '', 'filters': <String, String>{}, 'total': 45};
+    await start(t);
+    await tap(t, nav('Explore'));
+    await tap(t, see('Restaurants').last);
+    await tap(t, see('BBQ 1'));
+    await tap(t, see('Ask Lehar').last);
+    await t.enterText(find.byType(TextField).last, 'restaurant');
+    await t.pump();
+    await tap(t, find.byIcon(Icons.arrow_upward_rounded));
+    await tap(t, see('See all 45'));
+    expect(see('45 places'), findsOneWidget);
+    await tap(t, nav('Home'));
+    await tap(t, find.textContaining('Search places').first);
+    expect(see('Search all businesses'), findsOneWidget);
+  });
+
+  testWidgets('Back from Lehar returns to the module it was asked from', (t) async {
+    await start(t);
+    await tap(t, nav('Explore'));
+    await tap(t, see('Restaurants').last);
+    await tap(t, see('Ask Lehar').last);
+    await back(t);
+    expect(title('Restaurants'), findsOneWidget);
+    await back(t);
+    expect(see('Search all businesses'), findsOneWidget);
+  });
+
+  testWidgets('looking for donors opens the donors', (t) async {
+    await start(t);
+    final f = find.textContaining('Find Donors');
+    await t.ensureVisible(f.first);
+    await t.pump();
+    await tap(t, f.first);
+    expect(title('Blood'), findsOneWidget);
+    expect(see('Blood group the patient needs'), findsOneWidget);
+  });
+
+  testWidgets('the search can be cleared, and leaving a module gives dark clock icons back', (t) async {
+    await start(t);
+    await tap(t, nav('Explore'));
+    await tap(t, see('Restaurants').last);
+    expect(SystemChrome.latestStyle?.statusBarIconBrightness, Brightness.light);
+    await t.enterText(find.byType(TextField).last, 'road');
+    await settle(t);
+    expect(lastTo('listings.php').queryParameters['q'], 'road');
+    await tap(t, find.byTooltip('Clear'));
+    await settle(t);
+    expect(lastTo('listings.php').queryParameters['q'], isNull);
+    await tap(t, nav('Home'));
+    expect(SystemChrome.latestStyle?.statusBarIconBrightness, Brightness.dark);
+  });
+
+  testWidgets('Ask Lehar is above the bar of a phone with three buttons', (t) async {
+    t.view.viewPadding = const FakeViewPadding(bottom: 48);
+    t.view.padding = const FakeViewPadding(bottom: 48);
+    await start(t);
+    await tap(t, nav('Explore'));
+    await tap(t, see('Restaurants').last);
+    expect(t.getRect(see('Ask Lehar').last).bottom, lessThan(900 - 48 - 66));
+  });
+
+  testWidgets('without the start-up data Explore says so', (t) async {
+    online = false;
+    await start(t);
+    await tap(t, nav('Explore'));
+    expect(see('Try again'), findsOneWidget);
+    online = true;
+    await tap(t, see('Try again'));
+    expect(see('Restaurants'), findsWidgets);
   });
 
   testWidgets('nothing overflows with large Urdu text on a small phone', (t) async {

@@ -387,7 +387,7 @@ function job_closed(array $j): bool
     return in_array($j['status'], ['filled', 'removed'], true) || ($j['status'] === 'approved' && !job_live($j));
 }
 
-/** Live jobs for a question to Lehar: [jobs, whether they match what was asked; null when nothing special was asked]. */
+/** Live jobs for a question to Lehar: [jobs, whether they match what was asked; null when nothing special was asked, the same list in the app or null]. */
 function jobs_for_question(string $q, string $terms = '', int $limit = 5): array
 {
     static $words = [
@@ -408,8 +408,9 @@ function jobs_for_question(string $q, string $terms = '', int $limit = 5): array
             $names = [mb_strtolower($area), assistant_detect_area($q, 'ur')];
             $hits = array_filter($hits, function ($j) use ($names) { $a = mb_strtolower($j['area']); return mb_strpos($a, $names[0]) !== false || mb_strpos($a, $names[1]) !== false; });
         }
-        return $hits ? [array_slice($hits, 0, $limit), true] : [jobs_active($limit), false];
+        $same = $area !== null ? null : ['sub' => $f['tab'] ?? '', 'filters' => array_intersect_key($f, ['type' => 1])]; // the list has no such area search
+        return $hits ? [array_slice($hits, 0, $limit), true, $same] : [jobs_active($limit), false, []];
     }
     $hits = $terms === '' ? [] : jobs_search(['q' => $terms], 1, $limit)['items'];
-    return $hits ? [$hits, true] : [jobs_active($limit), null];
+    return $hits ? [$hits, true, ['q' => $terms]] : [jobs_active($limit), null, []];
 }
