@@ -49,6 +49,8 @@ Ramadan 1448 is expected around 8 February 2027.
 - Whole months are fetched at once and kept. If a time cannot be fetched, the page says so. It never shows a guessed time.
 - Links appear on the home page, the calendar and the app from 30 days before Ramadan until Eid ul-Fitr. At other times the page gives the expected date of the next Ramadan.
 - Until Ramadan is confirmed the table says Expected, and it moves when the admin answers.
+- While Ramadan is only expected, one extra day follows the 30 rows, because it may begin a day later. "Eid Mubarak" appears only when Ramadan or Shawwal is confirmed.
+- After iftar the card shows tomorrow's fast. An old page kept by the browser says it is a saved copy.
 - Always shown: "Calculated times. Please follow your local mosque or imambargah if it differs."
 - The page prints cleanly on one A4 sheet.
 

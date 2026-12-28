@@ -45,7 +45,7 @@
 - `hijri_confirm(int $hy, int $hm, string $ymd): void` (throws `FieldException('starts_on', …)`), `hijri_undo(): void`
 - `hijri_today(): array` → `['day', 'month', 'year', 'label', 'confirmed']`, the function `api_bootstrap_data()` already calls
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 | Test | Asserts |
 |---|---|
@@ -61,10 +61,10 @@
 | `ApiTest::test_bootstrap_hijri_today` | `hijri_today.label` equals `hijri_format(hijri_from_date(today))` |
 | `AdminPrayerTest` (changed) | saving or resetting minutes leaves `hijri_offset` as it was |
 
-- [ ] **Step 2:** Run PHPUnit on the four files. Expected: the new tests fail on missing functions.
-- [ ] **Step 3: Implement.** Confirmed rows are read once per request and forgotten after a save. Between two confirmed starts `A` and `B` that are `n` months apart, start `i` is the calculated chain date, held between `B − 30·(n−i)` and `B − 29·(n−i)`, and between `A + 29·i` and `A + 30·i`. After the last row, chain with calculated lengths. Before the first row, use the plain calculation shifted by the first row's difference.
-- [ ] **Step 4:** Run the same files. Expected: PASS, including all the old `HijriTest` pairs.
-- [ ] **Step 5:** Run `schema.sql` twice on the test database (expected: no error), commit `feat(calendar): Islamic months confirmed one by one`.
+- [x] **Step 2:** Run PHPUnit on the four files. Expected: the new tests fail on missing functions.
+- [x] **Step 3: Implement.** Confirmed rows are read once per request and forgotten after a save. Between two confirmed starts `A` and `B` that are `n` months apart, start `i` is the calculated chain date, held between `B − 30·(n−i)` and `B − 29·(n−i)`, and between `A + 29·i` and `A + 30·i`. After the last row, chain with calculated lengths. Before the first row, use the plain calculation shifted by the first row's difference.
+- [x] **Step 4:** Run the same files. Expected: PASS, including all the old `HijriTest` pairs.
+- [x] **Step 5:** Run `schema.sql` twice on the test database (expected: no error), commit `feat(calendar): Islamic months confirmed one by one`.
 
 ### Task 2: Holidays, events and the day list
 
@@ -78,11 +78,11 @@
 - `calendar_coming(string $today): array` → `[['name', 'date', 'days', 'confirmed' => ?bool], …]`
 - `calendar_month()` keeps its shape and moves here unchanged
 
-- [ ] **Step 1: Write the failing tests:** a holiday of 3 days is on all 3 and across a month end; end before start, 16 days, empty Urdu or English name refused with the right field; usual dates for 2027 are the 7 in the spec and one already saved has `have = true`; an approved event is on every day from start to end; pending, taken down, ended and funeral notices are on none; "coming up" is in date order, has 5 entries plus Ramadan and both Eids without repeats.
-- [ ] **Step 2:** Run. Expected: FAIL, functions missing.
-- [ ] **Step 3:** Implement. One query for holidays and one for events per range, not one per day.
-- [ ] **Step 4:** Run. Expected: PASS.
-- [ ] **Step 5:** Commit `feat(calendar): public holidays and town events`.
+- [x] **Step 1: Write the failing tests:** a holiday of 3 days is on all 3 and across a month end; end before start, 16 days, empty Urdu or English name refused with the right field; usual dates for 2027 are the 7 in the spec and one already saved has `have = true`; an approved event is on every day from start to end; pending, taken down, ended and funeral notices are on none; "coming up" is in date order, has 5 entries plus Ramadan and both Eids without repeats.
+- [x] **Step 2:** Run. Expected: FAIL, functions missing.
+- [x] **Step 3:** Implement. One query for holidays and one for events per range, not one per day.
+- [x] **Step 4:** Run. Expected: PASS.
+- [x] **Step 5:** Commit `feat(calendar): public holidays and town events`.
 
 ### Task 3: Ramadan times
 
@@ -92,11 +92,11 @@
 - Consumes: `cached_json()`, `prayer_shift()`, `prayer_adjustment()`, `PRAYER_FIQH`, `hijri_month_start()`
 - Produces: `prayer_month(string $ym, string $fiqh, ?callable $fetch = null): ?array` (date => `['Fajr','Maghrib']`), `ramadan_window(string $today): array` → `['hy','starts','ends','open' => bool,'confirmed' => bool]`, `ramadan_table(int $hy, string $fiqh, ?callable $fetch = null): ?array` → rows `['day','date','sehri','iftar']`
 
-- [ ] **Step 1: Write the failing tests:** rows run over two normal months with the right dates; 29 or 30 rows as the month requires; minute changes applied; Hanafi and Ahl-e-Hadith share one download; one failed month gives null, not half a table, and the second download is not tried; open 30 days before, still open on Eid day, closed the day after; times equal `prayer_today()` for the same day, using the same sample answer.
-- [ ] **Step 2:** Run. Expected: FAIL.
-- [ ] **Step 3:** Implement with Aladhan `/v1/calendar/{year}/{month}`, kept for 30 days by `cached_json()`.
-- [ ] **Step 4:** Run. Expected: PASS. Then one real check: all three fiqh for one day of February 2027 from the month address against the day address. Expected: the same minutes.
-- [ ] **Step 5:** Commit `feat(calendar): Ramadan times`.
+- [x] **Step 1: Write the failing tests:** rows run over two normal months with the right dates; 29 or 30 rows as the month requires; minute changes applied; Hanafi and Ahl-e-Hadith share one download; one failed month gives null, not half a table, and the second download is not tried; open 30 days before, still open on Eid day, closed the day after; times equal `prayer_today()` for the same day, using the same sample answer.
+- [x] **Step 2:** Run. Expected: FAIL.
+- [x] **Step 3:** Implement with Aladhan `/v1/calendar/{year}/{month}`, kept for 30 days by `cached_json()`.
+- [x] **Step 4:** Run. Expected: PASS. Then one real check: all three fiqh for one day of February 2027 from the month address against the day address. Expected: the same minutes.
+- [x] **Step 5:** Commit `feat(calendar): Ramadan times`.
 
 ## Part B: website and Lehar
 
@@ -104,21 +104,21 @@
 
 **Files:** Modify `public/calendar.php`, `public/index.php`, `public/style.css`, `src/view.php`, `lang/ur.php`. Create `public/ramadan.php`, `public/ramadan.js`. Test: `tests/CalendarPagesTest.php`.
 
-- [ ] **Step 1: Write the failing tests:** `?m=2027-02&d=20` opens that day; a bad month or day opens today; an event title with `<script>` is escaped; every day is a link with a spoken label naming what is on it; the Ramadan link is on the home page only while the window is open; outside it the page gives the next expected date; with no times the page says they are not available.
-- [ ] **Step 2:** Run. Expected: FAIL.
-- [ ] **Step 3:** Build both pages as in the mockup. The fiqh is a normal link (`?f=`), remembered in a cookie. `ramadan.js` only runs the countdown, in Asia/Karachi time; without it the times still show. Print rules fit one A4 sheet.
-- [ ] **Step 4:** Run. Expected: PASS.
-- [ ] **Step 5:** Commit `feat(calendar): calendar and Ramadan pages`.
+- [x] **Step 1: Write the failing tests:** `?m=2027-02&d=20` opens that day; a bad month or day opens today; an event title with `<script>` is escaped; every day is a link with a spoken label naming what is on it; the Ramadan link is on the home page only while the window is open; outside it the page gives the next expected date; with no times the page says they are not available.
+- [x] **Step 2:** Run. Expected: FAIL.
+- [x] **Step 3:** Build both pages as in the mockup. The fiqh is a normal link (`?f=`), remembered in a cookie. `ramadan.js` only runs the countdown, in Asia/Karachi time; without it the times still show. Print rules fit one A4 sheet.
+- [x] **Step 4:** Run. Expected: PASS.
+- [x] **Step 5:** Commit `feat(calendar): calendar and Ramadan pages`.
 
 ### Task 5: Admin
 
 **Files:** Modify `public/admin_prayer.php`, `src/admin.php` (count of open questions beside the menu entry), `lang/ur.php`. Test: `tests/AdminPrayerTest.php`.
 
-- [ ] **Step 1: Write the failing tests:** a visitor and a normal member get no page and cannot post; confirming, undoing, adding, changing and deleting a holiday work; a refused holiday keeps what was typed and shows the message beside its box; ticking usual dates twice adds them once.
-- [ ] **Step 2:** Run. Expected: FAIL.
-- [ ] **Step 3:** Build as in the mockup, with the reminder to check the government's list. The "Days to add" box is removed.
-- [ ] **Step 4:** Run. Expected: PASS.
-- [ ] **Step 5:** Commit `feat(calendar): admin confirms months and keeps holidays`.
+- [x] **Step 1: Write the failing tests:** a visitor and a normal member get no page and cannot post; confirming, undoing, adding, changing and deleting a holiday work; a refused holiday keeps what was typed and shows the message beside its box; ticking usual dates twice adds them once.
+- [x] **Step 2:** Run. Expected: FAIL.
+- [x] **Step 3:** Build as in the mockup, with the reminder to check the government's list. The "Days to add" box is removed.
+- [x] **Step 4:** Run. Expected: PASS.
+- [x] **Step 5:** Commit `feat(calendar): admin confirms months and keeps holidays`.
 
 ### Task 6: Lehar and the API
 
@@ -126,11 +126,11 @@
 
 **Interfaces (produces):** `GET calendar.php?m=YYYY-MM` → `{month, title, hijri, today, days: […], coming: […]}`; `GET calendar.php?ramadan=1` → `{open, starts, confirmed, tables: {hanafi, jafaria, ahle_hadith}}`; `bootstrap.prayer.ramadan_open`.
 
-- [ ] **Step 1: Write the failing tests:** every question in the spec's Lehar table, in English, Roman Urdu and Urdu; "iftar ke liye restaurant", "eid pe pharmacy" and "chand medical store" stay business searches; an unlisted day says "I have no holiday listed for that day"; a Sunday is named; the API gives Urdu on request and a 405 for other methods.
-- [ ] **Step 2:** Run. Expected: FAIL.
-- [ ] **Step 3:** Save Lehar's present answers to the real questions, then implement. Existing `prayer`, `calendar` and `notices` answers are extended, not copied.
-- [ ] **Step 4:** Run. Expected: PASS. Compare old and new answers to the saved questions. Expected: changes only for calendar questions.
-- [ ] **Step 5:** Commit `feat(calendar): Lehar and app data`.
+- [x] **Step 1: Write the failing tests:** every question in the spec's Lehar table, in English, Roman Urdu and Urdu; "iftar ke liye restaurant", "eid pe pharmacy" and "chand medical store" stay business searches; an unlisted day says "I have no holiday listed for that day"; a Sunday is named; the API gives Urdu on request and a 405 for other methods.
+- [x] **Step 2:** Run. Expected: FAIL.
+- [x] **Step 3:** Save Lehar's present answers to the real questions, then implement. Existing `prayer`, `calendar` and `notices` answers are extended, not copied.
+- [x] **Step 4:** Run. Expected: PASS. Compare old and new answers to the saved questions. Expected: changes only for calendar questions.
+- [x] **Step 5:** Commit `feat(calendar): Lehar and app data`.
 
 **End of Part B:** back up `dis`, run `schema.sql` there and compare row counts; whole suite; pages viewed in English and Urdu, light and dark, 390 and 1360 px; one review of all changes, and its important findings fixed with a failing test first. **The user tries the website.**
 
@@ -140,11 +140,11 @@
 
 **Files:** Create `mobile/lib/screens/calendar_screen.dart`, `mobile/lib/screens/ramadan_screen.dart`. Modify `mobile/lib/services/api_client.dart` (`calendar(String month)`, `ramadan()`), `prayer_screen.dart`, `dis_drawer.dart`, `home_screen.dart`. Test: `mobile/test/calendar_screen_test.dart`.
 
-- [ ] **Step 1: Write the failing tests:** the month shows and a tapped day opens its details; an event opens its notice; next and previous month load, and a late answer for the month before is ignored; without internet the saved month shows with "saved copy"; the saved copy is kept per language; the Ramadan table uses the fiqh from the Prayer screen (`dis_fiqh`); Urdu runs right to left; no overflow at 320 px with large text.
-- [ ] **Step 2:** Run `flutter test test/calendar_screen_test.dart`. Expected: FAIL.
-- [ ] **Step 3:** Build as in the mockup, using `OfflineCache` and the existing cards and colours.
-- [ ] **Step 4:** Run. Expected: PASS. Then all app tests and `dart analyze` on the changed files.
-- [ ] **Step 5:** View on the emulator in both languages, light and dark; build one test APK; commit `feat(app): calendar and Ramadan times`. **The user tries the app.**
+- [x] **Step 1: Write the failing tests:** the month shows and a tapped day opens its details; an event opens its notice; next and previous month load, and a late answer for the month before is ignored; without internet the saved month shows with "saved copy"; the saved copy is kept per language; the Ramadan table uses the fiqh from the Prayer screen (`dis_fiqh`); Urdu runs right to left; no overflow at 320 px with large text.
+- [x] **Step 2:** Run `flutter test test/calendar_screen_test.dart`. Expected: FAIL.
+- [x] **Step 3:** Build as in the mockup, using `OfflineCache` and the existing cards and colours.
+- [x] **Step 4:** Run. Expected: PASS. Then all app tests and `dart analyze` on the changed files.
+- [x] **Step 5:** View on the emulator in both languages, light and dark; build one test APK; commit `feat(app): calendar and Ramadan times`. **The user tries the app.**
 
 ## Risks
 
