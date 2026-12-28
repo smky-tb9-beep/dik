@@ -111,6 +111,7 @@ function shop_named(string $norm, bool $paid = true): ?array
  */
 function shop_answer(string $q, ?float $lat, ?float $lng, array $history = [], ?callable $request = null): ?array
 {
+    if (town_question($q)) return null; // a calendar question is never about the last shop
     if ($request === null && AI_TOKEN !== '' && AI_ACCOUNT !== '') $request = 'ai_request';
     if ($request === null) return null;
     $norm = assistant_normalize($q);

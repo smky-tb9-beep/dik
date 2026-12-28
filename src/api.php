@@ -157,6 +157,33 @@ function api_notice_format(array $n): array
     return ['id' => (int)$n['id'], 'sponsored' => !empty($n['sponsored']), 'official' => (bool)$n['official'], 'important' => (bool)$n['important']] + array_intersect_key($n, array_flip($keys));
 }
 
+/** One month for the app. A wrong month is this month. */
+function api_calendar_month(?string $ym): array
+{
+    $today = date('Y-m-d');
+    $ym = calendar_month($ym, $today)['ym'];
+    $first = "$ym-01";
+    $tag = function (string $ymd, bool $confirmed) use ($today): ?string { return $confirmed ? 'confirmed' : ($ymd < $today ? null : 'expected'); };
+    $days = [];
+    foreach (calendar_days($first, date('Y-m-t', strtotime($first))) as $ymd => $d) {
+        $days[] = ['date' => $ymd, 'hijri_day' => $d['h'][0], 'hijri' => hijri_format($d['h']), 'tag' => $tag($ymd, $d['confirmed']), 'islamic' => $d['islamic'], 'holidays' => $d['holidays'],
+            'events' => array_map(function (array $x): array { return array_intersect_key($x, ['id' => 1, 'title' => 1, 'when' => 1, 'place' => 1]); }, $d['events'])];
+    }
+    $coming = array_map(function (array $x) use ($tag): array {
+        return ['name' => $x['name'], 'date' => $x['date'], 'date_label' => fmt_date($x['date']), 'days' => $x['days'], 'tag' => $x['confirmed'] === null ? null : $tag($x['date'], $x['confirmed'])];
+    }, calendar_coming($today));
+    return ['month' => $ym, 'title' => calendar_title($ym), 'hijri' => calendar_hijri_span($ym), 'today' => $today, 'days' => $days, 'coming' => $coming];
+}
+
+/** Sehri and iftar for the app; a table is null when its times cannot be had, and all are outside the window. */
+function api_ramadan(): array
+{
+    $w = ramadan_window(date('Y-m-d'));
+    $tables = [];
+    foreach (array_keys(PRAYER_FIQH) as $f) $tables[$f] = $w['open'] ? ramadan_table($w['hy'], $f) : null;
+    return ['open' => $w['open'], 'year' => $w['hy'], 'starts' => $w['starts'], 'starts_label' => fmt_date($w['starts']), 'ends' => $w['ends'], 'confirmed' => $w['confirmed'], 'tables' => $tables];
+}
+
 /** The person's own notice: also its status and the reason. */
 function api_own_notice_format(array $n): array
 {
@@ -359,6 +386,7 @@ function api_bootstrap_data(bool $includeRemote = true): array
         'prayer' => [
             'hijri_offset' => $hijriOffset,
             'hijri_today' => hijri_today(),
+            'ramadan_open' => ramadan_window(date('Y-m-d'))['open'],
             'adjustments' => $adjustments,
             'today' => $includeRemote ? prayer_all() : null,
         ],

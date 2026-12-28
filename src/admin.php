@@ -206,13 +206,13 @@ function admin_tabs(string $current): string
     $GLOBALS['__admin'] = true;
     $groups = [t('Daily work') => ['admin.php' => [t('Review queue'), 'check'], 'admin_manage.php' => [t('Listings'), 'store'], 'admin_posts.php' => [t('Jobs & notices'), 'briefcase'], 'admin_donors.php' => [t('Donors'), 'droplet']],
         t('Content') => ['admin_mandi.php' => [t('Mandi'), 'wheat'], 'admin_categories.php' => [t('Categories'), 'shopping-basket'], 'admin_prayer.php' => [t('Prayer & calendar'), 'moon-star'], 'admin_assistant.php' => [t('Assistant'), 'sparkles']]];
-    $waiting = admin_waiting();
+    $waiting = ['admin.php' => admin_waiting(), 'admin_prayer.php' => (int)(hijri_question(date('Y-m-d')) !== null)];
     $html = '<nav class="side" aria-label="' . e(t('Admin')) . '">';
     foreach ($groups as $name => $tabs) {
         $html .= '<p>' . e($name) . '</p>';
         foreach ($tabs as $href => [$label, $ic]) {
             $html .= '<a href="' . $href . '"' . ($href === $current ? ' aria-current="page"' : '') . '>' . icon($ic) . e($label)
-                . ($href === 'admin.php' && $waiting ? '<span class="n">' . $waiting . '</span>' : '') . '</a>';
+                . (empty($waiting[$href]) ? '' : '<span class="n">' . $waiting[$href] . '</span>') . '</a>';
         }
     }
     return $html . '</nav><div class="admin-body">';

@@ -106,3 +106,72 @@ function calendar_coming(string $today): array
     }
     return $out;
 }
+
+/** "February 2027" */
+function calendar_title(string $ym): string
+{
+    return lang() === 'ur' ? preg_replace('/^1 /', '', fmt_date("$ym-01")) : date('F Y', strtotime("$ym-01"));
+}
+
+/** "Shaban – Ramadan 1448": the Islamic months a normal month touches. */
+function calendar_hijri_span(string $ym): string
+{
+    [, $m1, $y1] = hijri_from_date("$ym-01");
+    [, $m2, $y2] = hijri_from_date(date('Y-m-t', strtotime("$ym-01")));
+    if ($m1 === $m2) return hijri_month_name($m1) . ' ' . $y1;
+    return hijri_month_name($m1) . ($y1 !== $y2 ? ' ' . $y1 : '') . ' – ' . hijri_month_name($m2) . ' ' . $y2;
+}
+
+/** "Confirmed", or "Expected" for days still to come; a past date that nobody confirmed gets no label. */
+function hijri_tag(string $ymd, bool $confirmed): string
+{
+    if ($confirmed) return ' <span class="tag on">' . e(t('Confirmed')) . '</span>';
+    return $ymd < date('Y-m-d') ? '' : ' <span class="tag exp">' . e(t('Expected')) . '</span>';
+}
+
+function calendar_in_days(int $n): string
+{
+    return $n === 0 ? t('Today') : ($n === 1 ? t('Tomorrow') : t('{n} days', ['n' => $n]));
+}
+
+/** The fiqh chosen in the address or remembered on this device. */
+function fiqh_chosen(): string
+{
+    foreach ([$_GET['f'] ?? '', $_COOKIE['fiqh'] ?? ''] as $f) if (is_string($f) && isset(PRAYER_FIQH[$f])) return $f;
+    return 'hanafi';
+}
+
+/** One post of public/admin_prayer.php. Returns the message to show; a refusal throws a FieldException. */
+function calendar_admin(array $post): string
+{
+    switch ($post['action'] ?? '') {
+        case 'month':
+            $q = hijri_question(date('Y-m-d'));
+            if (!$q || (int)($post['hy'] ?? 0) !== $q['hy'] || (int)($post['hm'] ?? 0) !== $q['hm']) throw new FieldException('starts_on', t('This month was already answered.'));
+            hijri_confirm($q['hy'], $q['hm'], (string)($post['starts_on'] ?? ''));
+            return t('Confirmed. The calendar, the app and Lehar use it now.');
+        case 'undo':
+            hijri_undo();
+            return t('The last answer was taken back.');
+        case 'holiday':
+            holiday_save(($post['id'] ?? '') === 'new' ? null : (int)($post['id'] ?? 0), $post);
+            return t('Saved.');
+        case 'holiday_delete':
+            holiday_delete((int)($post['id'] ?? 0));
+            return t('Deleted.');
+        case 'usual':
+            $n = 0;
+            $year = (int)($post['year'] ?? 0);
+            if ($year >= 2020 && $year <= 2099) foreach (holidays_usual($year) as $h) {
+                if ($h['have'] || empty($post['u_' . substr($h['starts_on'], 5)])) continue;
+                holiday_save(null, $h);
+                $n++;
+            }
+            return t('Holidays added: {n}', ['n' => $n]);
+        case 'reset':
+            prayer_settings_reset();
+            return t('Prayer times are back to the calculated ones.');
+    }
+    prayer_settings_save($post);
+    return t('Settings saved.');
+}

@@ -75,6 +75,7 @@ layout_header(t('Home'), 'none');
       <?php if ($soonest): ?>
         <p class="countdown sub" data-times="<?= e(json_encode(prayer_countdown_data($prayers))) ?>"><?= e(prayer_countdown_text($soonest)) ?></p>
       <?php endif; ?>
+      <?php if (ramadan_window(date('Y-m-d'))['open']): ?><a class="more" href="ramadan.php"><?= e(t('Ramadan sehri and iftar times')) ?></a><?php endif; ?>
     </div>
     <div>
       <span class="label"><?= e(t('Mandi rates')) ?></span>

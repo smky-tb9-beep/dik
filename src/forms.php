@@ -362,7 +362,7 @@ function notice_popup(): string
     $page = basename($_SERVER['SCRIPT_NAME'] ?? '');
     $script = '<script src="' . e(asset('popup.js')) . '" defer></script>';
     if ($page === 'notice.php' || ($page === 'blood.php' && isset($_GET['id']))) return $script;
-    if (!in_array($page, ['index.php', 'directory.php', 'business.php', 'jobs.php', 'job.php', 'notices.php', 'donors.php', 'blood.php', 'mandi.php', 'calendar.php', 'privacy.php'], true)) return '';
+    if (!in_array($page, ['index.php', 'directory.php', 'business.php', 'jobs.php', 'job.php', 'notices.php', 'donors.php', 'blood.php', 'mandi.php', 'calendar.php', 'ramadan.php', 'privacy.php'], true)) return '';
     $html = '';
     foreach (blood_for_donor(current_user()) as $r) {
         $id = 'b' . (int)$r['id'];

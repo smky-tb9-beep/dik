@@ -7,8 +7,13 @@ function prayer_month(string $ym, string $fiqh, ?callable $fetch = null): ?array
     [$y, $m] = array_map('intval', explode('-', $ym));
     // the Asr school changes neither time, so Hanafi and Ahl-e-Hadith share one download
     $url = "https://api.aladhan.com/v1/calendar/$y/$m?latitude=" . DIK_LAT . '&longitude=' . DIK_LNG . '&method=' . PRAYER_FIQH[$fiqh][0];
-    $rows = cached_json($url, 30 * 86400, $fetch)['data'] ?? null;
-    if (!is_array($rows) || count($rows) !== (int)date('t', strtotime("$ym-01"))) return null;
+    $whole = function ($j) use ($ym): bool { return is_array($j['data'] ?? null) && count($j['data']) === (int)date('t', strtotime("$ym-01")); };
+    $rows = cached_json($url, 30 * 86400, function (string $url) use ($fetch, $whole): ?string {
+        $body = ($fetch ?? 'http_get')($url);
+        return $whole(json_decode((string)$body, true)) ? $body : null; // a broken answer must not be kept for a month
+    });
+    if (!$whole($rows)) return null;
+    $rows = $rows['data'];
     $out = [];
     foreach ($rows as $i => $r) {
         $t = [];
@@ -61,4 +66,10 @@ function ramadan_table(int $hy, string $fiqh, ?callable $fetch = null): ?array
         $out[] = ['day' => $i + 1, 'date' => $ymd] + $months[$ym][$ymd];
     }
     return $out;
+}
+
+/** '18:07' -> "6:07pm", kept in order inside Urdu text. */
+function fast_clock(string $hm): string
+{
+    return "\u{2066}" . hours_time((int)substr($hm, 0, 2) * 60 + (int)substr($hm, 3, 2)) . "\u{2069}";
 }

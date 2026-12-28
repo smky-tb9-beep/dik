@@ -497,6 +497,7 @@ function assistant_names_listing(string $q): bool
 
 function assistant_answer(string $q, ?array $user, bool $allowMulti = true, ?float $lat = null, ?float $lng = null): array
 {
+    $town = town_question($q);
     if ($allowMulti && ($urgent = urgent_kind($q)) !== null) {
         $html = urgent_html($urgent, ai_detect_lang($q));
         if ($urgent === 'medical' && $lat !== null && $lng !== null) { // only with a real location: a far hospital wastes time
@@ -504,7 +505,7 @@ function assistant_answer(string $q, ?array $user, bool $allowMulti = true, ?flo
         }
         return ['intent' => 'urgent', 'category' => null, 'understood' => true, 'html' => $html];
     }
-    if ($allowMulti && function_exists('ai_scope_refusal') && ($refusal = ai_scope_refusal($q)) !== null && !assistant_names_listing($q)) {
+    if ($allowMulti && !$town && function_exists('ai_scope_refusal') && ($refusal = ai_scope_refusal($q)) !== null && !assistant_names_listing($q)) {
         return ['intent' => 'out_of_scope', 'category' => null, 'understood' => true, 'html' => '<p dir="auto">' . e($refusal) . '</p>'];
     }
     if ($allowMulti) {
@@ -515,6 +516,7 @@ function assistant_answer(string $q, ?array $user, bool $allowMulti = true, ?flo
             return ['intent' => 'faq', 'category' => null, 'understood' => true, 'html' => '<p dir="auto">' . nl2br(e($pinAns)) . '</p>'];
         }
     }
+    if ($town) return town_answer($town);
     if ($allowMulti && ($intro = shop_intro($q, $lat, $lng)) !== null) return $intro;
     // before the listing search, which would answer "hi" with 50 places
     if ($allowMulti && ($small = ai_small_talk($q)) !== null) {
@@ -794,12 +796,7 @@ function assistant_answer(string $q, ?array $user, bool $allowMulti = true, ?flo
                 $today = date('Y-m-d');
                 $html .= '<hr class="a-sep">' . $say(t('Today is {date}.', ['date' => hijri_format(hijri_from_date($today))]));
                 $asked = $p['days'] ?: [hijri_upcoming($today)['key']];
-                foreach ($asked as $key) {
-                    $n = hijri_next($key, $today);
-                    $name = t(ISLAMIC_DAYS[$key]);
-                    $html .= $say($n['days'] === 0 ? t('{name} is today.', ['name' => $name])
-                        : t('{name} is in {n} days ({date}).', ['name' => $name, 'n' => $n['days'], 'date' => fmt_date($n['date'])]));
-                }
+                foreach ($asked as $key) $html .= $say(islamic_day_say($key, $today));
                 $html .= assistant_more('calendar.php', t('Open the calendar'));
             }
             break;
@@ -808,12 +805,7 @@ function assistant_answer(string $q, ?array $user, bool $allowMulti = true, ?flo
             $today = date('Y-m-d');
             $html .= $say(t('Today is {date}.', ['date' => hijri_format(hijri_from_date($today))]));
             $asked = $p['days'] ?: [hijri_upcoming($today)['key']];
-            foreach ($asked as $key) {
-                $n = hijri_next($key, $today);
-                $name = t(ISLAMIC_DAYS[$key]);
-                $html .= $say($n['days'] === 0 ? t('{name} is today.', ['name' => $name])
-                    : t('{name} is in {n} days ({date}).', ['name' => $name, 'n' => $n['days'], 'date' => fmt_date($n['date'])]));
-            }
+            foreach ($asked as $key) $html .= $say(islamic_day_say($key, $today));
             $html .= $say(t('Islamic dates depend on moon sighting and can differ by a day.')) . assistant_more('calendar.php', t('Open the calendar'));
             break;
 

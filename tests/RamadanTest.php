@@ -77,6 +77,12 @@ class RamadanTest extends TestCase
         }
     }
 
+    public function test_a_broken_answer_is_not_kept(): void
+    {
+        $this->assertNull(prayer_month('2027-02', 'hanafi', function () { return '{"data":[]}'; }));
+        $this->assertCount(28, prayer_month('2027-02', 'hanafi', $this->fake()));
+    }
+
     public function test_window(): void
     {
         hijri_confirm(1448, 9, '2027-02-09');
