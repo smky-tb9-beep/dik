@@ -594,3 +594,19 @@ ALTER TABLE businesses ADD CONSTRAINT businesses_checked_by FOREIGN KEY IF NOT E
 ALTER TABLE users ADD COLUMN IF NOT EXISTS listings_helper TINYINT(1) NOT NULL DEFAULT 0;
 ALTER TABLE suggestions ADD COLUMN IF NOT EXISTS user_id INT UNSIGNED NULL; -- the helper who sent it; NULL for visitors
 ALTER TABLE suggestions ADD CONSTRAINT suggestions_user FOREIGN KEY IF NOT EXISTS (user_id) REFERENCES users(id) ON DELETE SET NULL;
+
+-- Calendar (2026-12-28): Islamic months as announced by Ruet-e-Hilal (src/hijri.php), and public holidays (src/calendar.php).
+CREATE TABLE IF NOT EXISTS hijri_months (
+  hy SMALLINT UNSIGNED NOT NULL,
+  hm TINYINT UNSIGNED NOT NULL,
+  starts_on DATE NOT NULL UNIQUE,
+  PRIMARY KEY (hy, hm)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE IF NOT EXISTS public_holidays (
+  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  name_en VARCHAR(80) NOT NULL,
+  name_ur VARCHAR(80) NOT NULL,
+  starts_on DATE NOT NULL,
+  ends_on DATE NOT NULL,
+  INDEX (starts_on)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

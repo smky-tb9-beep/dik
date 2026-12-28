@@ -344,7 +344,6 @@ function api_bootstrap_data(bool $includeRemote = true): array
     }
 
     $hijriOffset = (int)setting_get('hijri_offset', '0');
-    $hijriToday = function_exists('hijri_today') ? hijri_today() : null;
 
     return [
         'app' => [
@@ -359,7 +358,7 @@ function api_bootstrap_data(bool $includeRemote = true): array
         'blood_groups' => BLOOD_GROUPS,
         'prayer' => [
             'hijri_offset' => $hijriOffset,
-            'hijri_today' => $hijriToday,
+            'hijri_today' => hijri_today(),
             'adjustments' => $adjustments,
             'today' => $includeRemote ? prayer_all() : null,
         ],
