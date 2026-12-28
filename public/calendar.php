@@ -51,7 +51,7 @@ layout_header(t('Calendar'), 'mid');
         <?php if (!$c): ?><td></td><?php continue; endif; $x = $days[$c['ymd']]; $m = $marks($x); ?>
         <td<?= $c['today'] ? ' class="is-today" aria-current="date"' : '' ?>><a href="calendar.php?m=<?= e($ym) ?>&amp;d=<?= (int)$c['g'] ?>"<?= $c['ymd'] === $chosen ? ' aria-current="true"' : '' ?> aria-label="<?= e(implode($comma, array_merge([fmt_date($c['ymd']), hijri_format($x['h'])], array_column($m, 1)))) ?>">
           <span class="g"><?= (int)$c['g'] ?></span><small class="h"><?= (int)$x['h'][0] ?><?php if ($x['h'][0] === 1): ?> <span><?= e(hijri_month_name($x['h'][1])) ?></span><?php endif; ?></small>
-          <?php if ($m): ?><span class="marks"><?php foreach (array_slice($m, 0, 3) as [$k, $text]): ?><span class="mk <?= $k ?>" dir="auto"><?= e($text) ?></span><?php endforeach; ?></span><?php endif; ?></a></td>
+          <?php if ($m): ?><span class="cal-marks"><?php foreach (array_slice($m, 0, 3) as [$k, $text]): ?><span class="cal-mk <?= $k ?>" dir="auto"><?= e($text) ?></span><?php endforeach; ?></span><?php endif; ?></a></td>
       <?php endforeach; ?>
       </tr>
     <?php endforeach; ?>
