@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>App modules mockup</title>
+<style>
+*{box-sizing:border-box;margin:0}body{font:15px/1.45 "Plus Jakarta Sans","Segoe UI",system-ui,sans-serif;background:#e9edf1;color:#0f172a;padding:32px 24px}
+h1{font-size:26px}.lead{color:#475569;margin:4px 0 28px;max-width:70ch}
+.row{display:flex;flex-wrap:wrap;gap:36px 28px}.shot{width:340px}.shot h2{font-size:16px;margin-bottom:2px}.shot>p{color:#475569;font-size:14px;margin-bottom:12px;min-height:42px}
+.ph{--bg:#f7f8fa;--card:#fff;--ink:#0f172a;--mut:#5b6779;--line:#e6eaee;height:690px;border-radius:34px;border:8px solid #0f172a;background:var(--bg);color:var(--ink);overflow:hidden;position:relative;display:flex;flex-direction:column}
+.ph.dark{--bg:#0b1117;--card:#131b24;--ink:#f1f5f9;--mut:#a3b0c0;--line:#24303f}
+.top{background:var(--c);color:#fff;padding:16px 16px 0}.bar{display:flex;align-items:center;gap:10px}.bar b{font-size:20px;flex:1}
+.ic{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}[dir=rtl] .flip{transform:scaleX(-1)}
+.find{display:flex;gap:8px;align-items:center;background:#ffffff26;border-radius:12px;padding:10px 12px;margin:12px 0 6px;font-size:14px}
+.sub{display:flex;gap:18px;overflow:hidden;white-space:nowrap}.sub span{padding:10px 0;font-size:14px;font-weight:600;color:#ffffffd9;border-bottom:3px solid transparent}.sub .on{color:#fff;border-color:#fff}
+.in{padding:12px 14px;flex:1;overflow:hidden;display:grid;gap:10px;align-content:start}
+.fl{display:flex;gap:8px;overflow:hidden;white-space:nowrap}.chip{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:6px 11px;font-size:13px;font-weight:600}.chip.on{background:var(--soft);color:var(--t);border-color:transparent}
+.n{color:var(--mut);font-size:13px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px}.card b{display:block}.card p{color:var(--mut);font-size:13.5px}.tag{color:var(--t);background:var(--soft);font-weight:700;font-size:12px;border-radius:7px;padding:2px 8px;display:inline-block;margin-bottom:4px}
+.two{display:flex;gap:10px;align-items:center}.two>div{flex:1;min-width:0}.call{width:40px;height:40px;border-radius:12px;background:var(--soft);color:var(--t);display:grid;place-items:center}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}.tile{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px}.tile i{width:42px;height:42px;border-radius:13px;background:var(--c);color:#fff;display:grid;place-items:center;margin-bottom:10px}.tile p{color:var(--mut);font-size:13px}
+.ask{position:absolute;bottom:80px;inset-inline-end:14px;display:flex;gap:8px;align-items:center;background:#0b6b4f;color:#fff;border-radius:22px;padding:7px 14px 7px 8px;font-weight:700;font-size:14px;box-shadow:0 4px 14px #0f172a33}[dir=rtl] .ask{padding:7px 8px 7px 14px}.orb{width:28px;height:28px}
+.nav{height:66px;border-top:1px solid var(--line);background:var(--card);display:grid;grid-template-columns:repeat(5,1fr);align-items:center;text-align:center;font-size:11.5px;color:var(--mut)}.nav div{display:grid;justify-items:center;gap:3px}.nav .on{color:#0b6b4f;font-weight:700}.dark .nav .on{color:#34d399}
+.me{justify-self:end;background:var(--c);color:#fff;border-radius:16px 16px 4px 16px;padding:9px 13px}.link{color:var(--t);font-weight:700;text-align:center;padding:11px;border-radius:12px;background:var(--soft)}
+[dir=rtl]{font-family:"Noto Nastaliq Urdu","Jameel Noori Nastaleeq","Segoe UI",sans-serif}
+.key{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 30px}.key span{display:flex;gap:8px;align-items:center;background:#fff;border-radius:12px;padding:8px 13px;font-weight:600;font-size:14px}.key i{width:16px;height:16px;border-radius:5px;background:var(--c)}
+</style></head><body>
+<h1>One full screen for each module</h1><p class="lead">Every module has its own colour, submenu, search and filters. All names, numbers and notices here are made up.</p>
+<div class="key" id="key"></div><div class="row" id="row"></div>
+<script>
+const I={food:'M7 3v7a2 2 0 0 0 4 0V3M9 12v9M17 3c-2 1-3 4-3 7h3v11',note:'M4 10v4l11 5V5zM15 9a3 3 0 0 1 0 6M7 15v5',blood:'M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z',job:'M4 8h16v11H4zM9 8V5h6v3M4 13h16',mandi:'M4 9l2-5h12l2 5M5 9v11h14V9M4 9h16M10 20v-6h4v6',cal:'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',health:'M12 5v14M5 12h14',school:'M3 9l9-5 9 5-9 5zM7 11v5c3 2 7 2 10 0v-5',home:'M4 11l8-7 8 7v9H4z',find:'M11 4a7 7 0 1 1 0 14 7 7 0 0 1 0-14M16 16l4 4',city:'M4 20V8h7v12M11 20V4h9v16M14 8h3M14 12h3M7 12h1',moon:'M20 14A8 8 0 1 1 10 4a6 6 0 0 0 10 10z',back:'M15 5l-7 7 7 7',call:'M6 3l3 5-2 2c1 3 4 6 7 7l2-2 5 3c0 3-2 4-4 4C9 21 3 13 3 7c0-2 1-4 3-4z',plus:'M12 5v14M5 12h14'};
+const ic=(n,c='')=>`<svg class="ic ${c}" viewBox="0 0 24 24" aria-hidden="true"><path d="${I[n]}"/></svg>`;
+const M={food:['Restaurants','#c2410c','#fff1e8','#fdba74'],health:['Doctors and health','#0369a1','#e6f4fb','#7dd3fc'],school:['Schools','#6d28d9','#f2ecfd','#c4b5fd'],job:['Jobs','#4338ca','#ecebfb','#a5b4fc'],note:['Notices','#92400e','#fdf3da','#fcd34d'],blood:['Blood','#b91c1c','#fdecec','#fca5a5'],mandi:['Mandi rates','#3f6212','#eff6dd','#bef264'],cal:['Calendar','#0f766e','#e3f5f2','#5eead4']};
+const st=(k,d)=>`--c:${M[k][1]};--soft:${d?M[k][1]+'55':M[k][2]};--t:${d?M[k][3]:M[k][1]}`;
+const orb='<img class="orb" alt="" src="../../../public/img/lehar.webp">';
+const nav=(on,u)=>`<div class="nav">${[['home','Home','ہوم'],['find','Explore','تلاش'],['','Lehar','لہر'],['city','City','شہر'],['moon','Prayer','نماز']].map((x,i)=>`<div class="${i==on?'on':''}">${x[0]?ic(x[0]):orb}${x[u?2:1]}</div>`).join('')}</div>`;
+const scr=(k,o)=>`<div class="ph ${o.d?'dark':''}" ${o.u?'dir="rtl" lang="ur"':''} style="${st(k,o.d)}"><div class="top"><div class="bar">${ic('back','flip')}<b>${o.t||M[k][0]}</b>${ic('plus')}</div><div class="find">${ic('find')}${o.s}</div><div class="sub">${o.m.map((x,i)=>`<span class="${i==(o.on||0)?'on':''}">${x}</span>`).join('')}</div></div><div class="in">${o.b}</div>${o.a===0?'':`<div class="ask">${orb}${o.u?'لہر سے پوچھیں':'Ask Lehar'}</div>`}${nav(o.n,o.u)}</div>`;
+const fl=a=>`<div class="fl">${a.map((x,i)=>`<span class="chip ${i?'':'on'}">${x}</span>`).join('')}</div>`;
+const biz=(n,p,t)=>`<div class="card two"><div><span class="tag">${t}</span><b>${n}</b><p>${p}</p></div><span class="call">${ic('call')}</span></div>`;
+const nt=(t,n,p)=>`<div class="card"><span class="tag">${t}</span><b>${n}</b><p>${p}</p></div>`;
+const tile=(k,p)=>`<div class="tile" style="${st(k)}"><i>${ic(k)}</i><b>${M[k][0]}</b><p>${p}</p></div>`;
+const shots=[
+['1. City menu','Big tiles in place of the small tabs. Each colour leads to its own screen.',`<div class="ph"><div class="in" style="padding-top:22px"><b style="font-size:24px">City</b><div class="tiles">${tile('job','18 open jobs')}${tile('note','124 notices, 3 important')}${tile('blood','2 people need blood')}${tile('mandi','Updated today')}${tile('cal','18 Rajab 1448')}</div></div><div class="ask">${orb}Ask Lehar</div>${nav(3)}</div>`],
+['2. Restaurants','Submenu for the kind of food, filters below it. More load as you scroll.',scr('food',{n:1,s:'Search 1,240 restaurants',m:['All','Fast food','BBQ','Desi','Cafes','Bakery'],b:fl(['Open now','Saddar','Delivery','Family hall'])+'<p class="n">86 open now in Saddar</p>'+biz('Sample Karahi House','Saddar · until 12am · family hall','Open now')+biz('Sample Pizza Point','Saddar · until 1am · delivery','Open now')+biz('Sample Tikka Corner','Saddar · until 11pm','Open now')})],
+['3. Notices','The submenu is by type, so one lost card is easy to find among hundreds.',scr('note',{n:3,s:'Search 124 notices',m:['All','Power cuts','Events','Lost & found','Funerals'],b:fl(['Newest','My area','This week'])+nt('Important','Power cut in Saddar','Tomorrow, 9am to 2pm · Official')+nt('Event','Book fair at Town Hall','Wed to Fri, from 10am')+nt('Lost','Black wallet near GPO','Shared by a member · Today')})],
+['4. Blood','Same layout, different colour and submenu: people learn it once.',scr('blood',{n:3,s:'Search by area',m:['Requests','Find donors','Be a donor','My posts'],b:fl(['All groups','O−','B+','AB−'])+nt('Needed today','O− · 2 bottles','District hospital · patient’s family will call')+nt('Needed tomorrow','B+ · 1 bottle','Sample Hospital, Circular Road')})],
+['5. Lehar inside Restaurants','It knows the screen you came from, shows the best few, then opens the full list with filters set.',scr('food',{n:2,a:0,t:'Lehar · Restaurants',s:'Asking about: Restaurants  ✕',m:['Open now','Cheap','Near me','Family hall'],on:9,b:'<div class="me">Saddar mein family hall wala?</div><p>These two in Saddar are open now and have a family hall:</p>'+biz('Sample Karahi House','Until 12am · family hall','Open now')+biz('Sample Grill','Until 11pm · family hall','Open now')+'<div class="link">See all 14</div>'})],
+['6. Notices in Urdu, dark','Right to left, with softer colours for the dark look.',scr('note',{n:3,u:1,d:1,t:'اعلانات',s:'124 اعلانات میں تلاش کریں',m:['سب','بجلی بندش','تقریبات','گمشدہ','وفات'],b:fl(['تازہ ترین','میرا علاقہ','اس ہفتے'])+nt('اہم','صدر میں بجلی بند رہے گی','کل، صبح 9 سے دوپہر 2 بجے تک')+nt('تقریب','ٹاؤن ہال میں کتاب میلہ','بدھ سے جمعہ')})]];
+key.innerHTML=Object.keys(M).map(k=>`<span style="${st(k)}"><i></i>${M[k][0]}</span>`).join('');
+row.innerHTML=shots.map(s=>`<section class="shot"><h2>${s[0]}</h2><p>${s[1]}</p>${s[2]}</section>`).join('');
+</script></body></html>
