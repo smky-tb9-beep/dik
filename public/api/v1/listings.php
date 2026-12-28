@@ -38,7 +38,7 @@ if ($method === 'GET') {
 
     [$lat, $lng, $farKm] = visitor_location($lat, $lng);
     $known = $cat !== null && category_exists($cat) ? $cat : null;
-    $res = listing_search($q, $cat, $page, $perPage, $lat, $lng, [null, null], true, array_merge(details_filters_from($known, $_GET), submenu_filter($known, (string)($_GET['sub'] ?? ''))));
+    $res = listing_search($q, $cat, $page, $perPage, $lat, $lng, [null, null], true, array_merge(details_filters_from($known, $_GET), submenu_filter($known, (string)($_GET['sub'] ?? '')), empty($_GET['verified']) ? [] : [['verified', '1']]));
     api_ok([
         'items' => api_listings_format($res['items']),
         'total' => $res['total'],

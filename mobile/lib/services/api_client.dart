@@ -112,8 +112,10 @@ class DisApiClient {
     int page = 1,
     int perPage = 25,
     Set<String> filters = const {},
+    String sub = '',
   }) async {
     final query = <String, String>{'page': '$page', 'per_page': '$perPage', for (final f in filters) f: '1'};
+    if (sub.isNotEmpty) query['sub'] = sub;
     if (q != null && q.trim().isNotEmpty) query['q'] = q.trim();
     if (category != null && category.isNotEmpty) query['category'] = category;
     if (lat != null && lng != null) {
@@ -381,8 +383,9 @@ class DisApiClient {
     double? lat,
     double? lng,
     List<Map<String, String>> history = const [],
+    String? module,
   }) async {
-    final body = <String, dynamic>{'q': q, 'history': history};
+    final body = <String, dynamic>{'q': q, 'history': history, 'module': ?module};
     if (lat != null && lng != null) {
       body['lat'] = lat;
       body['lng'] = lng;

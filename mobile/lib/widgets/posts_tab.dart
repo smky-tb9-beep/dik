@@ -1,7 +1,9 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import '../services/offline_cache.dart';
+import '../theme/module_style.dart';
 import 'entry_form.dart';
+import 'module_frame.dart';
 
 /// A public list with search, filters and pages. Jobs and notices both use it.
 class PostsTab extends StatefulWidget {
@@ -20,6 +22,12 @@ class PostsTab extends StatefulWidget {
   final List<(String, String, Map<String, String>?)> drops;
   final Map<String, String> tabs;
   final String firstTab;
+
+  /// The filter that [tabs] set. For 'type' the numbers beside them come from the server's 'types'.
+  final String tabKey;
+
+  /// Filters that are only on or off: key, label.
+  final Map<String, String> switches;
   final IconData icon;
   final String none, noMatch, seeAll, savedNote;
   final String? postLabel, searchHint;
@@ -38,6 +46,8 @@ class PostsTab extends StatefulWidget {
     required this.drops,
     required this.tabs,
     this.firstTab = '',
+    this.tabKey = 'tab',
+    this.switches = const {},
     required this.icon,
     this.postLabel,
     this.searchHint,
@@ -62,7 +72,7 @@ class _PostsTabState extends State<PostsTab> {
   int _request = 0;
   Timer? _typing;
   final _q = TextEditingController();
-  late final Map<String, String> _filter = {'tab': widget.firstTab};
+  final Map<String, String> _filter = {};
 
   bool get _filtered => _q.text.trim().isNotEmpty || _filter.values.any((v) => v.isNotEmpty);
 
@@ -70,6 +80,9 @@ class _PostsTabState extends State<PostsTab> {
   void initState() {
     super.initState();
     widget.refresh?.addListener(_load);
+    final scope = ModuleScope.read(context);
+    _q.text = scope?.q ?? '';
+    _filter.addAll({...?scope?.filters, widget.tabKey: scope?.sub ?? widget.firstTab});
     _load();
   }
 
@@ -104,7 +117,8 @@ class _PostsTabState extends State<PostsTab> {
       _items = [if (more) ..._items, ...got.where((j) => !seen.contains(j['id']))];
       _total = offline || (more && got.isEmpty) ? _items.length : res?['total'] as int? ?? _items.length;
       _areas = (res?['areas'] as List? ?? _areas).map((e) => '$e').toList();
-      _counts = Map<String, dynamic>.from(res?['counts'] as Map? ?? {});
+      _counts = Map<String, dynamic>.from(res?[widget.tabKey == 'type' ? 'types' : 'counts'] as Map? ?? {});
+      if (widget.tabKey == 'type' && _counts.isNotEmpty) _counts['all'] = _counts.values.fold<int>(0, (a, b) => a + (b as int));
     });
   }
 
@@ -167,16 +181,22 @@ class _PostsTabState extends State<PostsTab> {
         : _filtered
             ? widget.noMatch
             : widget.none;
-    return RefreshIndicator(
+    final module = ModuleScope.of(context) != null;
+    void typed(String _) {
+      _typing?.cancel();
+      _typing = Timer(const Duration(milliseconds: 450), _load);
+    }
+
+    final list = RefreshIndicator(
       onRefresh: _load,
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 2, 16, 24),
+        padding: module ? const EdgeInsets.fromLTRB(16, 12, 16, moduleListEnd) : const EdgeInsets.fromLTRB(16, 2, 16, 24),
         children: [
-          if (widget.onPost != null) ...[
+          if (!module && widget.onPost != null) ...[
             Align(alignment: AlignmentDirectional.centerEnd, child: post),
             const SizedBox(height: 10),
           ],
-          if (widget.searchHint != null) ...[TextField(
+          if (!module && widget.searchHint != null) ...[TextField(
             controller: _q,
             maxLength: 100,
             textInputAction: TextInputAction.search,
@@ -185,15 +205,20 @@ class _PostsTabState extends State<PostsTab> {
               prefixIcon: const Icon(Icons.search_rounded),
               counterText: '',
             ),
-            onChanged: (_) {
-              _typing?.cancel();
-              _typing = Timer(const Duration(milliseconds: 450), _load);
-            },
+            onChanged: typed,
           ),
           const SizedBox(height: 10)],
-          row([for (final (key, all, options) in widget.drops) _drop(key, all, options ?? {for (final a in _areas) a: a})]),
-          const SizedBox(height: 8),
           row([
+            for (final e in widget.switches.entries)
+              Semantics(
+                button: true,
+                selected: _filter[e.key] == '1',
+                child: InkWell(borderRadius: BorderRadius.circular(11), onTap: () => _set(e.key, _filter[e.key] == '1' ? '' : '1'), child: _pill(e.value, _filter[e.key] == '1')),
+              ),
+            for (final (key, all, options) in widget.drops) _drop(key, all, options ?? {for (final a in _areas) a: a}),
+          ]),
+          if (!module) const SizedBox(height: 8),
+          if (!module) row([
             for (final e in widget.tabs.entries)
               Semantics(
                 button: true,
@@ -239,6 +264,20 @@ class _PostsTabState extends State<PostsTab> {
             OutlinedButton(onPressed: () => _load(more: true), child: Text(ur ? 'مزید دکھائیں' : 'Show more')),
         ],
       ),
+    );
+    if (!module) return list;
+    int? count(String k) => _counts[k.isEmpty ? 'all' : k] as int?;
+    return ModuleFrame(
+      isUr: ur,
+      search: _q,
+      searchHint: widget.searchHint,
+      onSearch: typed,
+      submenu: [for (final e in widget.tabs.entries) (e.key, e.value, count(e.key))],
+      selected: _filter[widget.tabKey] ?? '',
+      onSelect: (v) => _set(widget.tabKey, v),
+      onAdd: widget.onPost,
+      addLabel: widget.postLabel,
+      child: list,
     );
   }
 }

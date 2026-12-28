@@ -3,6 +3,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../services/api_client.dart';
 import '../services/offline_cache.dart';
 import '../theme/dis_theme.dart';
+import '../theme/module_style.dart';
 import '../widgets/entry_form.dart';
 import '../widgets/status_dot.dart';
 import 'notices_screen.dart';
@@ -276,18 +277,19 @@ class _CalendarScreenState extends State<CalendarScreen> {
     final days = {for (final d in _data?['days'] as List? ?? const []) '${(d as Map)['date']}': Map<String, dynamic>.from(d)};
     final coming = [for (final x in _data?['coming'] as List? ?? const []) if (daysUntil('${(x as Map)['date']}') >= 0) x];
     final today = isoDate(pakistanNow());
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(ur ? 'کیلنڈر' : 'Calendar', style: const TextStyle(fontWeight: FontWeight.w800)),
-        actions: [if (_day != today) TextButton(onPressed: () => _open(today), child: Text(ur ? 'آج' : 'Today'))],
-      ),
-      body: RefreshIndicator(
+    final module = ModuleScope.of(context) != null;
+    final body = RefreshIndicator(
         onRefresh: _load,
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
+          padding: EdgeInsets.fromLTRB(16, module ? 12 : 4, 16, module ? 84 : 28),
           children: [
-            if (widget.ramadanOpen) ...[
+            if (module && _day != today)
+              Align(
+                alignment: AlignmentDirectional.centerEnd,
+                child: TextButton(onPressed: () => _open(today), style: TextButton.styleFrom(foregroundColor: disAccent(context)), child: Text(ur ? 'آج' : 'Today')),
+              ),
+            if (widget.ramadanOpen && !module) ...[
               FilledButton.icon(
                 style: disPrimaryButton(context),
                 onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => RamadanScreen(api: widget.api, isUr: ur))).then((_) => _loadFasts()),
@@ -357,7 +359,13 @@ class _CalendarScreenState extends State<CalendarScreen> {
             ),
           ],
         ),
+    );
+    return module ? body : Scaffold(
+      appBar: AppBar(
+        title: Text(ur ? 'کیلنڈر' : 'Calendar', style: const TextStyle(fontWeight: FontWeight.w800)),
+        actions: [if (_day != today) TextButton(onPressed: () => _open(today), child: Text(ur ? 'آج' : 'Today'))],
       ),
+      body: body,
     );
   }
 }

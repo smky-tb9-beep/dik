@@ -25,6 +25,7 @@ class _ChatTurn {
   final List<Map<String, dynamic>> notices;
   final List<Map<String, dynamic>> blood;
   final List<String> followups;
+  final Map<String, dynamic>? seeAll;
   int? feedback; // 1 or -1
 
   _ChatTurn({
@@ -38,6 +39,7 @@ class _ChatTurn {
     this.notices = const [],
     this.blood = const [],
     this.followups = const [],
+    this.seeAll,
   });
 }
 
@@ -49,6 +51,13 @@ class AskScreen extends StatefulWidget {
   final VoidCallback? onOpenDonors;
   final VoidCallback? onOpenRates;
 
+  /// The module this was opened from, with its name; it helps a question that names no subject.
+  final String? module, moduleTitle;
+  final VoidCallback? onClearModule;
+
+  /// Opens the full list behind an answer.
+  final void Function(Map<String, dynamic> seeAll)? onSeeAll;
+
   const AskScreen({
     super.key,
     required this.api,
@@ -56,6 +65,10 @@ class AskScreen extends StatefulWidget {
     this.onOpenDrawer,
     this.onOpenDonors,
     this.onOpenRates,
+    this.module,
+    this.moduleTitle,
+    this.onClearModule,
+    this.onSeeAll,
   });
 
   @override
@@ -306,6 +319,7 @@ class _AskScreenState extends State<AskScreen> {
         lat: _useGps ? _lat : null,
         lng: _useGps ? _lng : null,
         history: history,
+        module: widget.module,
       );
       if (!mounted) return;
       final replyText = res['text']?.toString() ?? '';
@@ -328,6 +342,7 @@ class _AskScreenState extends State<AskScreen> {
             notices: (res['notices'] as List? ?? []).map((e) => Map<String, dynamic>.from(e as Map)).toList(),
             blood: (res['blood'] as List? ?? []).map((e) => Map<String, dynamic>.from(e as Map)).toList(),
             followups: followups,
+            seeAll: res['see_all'] is Map ? Map<String, dynamic>.from(res['see_all'] as Map) : null,
           ),
         );
         _sending = false;
@@ -444,6 +459,18 @@ class _AskScreenState extends State<AskScreen> {
                   : _buildChat(context, ur),
             ),
 
+            if (widget.moduleTitle != null)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: InputChip(
+                    label: Text(ur ? 'موضوع: ${widget.moduleTitle}' : 'Asking about: ${widget.moduleTitle}'),
+                    onDeleted: widget.onClearModule,
+                    deleteButtonTooltipMessage: ur ? 'ہٹائیں' : 'Remove',
+                  ),
+                ),
+              ),
             // 3. Grok × Gemini Two-Row Minimal Composer
             _buildComposer(context, ur, isDark),
           ],
@@ -988,6 +1015,14 @@ class _AskScreenState extends State<AskScreen> {
           ],
           for (final j in t.jobs) Padding(padding: const EdgeInsets.only(top: 8), child: JobCard(job: j, api: widget.api, isUr: widget.isUr)),
           for (final n in t.notices) Padding(padding: const EdgeInsets.only(top: 8), child: NoticeCard(notice: n, api: widget.api, isUr: widget.isUr)),
+          if (t.seeAll != null && widget.onSeeAll != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: OutlinedButton(
+                onPressed: () => widget.onSeeAll!(t.seeAll!),
+                child: Text(widget.isUr ? 'تمام ${t.seeAll!['total']} دیکھیں' : 'See all ${t.seeAll!['total']}'),
+              ),
+            ),
           if (t.intent == 'donors' && widget.onOpenDonors != null)
             Padding(
               padding: const EdgeInsets.only(top: 8),

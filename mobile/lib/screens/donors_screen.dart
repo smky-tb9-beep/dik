@@ -4,6 +4,8 @@ import 'package:url_launcher/url_launcher.dart';
 import '../config.dart';
 import '../services/api_client.dart';
 import '../theme/dis_theme.dart';
+import '../theme/module_style.dart';
+import '../widgets/module_frame.dart';
 import '../widgets/business_card.dart';
 import '../widgets/entry_form.dart';
 import '../widgets/status_dot.dart';
@@ -389,6 +391,7 @@ class DonorsTab extends StatefulWidget {
 
 class _DonorsTabState extends State<DonorsTab> {
   late String _group = widget.firstGroup;
+  late String _sub = ModuleScope.read(context)?.sub ?? '';
   String? _login;
   final _area = TextEditingController();
   Timer? _typing;
@@ -400,6 +403,7 @@ class _DonorsTabState extends State<DonorsTab> {
   int _total = 0;
   int _request = 0;
   int? _opening;
+  bool _asksFailed = false;
 
   @override
   void initState() {
@@ -429,12 +433,18 @@ class _DonorsTabState extends State<DonorsTab> {
 
   Future<void> _loadAsks() async {
     List<Map<String, dynamic>> asks;
+    var failed = false;
     try {
       asks = _rows((await widget.api.blood())['items']);
     } catch (_) {
-      asks = []; // the donors below say that there is no internet
+      asks = [];
+      failed = true;
     }
-    if (mounted) setState(() => _asks = asks);
+    if (!mounted) return;
+    setState(() {
+      _asks = asks;
+      _asksFailed = failed;
+    });
   }
 
   /// [more] adds the next page; otherwise the list starts again.
@@ -616,12 +626,35 @@ class _DonorsTabState extends State<DonorsTab> {
         : _total == 1
             ? (ur ? '1 عطیہ دہندہ عموماً $g کے مریض کی مدد کر سکتا ہے۔' : '1 donor can usually give to $g.')
             : (ur ? '$_total عطیہ دہندگان عموماً $g کے مریض کی مدد کر سکتے ہیں۔' : '$_total donors can usually give to $g.');
-    return RefreshIndicator(
+    final module = ModuleScope.of(context) != null;
+    final list = RefreshIndicator(
       onRefresh: _loadAll,
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 2, 16, 24),
+        padding: module ? const EdgeInsets.fromLTRB(16, 12, 16, moduleListEnd) : const EdgeInsets.fromLTRB(16, 2, 16, 24),
         children: [
-          if (post != null) ...[
+          if (module && _sub == '') ...[
+            FilledButton(style: disPrimaryButton(context), onPressed: () => post!('blood'), child: Text(_askLabel(ur), textAlign: TextAlign.center)),
+            const SizedBox(height: 14),
+            for (final r in asks) Padding(padding: const EdgeInsets.only(bottom: 10), child: BloodCard(request: r, api: widget.api, isUr: ur)),
+            if (asks.isEmpty)
+              Padding(
+                padding: const EdgeInsets.all(30),
+                child: Text(
+                  _asksFailed ? (ur ? 'انٹرنیٹ نہیں ہے۔ دوبارہ کوشش کریں۔' : 'No internet connection. Please try again.') : (ur ? 'اس وقت کسی کو خون کی ضرورت نہیں۔' : 'Nobody is asking for blood right now.'),
+                  textAlign: TextAlign.center,
+                ),
+              ),
+          ],
+          if (module && _sub != '') ...[
+            Text(ur ? 'ڈی آئی خان کے رضاکار۔ براہ کرم صرف حقیقی ضرورت پر کال کریں۔' : 'Volunteers in D.I. Khan. Please call only for a real need.', style: small),
+            const SizedBox(height: 10),
+            OutlinedButton(
+              onPressed: () => post!('donor'),
+              child: Text(_mine ? (ur ? 'آپ کی تفصیلات' : 'Your donor details') : (ur ? 'عطیہ دہندہ بنیں' : 'Become a donor'), textAlign: TextAlign.center),
+            ),
+            const SizedBox(height: 14),
+          ],
+          if (post != null && !module) ...[
             Text(ur ? 'ڈی آئی خان کے رضاکار۔ براہ کرم صرف حقیقی ضرورت پر کال کریں۔' : 'Volunteers in D.I. Khan. Please call only for a real need.', style: small),
             const SizedBox(height: 10),
             Row(
@@ -666,7 +699,7 @@ class _DonorsTabState extends State<DonorsTab> {
             ],
             const SizedBox(height: 14),
           ],
-          heading(ur ? 'مریض کا مطلوبہ بلڈ گروپ' : 'Blood group the patient needs'),
+          if (!module || _sub != '') ...[heading(ur ? 'مریض کا مطلوبہ بلڈ گروپ' : 'Blood group the patient needs'),
           const SizedBox(height: 10),
           for (final row in [bloodGroups.sublist(0, 4), bloodGroups.sublist(4)])
             Padding(
@@ -708,8 +741,19 @@ class _DonorsTabState extends State<DonorsTab> {
             if (_error != null) Padding(padding: const EdgeInsets.only(bottom: 10), child: Text(_error!, textAlign: TextAlign.center)),
             if (_items.length < _total) OutlinedButton(onPressed: () => _load(more: true), child: Text(ur ? 'مزید دکھائیں' : 'Show more')),
           ],
+          ],
         ],
       ),
+    );
+    if (!module) return list;
+    return ModuleFrame(
+      isUr: ur,
+      submenu: [('', ur ? 'درخواستیں' : 'Requests', asks.isEmpty ? null : asks.length), ('donors', ur ? 'عطیہ دہندگان' : 'Find donors', null)],
+      selected: _sub,
+      onSelect: (v) => setState(() => _sub = v),
+      onAdd: () => post!(_sub == '' ? 'blood' : 'donor'),
+      addLabel: _sub == '' ? _askLabel(ur) : (ur ? 'عطیہ دہندہ بنیں' : 'Become a donor'),
+      child: list,
     );
   }
 }

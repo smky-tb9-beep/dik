@@ -5,6 +5,8 @@ import 'package:url_launcher/url_launcher.dart';
 import '../services/api_client.dart';
 import '../services/offline_cache.dart';
 import '../theme/dis_theme.dart';
+import '../theme/module_style.dart';
+import '../widgets/module_frame.dart';
 import '../widgets/entry_form.dart';
 import '../widgets/post_pictures.dart';
 import '../widgets/status_dot.dart';
@@ -143,8 +145,9 @@ class _RatesTabState extends State<RatesTab> {
   Map<String, dynamic>? _data;
   bool _loading = true;
   bool _offline = false;
-  String _list = 'shop';
-  String _q = '';
+  late String _list = ModuleScope.read(context)?.sub == 'whole' ? 'whole' : 'shop';
+  late String _q = ModuleScope.read(context)?.q ?? '';
+  late final _search = TextEditingController(text: _q);
 
   @override
   void initState() {
@@ -162,6 +165,7 @@ class _RatesTabState extends State<RatesTab> {
   @override
   void dispose() {
     _ratesSaved.removeListener(_load);
+    _search.dispose();
     super.dispose();
   }
 
@@ -186,6 +190,21 @@ class _RatesTabState extends State<RatesTab> {
   @override
   Widget build(BuildContext context) {
     final ur = widget.isUr;
+    if (ModuleScope.of(context) == null) return _body(context, false);
+    return ModuleFrame(
+      isUr: ur,
+      search: _search,
+      searchHint: ur ? 'چیز تلاش کریں' : 'Search an item',
+      onSearch: (v) => setState(() => _q = v),
+      submenu: [for (final k in ['shop', 'whole']) (k, _listName(k, ur), null)],
+      selected: _list,
+      onSelect: (v) => setState(() => _list = v),
+      child: _body(context, true),
+    );
+  }
+
+  Widget _body(BuildContext context, bool module) {
+    final ur = widget.isUr;
     if (_loading) return const Center(child: CircularProgressIndicator());
     final theme = Theme.of(context);
     final small = theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant, height: 1.4);
@@ -197,10 +216,10 @@ class _RatesTabState extends State<RatesTab> {
     return RefreshIndicator(
       onRefresh: _load,
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+        padding: module ? const EdgeInsets.fromLTRB(16, 8, 16, moduleListEnd) : const EdgeInsets.fromLTRB(16, 4, 16, 24),
         children: [
-          _ListPicker(list: _list, isUr: ur, onPick: (v) => setState(() => _list = v)),
-          const SizedBox(height: 12),
+          if (!module) _ListPicker(list: _list, isUr: ur, onPick: (v) => setState(() => _list = v)),
+          if (!module) const SizedBox(height: 12),
           if (l.items.isEmpty)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 48, horizontal: 16),
@@ -234,7 +253,8 @@ class _RatesTabState extends State<RatesTab> {
               _Warn(Text(ur ? 'یہ نرخ $age دن پرانے ہیں۔ قیمتیں بدل چکی ہو سکتی ہیں۔' : 'These rates are $age days old. Prices may have changed.', style: const TextStyle(height: 1.4))),
               const SizedBox(height: 12),
             ],
-            TextField(
+            if (!module) TextField(
+              controller: _search,
               decoration: InputDecoration(hintText: ur ? 'چیز تلاش کریں' : 'Search an item', prefixIcon: const Icon(Icons.search_rounded, size: 20)),
               onChanged: (v) => setState(() => _q = v),
             ),

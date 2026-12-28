@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../config.dart';
 import '../services/api_client.dart';
 import '../theme/dis_theme.dart';
+import '../theme/module_style.dart';
 import '../widgets/business_card.dart';
 import '../widgets/entry_form.dart';
 import '../widgets/post_pictures.dart';
@@ -354,6 +355,18 @@ class NoticeScreen extends StatelessWidget {
   }
 }
 
+/// The submenu of the Notices module.
+Map<String, String> _noticeMenu(bool ur) => {
+      '': ur ? 'سب' : 'All',
+      'cut': ur ? 'بجلی، گیس، پانی' : 'Power, gas, water',
+      'event': ur ? 'تقریبات' : 'Events',
+      'lost': ur ? 'گمشدہ اور ملی ہوئی' : 'Lost and found',
+      'death': ur ? 'وفات' : 'Funerals',
+      'road': ur ? 'سڑک' : 'Road',
+      'office': ur ? 'دفتر' : 'Office',
+      'other': ur ? 'دیگر' : 'Other',
+    };
+
 class NoticesTab extends StatelessWidget {
   final DisApiClient api;
   final bool isUr;
@@ -364,6 +377,7 @@ class NoticesTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ur = isUr;
+    final module = ModuleScope.of(context) != null;
     return PostsTab(
       isUr: ur,
       onPost: onPost,
@@ -380,10 +394,12 @@ class NoticesTab extends StatelessWidget {
       seeAll: ur ? 'تمام اعلانات دیکھیں' : 'See all notices',
       savedNote: ur ? 'انٹرنیٹ نہیں ہے۔ یہ پہلے سے محفوظ اعلانات ہیں۔' : 'No internet. These notices were saved earlier.',
       drops: [
-        ('type', ur ? 'تمام اقسام' : 'All types', noticeTypes(ur)),
+        if (!module) ('type', ur ? 'تمام اقسام' : 'All types', noticeTypes(ur)),
         ('area', ur ? 'تمام علاقے' : 'All areas', null),
       ],
-      tabs: {
+      tabKey: module ? 'type' : 'tab',
+      switches: module ? {'soon': ur ? 'آج اور کل' : 'Today and tomorrow', 'official': ur ? 'سرکاری' : 'Official'} : const {},
+      tabs: module ? _noticeMenu(ur) : {
         if (firstTab == 'important') 'important': ur ? 'اہم' : 'Important',
         '': ur ? 'سب' : 'All',
         'soon': ur ? 'آج اور کل' : 'Today and tomorrow',

@@ -3,9 +3,10 @@ import 'dart:convert';
 import 'package:dis_mobile/screens/account_screen.dart';
 import 'package:dis_mobile/screens/business_screen.dart';
 import 'package:dis_mobile/screens/check_screen.dart';
-import 'package:dis_mobile/screens/directory_screen.dart';
+import 'package:dis_mobile/screens/business_module_screen.dart';
 import 'package:dis_mobile/services/api_client.dart';
 import 'package:dis_mobile/theme/dis_theme.dart';
+import 'package:dis_mobile/theme/module_style.dart';
 import 'package:dis_mobile/widgets/details_fields.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -93,10 +94,23 @@ void main() {
   }
 
   Widget app(Widget home, {bool ur = false}) => MaterialApp(
-        builder: (_, child) => Directionality(textDirection: ur ? TextDirection.rtl : TextDirection.ltr, child: child!),
+        builder: (c, child) => MediaQuery(
+          data: MediaQuery.of(c).copyWith(disableAnimations: true), // the orb never stops by itself
+          child: Directionality(textDirection: ur ? TextDirection.rtl : TextDirection.ltr, child: child!),
+        ),
         home: home,
       );
-  Widget dir(DisApiClient a, {bool ur = false}) => app(Scaffold(body: DirectoryScreen(api: a, categories: cats, isUr: ur, initialCategory: 'school')), ur: ur);
+  Widget dir(DisApiClient a, {bool ur = false}) => app(
+        Scaffold(
+          body: ModuleScope(
+            style: moduleStyle('school', cats),
+            onBack: () {},
+            onAskLehar: () {},
+            child: BusinessModuleScreen(api: a, category: 'school', isUr: ur),
+          ),
+        ),
+        ur: ur,
+      );
   Map<String, String> last() => got.lastWhere((u) => u.path.endsWith('listings.php')).queryParameters;
   String plain(String s) => s.replaceAll(RegExp('[\u2066-\u2069]'), '');
   Finder says(String s) => find.byWidgetPredicate((w) => w is Text && plain(w.data ?? w.textSpan?.toPlainText() ?? '').contains(s));
@@ -142,15 +156,11 @@ void main() {
     await t.tap(find.text('Boys'));
     await t.pumpAndSettle();
     expect([last()['f_for-girls'], last()['f_for-boys']], [null, '1']);
+    await t.ensureVisible(find.text('Clear filters'));
+    await t.pump();
     await t.tap(find.text('Clear filters'));
     await t.pumpAndSettle();
     expect(last().keys.where((k) => k.startsWith('f_')), isEmpty);
-    await t.tap(find.text('School van'));
-    await t.pumpAndSettle();
-    await t.tap(find.text('Doctors')); // another category has other filters
-    await t.pumpAndSettle();
-    expect(last().keys.where((k) => k.startsWith('f_')), isEmpty);
-    expect(find.text('School van'), findsNothing);
   });
 
   testWidgets('a slow older answer does not replace a newer one', (t) async {
@@ -163,6 +173,8 @@ void main() {
     await t.tap(find.text('Girls').last);
     await t.pump();
     await t.pump(const Duration(milliseconds: 400));
+    await t.ensureVisible(find.text('Clear filters'));
+    await t.pump();
     await t.tap(find.text('Clear filters'));
     await t.pump();
     await t.pump(const Duration(milliseconds: 400));

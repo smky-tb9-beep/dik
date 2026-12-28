@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../services/api_client.dart';
 import '../services/offline_cache.dart';
 import '../theme/dis_theme.dart';
+import '../theme/module_style.dart';
 import '../widgets/entry_form.dart';
 import '../widgets/status_dot.dart';
 
@@ -233,15 +234,14 @@ class _RamadanScreenState extends State<RamadanScreen> {
     final open = d != null && d['open'] == true && daysUntil('${d['ends']}') >= 0;
     final now = open ? _now(rows, d) : null;
     Widget message(String s) => Padding(padding: const EdgeInsets.symmetric(vertical: 48, horizontal: 16), child: Text(s, textAlign: TextAlign.center, style: const TextStyle(height: 1.5)));
-    return Scaffold(
-      appBar: AppBar(title: Text(ur ? 'رمضان کے اوقات' : 'Ramadan times', style: const TextStyle(fontWeight: FontWeight.w800))),
-      body: _loading
+    final module = ModuleScope.of(context) != null;
+    final body = _loading
           ? const Center(child: CircularProgressIndicator())
           : RefreshIndicator(
               onRefresh: _load,
               child: ListView(
                 physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
+                padding: EdgeInsets.fromLTRB(16, module ? 12 : 4, 16, module ? 84 : 28),
                 children: [
                   if (!open)
                     d != null && daysUntil('${d['starts']}') > 0
@@ -309,7 +309,11 @@ class _RamadanScreenState extends State<RamadanScreen> {
                   ],
                 ],
               ),
-            ),
+            );
+    if (module) return body;
+    return Scaffold(
+      appBar: AppBar(title: Text(ur ? 'رمضان کے اوقات' : 'Ramadan times', style: const TextStyle(fontWeight: FontWeight.w800))),
+      body: body,
     );
   }
 }

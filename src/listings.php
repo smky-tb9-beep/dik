@@ -93,6 +93,10 @@ function listing_search(?string $q, ?string $category, int $page = 1, int $perPa
         $args[] = $kind[$i];
     }
     foreach ($filters as $f) {
+        if ($f[0] === 'verified') {
+            $where[] = 'verified_at IS NOT NULL';
+            continue;
+        }
         if ($f[0] === 'open') $ids = listing_open_ids($category);
         elseif ($f[0] === 'submenu') $ids = submenu_ids($f[2])[$f[1]] ?? [];
         else $ids = details_filter_ids($f[0], $f[1], $f[2] ?? null);

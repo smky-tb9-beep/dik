@@ -1147,7 +1147,7 @@ class _HomeScreenState extends State<HomeScreen> {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(
+          Expanded(child: Text(
             title,
             style: TextStyle(
               color: isDark ? Colors.white : DisColors.ink,
@@ -1155,7 +1155,7 @@ class _HomeScreenState extends State<HomeScreen> {
               fontSize: 16.5,
               letterSpacing: -0.3,
             ),
-          ),
+          )),
           GestureDetector(
             onTap: onAction,
             child: Text(

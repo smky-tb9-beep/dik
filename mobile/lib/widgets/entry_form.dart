@@ -5,11 +5,13 @@ import 'package:image_picker/image_picker.dart';
 import '../services/api_client.dart';
 import '../theme/dis_theme.dart';
 import 'hours_field.dart';
+import '../theme/module_style.dart';
 import 'status_dot.dart';
 
 bool _dark(BuildContext c) => Theme.of(c).brightness == Brightness.dark;
 
-Color disAccent(BuildContext c) => _dark(c) ? DisColors.orb2 : DisColors.brand;
+/// Inside a module, the module's own colour.
+Color disAccent(BuildContext c) => ModuleScope.of(c)?.style.ink(_dark(c)) ?? (_dark(c) ? DisColors.orb2 : DisColors.brand);
 
 ButtonStyle disPrimaryButton(BuildContext c) => FilledButton.styleFrom(
       backgroundColor: disAccent(c),

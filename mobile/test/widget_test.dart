@@ -43,6 +43,7 @@ class _FakeApiClient extends DisApiClient {
     int page = 1,
     int perPage = 25,
     Set<String> filters = const {},
+    String sub = '',
   }) async {
     return {'items': [], 'total': 0, 'page': 1, 'per_page': 25};
   }

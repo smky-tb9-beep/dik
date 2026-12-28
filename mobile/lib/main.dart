@@ -3,18 +3,19 @@ import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'screens/account_screen.dart';
 import 'screens/ask_screen.dart';
-import 'screens/calendar_screen.dart';
 import 'screens/community_screen.dart';
-import 'screens/directory_screen.dart';
+import 'screens/business_module_screen.dart';
 import 'screens/donors_screen.dart';
 import 'screens/home_screen.dart';
+import 'screens/rates_screen.dart';
+import 'screens/jobs_screen.dart';
 import 'screens/notices_screen.dart';
 import 'screens/prayer_screen.dart';
-import 'screens/ramadan_screen.dart';
 import 'screens/welcome_screen.dart';
 import 'services/api_client.dart';
 import 'services/offline_cache.dart';
 import 'theme/dis_theme.dart';
+import 'theme/module_style.dart';
 import 'widgets/dis_bottom_bar.dart';
 import 'widgets/dis_drawer.dart';
 import 'widgets/shimmer_box.dart';
@@ -164,13 +165,23 @@ class DisShell extends StatefulWidget {
   State<DisShell> createState() => _DisShellState();
 }
 
+typedef _Module = ({Key key, String sub, String q, Map<String, String> filters});
+
 class _DisShellState extends State<DisShell> with WidgetsBindingObserver {
   final _scaffoldKey = GlobalKey<ScaffoldState>();
   int _tab = 0;
   final Set<int> _visitedTabs = {0};
-  int _communitySubTab = 0;
-  String? _dirCategory;
-  String? _dirQuery;
+
+  /// Modules opened so far in Explore (1) and City (3). A closed one keeps its search and place in the list.
+  final Map<int, Map<String, _Module>> _modules = {1: {}, 3: {}};
+  final Map<int, String?> _open = {1: null, 3: null};
+  int _serial = 0;
+
+  /// The tab a module was opened from, when that is Lehar: Back returns to the answer.
+  bool _backToLehar = false;
+
+  /// The module Lehar is asked from.
+  String? _askModule;
 
   Map<String, dynamic>? _bootstrap;
   bool _loading = true;
@@ -257,28 +268,107 @@ class _DisShellState extends State<DisShell> with WidgetsBindingObserver {
           .toList();
 
   void _selectTab(int i) {
-    if (_tab == i) return;
+    if (_tab == i) {
+      if (_open[i] != null) setState(() => _open[i] = null); // the tab of an open module goes back to its menu
+      return;
+    }
     HapticFeedback.selectionClick();
+    FocusManager.instance.primaryFocus?.unfocus();
     setState(() {
+      if (i == 2) _askModule = null;
+      _backToLehar = false;
       _visitedTabs.add(i);
       _tab = i;
     });
   }
 
-  void _openCommunity(int sub) {
+  /// The one way into any module. With something to show first it starts afresh; otherwise it is as it was left.
+  void _openModule(String module, {String sub = '', String q = '', Map<String, String> filters = const {}}) {
     HapticFeedback.selectionClick();
+    FocusManager.instance.primaryFocus?.unfocus();
+    final tab = cityModules.containsKey(module) ? 3 : 1;
     setState(() {
-      _communitySubTab = sub;
-      _visitedTabs.add(3);
-      _tab = 3;
+      if (_modules[tab]![module] == null || sub.isNotEmpty || q.isNotEmpty || filters.isNotEmpty) {
+        _modules[tab]![module] = (key: ValueKey('$module-${++_serial}'), sub: sub, q: q, filters: filters);
+      }
+      _backToLehar = _tab == 2;
+      _open[tab] = module;
+      _visitedTabs.add(tab);
+      _tab = tab;
     });
   }
 
+  /// An old City tab: 0 mandi, 1 blood, 2 jobs, 3 notices.
+  void _openCommunity(int sub) => _openModule(const ['mandi', 'blood', 'jobs', 'notices'][sub]);
+
+  /// Module -> its menu (or Lehar's answer) -> Home -> out of the app.
+  void _back() {
+    if (_scaffoldKey.currentState?.isDrawerOpen ?? false) {
+      _scaffoldKey.currentState!.closeDrawer();
+      return;
+    }
+    FocusManager.instance.primaryFocus?.unfocus();
+    setState(() {
+      if (_open[_tab] != null) {
+        _open[_tab] = null;
+        if (_backToLehar) _tab = 2;
+      } else {
+        _tab = 0;
+      }
+      _backToLehar = false;
+    });
+  }
+
+  void _askFrom(String module) {
+    FocusManager.instance.primaryFocus?.unfocus();
+    setState(() {
+      _askModule = module == 'all' ? null : module;
+      _visitedTabs.add(2);
+      _tab = 2;
+    });
+  }
+
+  Widget _module(int tab, String id, _Module m) {
+    final ur = widget.isUr;
+    final shown = _open[tab] == id;
+    return Offstage(
+      key: m.key,
+      offstage: !shown,
+      child: TickerMode(
+        enabled: shown,
+        child: ModuleScope(
+          style: moduleStyle(id, _categories),
+          sub: m.sub,
+          q: m.q,
+          filters: m.filters,
+          onBack: _back,
+          onAskLehar: () => _askFrom(id),
+          child: switch (id) {
+            'jobs' => JobsTab(api: widget.api, isUr: ur, onPost: () => _openAccount('jobs')),
+            'notices' => NoticesTab(api: widget.api, isUr: ur, onPost: () => _openAccount('notices')),
+            'blood' => DonorsTab(api: widget.api, isUr: ur, onOpenAccount: _openAccount, onPost: _openAccount),
+            'mandi' => RatesTab(api: widget.api, isUr: ur),
+            'calendar' => CalendarModule(api: widget.api, isUr: ur, ramadanOpen: _ramadanOpen),
+            _ => BusinessModuleScreen(api: widget.api, category: id == 'all' ? null : id, isUr: ur, onAdd: () => _openAccount('business')),
+          },
+        ),
+      ),
+    );
+  }
+
+  /// A menu of tiles with its modules on top.
+  Widget _menuPane(int tab, Widget menu) => Stack(
+        children: [
+          Offstage(offstage: _open[tab] != null, child: menu),
+          for (final e in _modules[tab]!.entries) _module(tab, e.key, e.value),
+        ],
+      );
+
   bool get _ramadanOpen => (_bootstrap?['prayer'] as Map?)?['ramadan_open'] == true;
 
-  void _openCalendar() => Navigator.of(context).push(DisPageRoute<void>(builder: (_) => CalendarScreen(api: widget.api, isUr: widget.isUr, ramadanOpen: _ramadanOpen)));
+  void _openCalendar() => _openModule('calendar');
 
-  void _openRamadan() => Navigator.of(context).push(DisPageRoute<void>(builder: (_) => RamadanScreen(api: widget.api, isUr: widget.isUr)));
+  void _openRamadan() => _openModule('calendar', sub: 'ramadan');
 
   void _openAccount([String? open]) {
     HapticFeedback.lightImpact();
@@ -304,7 +394,12 @@ class _DisShellState extends State<DisShell> with WidgetsBindingObserver {
         ? ['ہوم', 'تلاش کریں', 'لہر سے پوچھیں', 'شہر و کمیونٹی', 'نماز اور ترتیبات']
         : ['Home', 'Explore', 'Ask Lehar', 'City & Rates', 'Prayer & More'];
 
-    return Scaffold(
+    return PopScope(
+      canPop: _tab == 0,
+      onPopInvokedWithResult: (done, _) {
+        if (!done) _back();
+      },
+      child: Scaffold(
       key: _scaffoldKey,
       extendBody: true,
       backgroundColor: widget.isDark ? const Color(0xFF0A111F) : const Color(0xFFF4F7FA),
@@ -321,7 +416,7 @@ class _DisShellState extends State<DisShell> with WidgetsBindingObserver {
         onOpenRamadan: _ramadanOpen ? _openRamadan : null,
       ),
       // Home, Ask DIS, and Prayer own their full-bleed / unified headers; Explore & City use theme-aware AppBar.
-      appBar: (_tab == 0 || _tab == 2 || _tab == 4)
+      appBar: (_tab == 0 || _tab == 2 || _tab == 4 || _open[_tab] != null)
           ? null
           : AppBar(
               backgroundColor:
@@ -368,15 +463,7 @@ class _DisShellState extends State<DisShell> with WidgetsBindingObserver {
               onOpenDrawer: () => _scaffoldKey.currentState?.openDrawer(),
               onOpenAccount: _openAccount,
               onToggleLang: widget.onToggleLang,
-              onOpenDirectory: (cat, q) {
-                HapticFeedback.selectionClick();
-                setState(() {
-                  _dirCategory = cat;
-                  _dirQuery = q;
-                  _visitedTabs.add(1);
-                  _tab = 1;
-                });
-              },
+              onOpenDirectory: (cat, q) => cat != null ? _openModule(cat, q: q ?? '') : q != null ? _openModule('all', q: q) : _selectTab(1),
               onOpenAsk: () => _selectTab(2),
               onOpenCommunity: _openCommunity,
               onOpenPrayer: () => _selectTab(4),
@@ -386,13 +473,7 @@ class _DisShellState extends State<DisShell> with WidgetsBindingObserver {
           if (_visitedTabs.contains(1))
             _tabPane(
               1,
-              DirectoryScreen(
-                api: widget.api,
-                categories: _categories,
-                isUr: ur,
-                initialCategory: _dirCategory,
-                initialQuery: _dirQuery,
-              ),
+              _menuPane(1, ExploreScreen(categories: _categories, isUr: ur, onOpen: (m, {q = ''}) => _openModule(m, q: q))),
             ),
           if (_visitedTabs.contains(2))
             _tabPane(
@@ -403,18 +484,30 @@ class _DisShellState extends State<DisShell> with WidgetsBindingObserver {
                 onOpenDrawer: () => _scaffoldKey.currentState?.openDrawer(),
                 onOpenDonors: () => _openCommunity(1),
                 onOpenRates: () => _openCommunity(0),
+                module: _askModule,
+                moduleTitle: _askModule == null ? null : moduleStyle(_askModule!, _categories).title(ur),
+                onClearModule: () => setState(() => _askModule = null),
+                onSeeAll: (s) => _openModule(
+                  '${s['module']}',
+                  sub: '${s['sub'] ?? ''}',
+                  q: '${s['q'] ?? ''}',
+                  filters: s['filters'] is Map ? {for (final e in (s['filters'] as Map).entries) '${e.key}': '${e.value}'} : const {},
+                ),
               ),
             ),
           if (_visitedTabs.contains(3))
             _tabPane(
               3,
-              CommunityScreen(
-                api: widget.api,
-                isUr: ur,
-                initialSubTab: _communitySubTab,
-                onOpenAccount: _openAccount,
-                onSubTab: (i) => _communitySubTab = i,
-                onPost: _openAccount,
+              _menuPane(
+                3,
+                CityScreen(
+                  api: widget.api,
+                  isUr: ur,
+                  active: _tab == 3 && _open[3] == null,
+                  hijri: ((_bootstrap?['prayer'] as Map?)?['hijri_today'] as Map?)?['label']?.toString(),
+                  ramadanOpen: _ramadanOpen,
+                  onOpen: (m, {sub = ''}) => _openModule(m, sub: sub),
+                ),
               ),
             ),
           if (_visitedTabs.contains(4))
@@ -437,6 +530,7 @@ class _DisShellState extends State<DisShell> with WidgetsBindingObserver {
         currentIndex: _tab,
         isUr: ur,
         onTap: _selectTab,
+      ),
       ),
     );
   }
