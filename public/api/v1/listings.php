@@ -37,15 +37,16 @@ if ($method === 'GET') {
     $lng = isset($_GET['lng']) && is_numeric($_GET['lng']) ? (float)$_GET['lng'] : null;
 
     [$lat, $lng, $farKm] = visitor_location($lat, $lng);
-    $res = listing_search($q, $cat, $page, $perPage, $lat, $lng, [null, null], true, details_filters_from($cat !== null && category_exists($cat) ? $cat : null, $_GET));
+    $known = $cat !== null && category_exists($cat) ? $cat : null;
+    $res = listing_search($q, $cat, $page, $perPage, $lat, $lng, [null, null], true, array_merge(details_filters_from($known, $_GET), submenu_filter($known, (string)($_GET['sub'] ?? ''))));
     api_ok([
         'items' => api_listings_format($res['items']),
         'total' => $res['total'],
         'page' => $page,
         'per_page' => $perPage,
         'far_km' => $farKm,
-        'filters' => details_filters_data($cat !== null && category_exists($cat) ? $cat : null),
-    ]);
+        'filters' => details_filters_data($known),
+    ] + ($page === 1 ? ['submenu' => submenu_for($known)] : []));
 }
 
 api_require_method('POST');

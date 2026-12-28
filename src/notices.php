@@ -199,16 +199,24 @@ function notices_search(array $f = [], int $page = 1, int $perPage = 20): array
         $where .= ' AND (n.title LIKE ? OR n.body LIKE ? OR n.area LIKE ? OR n.place LIKE ?)';
         array_push($args, ...array_fill(0, 4, $like($w)));
     }
-    if (isset(notice_types()[$f['type'] ?? ''])) {
-        $where .= ' AND n.type = ?';
-        $args[] = $f['type'];
-    }
     if (($f['area'] ?? '') !== '') { // one notice can name several areas
         $where .= ' AND n.area LIKE ?';
         $args[] = $like((string)$f['area']);
     }
     $tabs = ['soon' => 'n.starts_at < ? AND COALESCE(n.ends_at, n.starts_at) >= ?', 'official' => 'n.official = 1', 'lost' => "n.type = 'lost'", 'important' => 'n.important = 1'];
     $soon = [date('Y-m-d', strtotime('+2 days')), date('Y-m-d')];
+    if (!empty($f['official'])) $where .= " AND {$tabs['official']}";
+    if (!empty($f['soon'])) {
+        $where .= " AND {$tabs['soon']}";
+        array_push($args, ...$soon);
+    }
+    $q = db()->prepare("SELECT n.type, COUNT(*) FROM notices n WHERE $where GROUP BY n.type ORDER BY n.type");
+    $q->execute($args);
+    $types = array_map('intval', $q->fetchAll(PDO::FETCH_KEY_PAIR)); // of every type, whichever one is chosen
+    if (isset(notice_types()[$f['type'] ?? ''])) {
+        $where .= ' AND n.type = ?';
+        $args[] = $f['type'];
+    }
     $sums = '';
     foreach ($tabs as $k => $sql) $sums .= ", COALESCE(SUM($sql), 0) AS $k";
     $q = db()->prepare("SELECT COUNT(*) AS `all`$sums FROM notices n WHERE $where");
@@ -223,7 +231,7 @@ function notices_search(array $f = [], int $page = 1, int $perPage = 20): array
     $perPage = max(1, $perPage);
     $q = db()->prepare("SELECT n.*, COALESCE(n.promoted_until >= ?, 0) AS sponsored FROM notices n WHERE $where ORDER BY n.important DESC, sponsored DESC, n.created_at DESC, n.id DESC LIMIT $perPage OFFSET " . (max(1, $page) - 1) * $perPage);
     $q->execute(array_merge([date('Y-m-d')], $args));
-    return ['items' => notices_attach($q->fetchAll()), 'total' => $counts[$tab], 'counts' => $counts];
+    return ['items' => notices_attach($q->fetchAll()), 'total' => $counts[$tab], 'counts' => $counts, 'types' => $types];
 }
 
 function notices_active(int $limit = 20): array

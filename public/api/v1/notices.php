@@ -13,7 +13,7 @@ if ($method === 'GET') {
     }
     $limit = max(1, min(100, (int)($_GET['limit'] ?? 30)));
     $r = notices_search($_GET, max(1, (int)($_GET['page'] ?? 1)), $limit);
-    api_ok(['items' => array_map('api_notice_format', $r['items']), 'total' => $r['total'], 'counts' => $r['counts'], 'areas' => notice_areas()]);
+    api_ok(['items' => array_map('api_notice_format', $r['items']), 'total' => $r['total'], 'counts' => $r['counts'], 'types' => (object)$r['types'], 'areas' => notice_areas()]);
 }
 
 if (!in_array($method, ['POST', 'PUT', 'DELETE'], true)) api_error('Method not allowed.', 405);
