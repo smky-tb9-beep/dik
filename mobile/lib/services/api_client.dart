@@ -217,6 +217,15 @@ class DisApiClient {
     return Map<String, dynamic>.from(data as Map);
   }
 
+  /// One live notice, fresh from the server.
+  Future<Map<String, dynamic>> notice(int id) async => Map<String, dynamic>.from((await get('/notices.php', query: {'id': '$id'}) as Map)['notice'] as Map);
+
+  /// One month ('2027-02') with Islamic dates, holidays, events and the coming days.
+  Future<Map<String, dynamic>> calendar(String month) async => Map<String, dynamic>.from(await get('/calendar.php', query: {'m': month}) as Map);
+
+  /// Sehri and iftar for every fiqh.
+  Future<Map<String, dynamic>> ramadan() async => Map<String, dynamic>.from(await get('/calendar.php', query: {'ramadan': '1'}) as Map);
+
   // ---- Auth & Account ----
 
   Future<Map<String, dynamic>> login(String email, String password) async {

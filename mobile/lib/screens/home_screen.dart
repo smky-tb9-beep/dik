@@ -25,6 +25,7 @@ class HomeScreen extends StatefulWidget {
   final VoidCallback onOpenAsk;
   final void Function(int subTab) onOpenCommunity;
   final VoidCallback onOpenPrayer;
+  final VoidCallback? onOpenRamadan;
 
   const HomeScreen({
     super.key,
@@ -43,6 +44,7 @@ class HomeScreen extends StatefulWidget {
     required this.onOpenAsk,
     required this.onOpenCommunity,
     required this.onOpenPrayer,
+    this.onOpenRamadan,
   });
 
   @override
@@ -491,6 +493,25 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
 
             const SizedBox(height: 16),
+
+            if (widget.onOpenRamadan != null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+                child: _glassCard(
+                  context,
+                  onTap: widget.onOpenRamadan!,
+                  child: Row(
+                    children: [
+                      Icon(Icons.nights_stay_outlined, size: 20, color: emeraldInk),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(ur ? 'رمضان: سحری اور افطار کے اوقات' : 'Ramadan: sehri and iftar times', style: TextStyle(color: ink, fontWeight: FontWeight.w700)),
+                      ),
+                      Icon(Icons.chevron_right_rounded, color: inkMuted),
+                    ],
+                  ),
+                ),
+              ),
 
             // 5. Next Prayer + Blood Bank Bento Row
             Padding(

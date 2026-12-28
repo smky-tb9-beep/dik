@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../services/prayer_notifications.dart';
 import '../theme/dis_theme.dart';
+import 'ramadan_screen.dart';
 
 /// Light & Dark theme-aware celestial glass Prayer & Alerts screen for Dera Ismail Khan.
 class PrayerScreen extends StatefulWidget {
@@ -12,6 +13,8 @@ class PrayerScreen extends StatefulWidget {
   final VoidCallback onOpenDrawer;
   final VoidCallback onToggleLang;
   final VoidCallback onToggleDark;
+  final VoidCallback onOpenCalendar;
+  final VoidCallback? onOpenRamadan;
 
   const PrayerScreen({
     super.key,
@@ -21,6 +24,8 @@ class PrayerScreen extends StatefulWidget {
     required this.onOpenDrawer,
     required this.onToggleLang,
     required this.onToggleDark,
+    required this.onOpenCalendar,
+    this.onOpenRamadan,
   });
 
   @override
@@ -46,7 +51,14 @@ class _PrayerScreenState extends State<PrayerScreen> {
   @override
   void initState() {
     super.initState();
+    fiqhChosen.addListener(_loadPrefs);
     _loadPrefs();
+  }
+
+  @override
+  void dispose() {
+    fiqhChosen.removeListener(_loadPrefs);
+    super.dispose();
   }
 
   Future<void> _loadPrefs() async {
@@ -456,6 +468,33 @@ class _PrayerScreenState extends State<PrayerScreen> {
                   );
                 }).toList(),
               ),
+            ),
+          ),
+
+          Padding(
+            padding: const EdgeInsets.fromLTRB(18, 0, 18, 16),
+            child: Row(
+              spacing: 10,
+              children: [
+                for (final (icon, label, open) in [
+                  (Icons.calendar_month_outlined, ur ? 'کیلنڈر' : 'Calendar', widget.onOpenCalendar),
+                  if (widget.onOpenRamadan != null) (Icons.nights_stay_outlined, ur ? 'رمضان کے اوقات' : 'Ramadan times', widget.onOpenRamadan!),
+                ])
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: ink,
+                        backgroundColor: isDark ? Colors.white.withValues(alpha: 0.05) : Colors.white,
+                        side: BorderSide(color: divColor),
+                        minimumSize: const Size(0, 48),
+                        padding: const EdgeInsets.symmetric(horizontal: 10),
+                      ),
+                      onPressed: open,
+                      icon: Icon(icon, size: 19),
+                      label: Text(label, textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w700)),
+                    ),
+                  ),
+              ],
             ),
           ),
 

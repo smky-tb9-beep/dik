@@ -3,12 +3,14 @@ import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'screens/account_screen.dart';
 import 'screens/ask_screen.dart';
+import 'screens/calendar_screen.dart';
 import 'screens/community_screen.dart';
 import 'screens/directory_screen.dart';
 import 'screens/donors_screen.dart';
 import 'screens/home_screen.dart';
 import 'screens/notices_screen.dart';
 import 'screens/prayer_screen.dart';
+import 'screens/ramadan_screen.dart';
 import 'screens/welcome_screen.dart';
 import 'services/api_client.dart';
 import 'services/offline_cache.dart';
@@ -272,6 +274,12 @@ class _DisShellState extends State<DisShell> with WidgetsBindingObserver {
     });
   }
 
+  bool get _ramadanOpen => (_bootstrap?['prayer'] as Map?)?['ramadan_open'] == true;
+
+  void _openCalendar() => Navigator.of(context).push(DisPageRoute<void>(builder: (_) => CalendarScreen(api: widget.api, isUr: widget.isUr, ramadanOpen: _ramadanOpen)));
+
+  void _openRamadan() => Navigator.of(context).push(DisPageRoute<void>(builder: (_) => RamadanScreen(api: widget.api, isUr: widget.isUr)));
+
   void _openAccount([String? open]) {
     HapticFeedback.lightImpact();
     Navigator.of(context).push(
@@ -309,6 +317,8 @@ class _DisShellState extends State<DisShell> with WidgetsBindingObserver {
         onOpenAccount: _openAccount,
         onToggleLang: widget.onToggleLang,
         onToggleDark: widget.onToggleDark,
+        onOpenCalendar: _openCalendar,
+        onOpenRamadan: _ramadanOpen ? _openRamadan : null,
       ),
       // Home, Ask DIS, and Prayer own their full-bleed / unified headers; Explore & City use theme-aware AppBar.
       appBar: (_tab == 0 || _tab == 2 || _tab == 4)
@@ -370,6 +380,7 @@ class _DisShellState extends State<DisShell> with WidgetsBindingObserver {
               onOpenAsk: () => _selectTab(2),
               onOpenCommunity: _openCommunity,
               onOpenPrayer: () => _selectTab(4),
+              onOpenRamadan: _ramadanOpen ? _openRamadan : null,
             ),
           ),
           if (_visitedTabs.contains(1))
@@ -416,6 +427,8 @@ class _DisShellState extends State<DisShell> with WidgetsBindingObserver {
                 onOpenDrawer: () => _scaffoldKey.currentState?.openDrawer(),
                 onToggleLang: widget.onToggleLang,
                 onToggleDark: widget.onToggleDark,
+                onOpenCalendar: _openCalendar,
+                onOpenRamadan: _ramadanOpen ? _openRamadan : null,
               ),
             ),
         ],

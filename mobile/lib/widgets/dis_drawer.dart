@@ -12,6 +12,8 @@ class DisDrawer extends StatelessWidget {
   final VoidCallback onOpenAccount;
   final VoidCallback onToggleLang;
   final VoidCallback onToggleDark;
+  final VoidCallback onOpenCalendar;
+  final VoidCallback? onOpenRamadan;
 
   const DisDrawer({
     super.key,
@@ -23,6 +25,8 @@ class DisDrawer extends StatelessWidget {
     required this.onOpenAccount,
     required this.onToggleLang,
     required this.onToggleDark,
+    required this.onOpenCalendar,
+    this.onOpenRamadan,
   });
 
   @override
@@ -155,6 +159,25 @@ class DisDrawer extends StatelessWidget {
                     selected: currentTab == 4,
                     onTap: () => _go(context, 4),
                   ),
+                  _navTile(
+                    context,
+                    icon: Icons.calendar_month_rounded,
+                    label: ur ? 'کیلنڈر' : 'Calendar',
+                    onTap: () {
+                      Navigator.pop(context);
+                      onOpenCalendar();
+                    },
+                  ),
+                  if (onOpenRamadan != null)
+                    _navTile(
+                      context,
+                      icon: Icons.nights_stay_outlined,
+                      label: ur ? 'رمضان کے اوقات' : 'Ramadan times',
+                      onTap: () {
+                        Navigator.pop(context);
+                        onOpenRamadan!();
+                      },
+                    ),
 
                   const Padding(
                     padding: EdgeInsets.symmetric(vertical: 8, horizontal: 8),
