@@ -62,15 +62,15 @@ class _CityScreenState extends State<CityScreen> {
     switch (module) {
       case 'jobs':
         final n = d?['total'];
-        return n is! int || n == 0 ? null : (ur ? '$n ملازمتیں' : (n == 1 ? '1 open job' : '$n open jobs'));
+        return n is! int || n == 0 ? null : (ur ? (n == 1 ? '1 ملازمت' : '$n ملازمتیں') : (n == 1 ? '1 open job' : '$n open jobs'));
       case 'notices':
         final n = d?['total'], important = (d?['counts'] as Map?)?['important'];
         if (n is! int || n == 0) return null;
-        final all = ur ? '$n اعلانات' : (n == 1 ? '1 notice' : '$n notices');
+        final all = ur ? (n == 1 ? '1 اعلان' : '$n اعلانات') : (n == 1 ? '1 notice' : '$n notices');
         return important is! int || important == 0 ? all : '$all${ur ? '، $important اہم' : ', $important important'}';
       case 'blood':
         final n = (d?['items'] as List?)?.length ?? 0;
-        return n == 0 ? null : (ur ? '$n افراد کو خون چاہیے' : (n == 1 ? '1 person needs blood' : '$n people need blood'));
+        return n == 0 ? null : (ur ? (n == 1 ? 'ایک شخص کو خون چاہیے' : '$n افراد کو خون چاہیے') : (n == 1 ? '1 person needs blood' : '$n people need blood'));
       case 'mandi':
         final date = d == null ? null : rateList(d, 'shop').date ?? rateList(d, 'whole').date;
         return date == null ? null : (rateAge(date) <= 0 ? (ur ? 'آج کے نرخ' : 'Updated today') : dayName(date, ur));

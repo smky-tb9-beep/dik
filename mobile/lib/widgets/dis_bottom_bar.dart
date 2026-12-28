@@ -26,7 +26,8 @@ class DisBottomBar extends StatelessWidget {
         ? ['ہوم', 'تلاش', 'لہر', 'شہر', 'نماز']
         : ['Home', 'Explore', 'Lehar', 'City', 'Prayer'];
 
-    return CustomPaint(
+    // the bar has a fixed height: larger names would be cut off
+    return MediaQuery.withClampedTextScaling(maxScaleFactor: 1.2, child: CustomPaint(
       painter: _BarPainter(isDark),
       child: SafeArea(
         top: false,
@@ -45,7 +46,7 @@ class DisBottomBar extends StatelessWidget {
           ),
         ),
       ),
-    );
+    ));
   }
 
   Color _color(bool isDark, bool selected) => selected

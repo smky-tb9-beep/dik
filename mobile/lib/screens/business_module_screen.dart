@@ -347,7 +347,7 @@ class _BusinessModuleScreenState extends State<BusinessModuleScreen> {
             padding: const EdgeInsets.fromLTRB(18, 10, 18, 8),
             child: Text(
               [
-                if (!_loading && _error == null) ur ? '$_total مقامات' : (_total == 1 ? '1 place' : '$_total places'),
+                if (!_loading && _error == null) ur ? (_total == 1 ? '1 مقام' : '$_total مقامات') : (_total == 1 ? '1 place' : '$_total places'),
                 if (_offline) ur ? 'محفوظ شدہ نقل' : 'Saved copy',
                 if (_on.any((f) => f.startsWith('f_'))) ur ? 'جن کاروباروں کی تفصیلات ہمیں معلوم نہیں وہ اس فہرست میں نہیں۔' : 'Businesses whose details we do not know are not in this list.',
               ].join(' · '),
@@ -439,7 +439,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
               (
                 id: '${c['slug']}',
                 style: moduleStyle('${c['slug']}', widget.categories),
-                line: switch (c['count']) { final int n when n > 0 => ur ? '$n مقامات' : (n == 1 ? '1 place' : '$n places'), _ => null },
+                line: switch (c['count']) { final int n when n > 0 => ur ? (n == 1 ? '1 مقام' : '$n مقامات') : (n == 1 ? '1 place' : '$n places'), _ => null },
               ),
           ],
         ),

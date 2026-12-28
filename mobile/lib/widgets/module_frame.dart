@@ -131,7 +131,7 @@ class ModuleFrame extends StatelessWidget {
               child: Stack(
                 children: [
                   Positioned.fill(child: child),
-                  PositionedDirectional(end: 14, bottom: 14, child: _AskLehar(isUr: isUr, onTap: scope.onAskLehar)),
+                  PositionedDirectional(end: 14, bottom: 14, child: MediaQuery.withClampedTextScaling(maxScaleFactor: 1.2, child: _AskLehar(isUr: isUr, onTap: scope.onAskLehar))), // clear of the orb in the bar
                 ],
               ),
             ),
